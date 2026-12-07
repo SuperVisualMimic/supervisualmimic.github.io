@@ -12,7 +12,7 @@
   // First what the scene is made of, then the network, which the robot can wait for.
   const scene = ['assets/meta.json', 'vendor/mujoco/mujoco.wasm.gz', 'assets/model.mjb.gz',
     'assets/robot.bin.gz', 'assets/courses.json.gz'];
-  const network = ['assets/policy.onnx', 'vendor/ort/ort-wasm-simd-threaded.wasm.gz', 'assets/policy.f16.gz'];
+  const network = ['assets/policy.f32.onnx.gz', 'vendor/ort/ort-wasm-simd-threaded.wasm.gz'];
   for (const url of [...scene, ...network]) {
     window.early[url] = fetch(url, { priority: scene.includes(url) ? 'high' : 'low' });
     window.early[url].catch(() => {});

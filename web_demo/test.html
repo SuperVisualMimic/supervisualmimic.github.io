@@ -23,8 +23,7 @@ try {
   await report(`model loaded: MuJoCo ${sim.mujoco.mj_versionString()}`);
   const camera = new DepthCamera(meta);
   const policy = await Policy.load({
-    graph: await downloads.bytes('assets/policy.onnx'),
-    halves: await downloads.bytes('assets/policy.f16.gz'),
+    graph: await downloads.bytes('assets/policy.f32.onnx.gz'),
     wasm: await downloads.bytes('vendor/ort/ort-wasm-simd-threaded.wasm.gz'),
   }, meta);
   await report('policy loaded');

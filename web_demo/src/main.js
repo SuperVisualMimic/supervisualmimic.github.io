@@ -112,8 +112,7 @@ async function main() {
   setStatus('loading…', 0);
   // Everything is asked for at once (index.html has already asked for most of
   // it), and the simulator and the network start as soon as their files are in.
-  // The scene needs a fifth of it and is shown first; the robot waits there
-  // for the network, which is most of the rest.
+  // The scene is shown first while the policy download finishes.
   const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
   let sceneShown = false;
   const downloads = new Downloads((received, expected) => setStatus(
@@ -126,9 +125,9 @@ async function main() {
     metaFile, downloads.bytes('assets/model.mjb.gz'), downloads.bytes('vendor/mujoco/mujoco.wasm.gz'),
   ]).then(([meta, model, wasm]) => Sim.load(model, meta, wasm));
   const policyReady = Promise.all([
-    metaFile, downloads.bytes('assets/policy.onnx'), downloads.bytes('assets/policy.f16.gz'),
+    metaFile, downloads.bytes('assets/policy.f32.onnx.gz'),
     downloads.bytes('vendor/ort/ort-wasm-simd-threaded.wasm.gz'),
-  ]).then(([meta, graph, halves, wasm]) => Policy.load({ graph, halves, wasm }, meta));
+  ]).then(([meta, graph, wasm]) => Policy.load({ graph, wasm }, meta));
   policyReady.catch(() => {});  // reported where it is awaited, below
   const [meta, sim, robotMesh, tables] = await Promise.all([
     metaFile, simReady, downloads.bytes('assets/robot.bin.gz'), downloads.json('assets/courses.json.gz'),
