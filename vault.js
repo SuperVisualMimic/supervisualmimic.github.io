@@ -93,6 +93,9 @@ export function initializeVault() {
     if (!spec || playback.hidden) return;
     if (frame === spec.posterFrame) {
       canvas.hidden = true;
+      if (!reduced.matches && track.getBoundingClientRect().bottom > 0) {
+        loadSheet(Math.floor(frame / spec.framesPerSheet));
+      }
       return;
     }
     const index = Math.floor(frame / spec.framesPerSheet);
@@ -129,7 +132,7 @@ export function initializeVault() {
   function syncScene(force = false) {
     if (!spec) return;
     const travel = reduced.matches ? 0 : clamp(progress / 0.46);
-    setFrame(spec.posterFrame + (spec.frameCount - 1 - spec.posterFrame) * travel, force);
+    setFrame((spec.frameCount - 1) * travel, force);
   }
   function update(force = false) {
     scrollRequest = 0;

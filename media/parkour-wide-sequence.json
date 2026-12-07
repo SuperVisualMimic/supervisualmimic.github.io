@@ -8,8 +8,8 @@
   "framesPerSheet": 4,
   "order": "row-major",
   "background": "#07080a",
-  "poster": "parkour-wide-poster.webp",
-  "posterFrame": 26,
+  "poster": "parkour-wide-approach.webp",
+  "posterFrame": 0,
   "sheets": [
     "parkour-wide-0.webp",
     "parkour-wide-1.webp",

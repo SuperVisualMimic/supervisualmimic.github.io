@@ -44,8 +44,8 @@
   <div class="hero-pin">
     <div class="hero-scene">
       <picture>
-        <source media="(max-aspect-ratio: 19/25)" srcset="media/parkour-tall-poster.webp">
-        <img id="vault-poster" src="media/parkour-wide-poster.webp" alt="The Unitree G1 tucks its knees to clear a 76 cm vault in simulation." width="1440" height="810" fetchpriority="high">
+        <source media="(max-aspect-ratio: 19/25)" srcset="media/parkour-tall-approach.webp">
+        <img id="vault-poster" src="media/parkour-wide-approach.webp" alt="The Unitree G1 runs toward a 76 cm vault in simulation." width="1440" height="810" fetchpriority="high">
       </picture>
       <canvas id="vault-canvas" aria-hidden="true" hidden></canvas>
     </div>
@@ -61,7 +61,7 @@
       <div class="scroll-cue"><svg class="scroll-icon" aria-hidden="true" viewBox="0 0 20 30"><rect x="3" y="2" width="14" height="25" rx="7"/><path d="M10 8v4"/></svg><span>Scroll to vault</span></div>
       <div class="vault-playback">
         <button id="vault-play" aria-label="Play vault"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
-        <div class="vault-timeline"><label for="vault-frame">Dash vault <span id="vault-phase">Airborne</span></label><input id="vault-frame" type="range" min="0" max="63" value="26" aria-label="Scrub through the dash vault"></div>
+        <div class="vault-timeline"><label for="vault-frame">Dash vault <span id="vault-phase">Approach</span></label><input id="vault-frame" type="range" min="0" max="63" value="0" aria-label="Scrub through the dash vault"></div>
       </div>
     </div>
   </div>

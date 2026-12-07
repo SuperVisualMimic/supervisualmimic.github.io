@@ -424,7 +424,7 @@ h4 {
   display: block;
   appearance: none;
   background: transparent;
-  --progress: 41%;
+  --progress: 0%;
 }
 .vault-timeline input::-webkit-slider-runnable-track {
   height: 2px;
