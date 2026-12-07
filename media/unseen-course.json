@@ -1,0 +1,61 @@
+{
+  "course": "course__065_dashvault-speedvault-lowclimb",
+  "cohort": {
+    "set": "pairs",
+    "courses": 99,
+    "generationSeed": 12,
+    "trainingComparison": "Both adjacent obstacle transitions are absent from the training courses.",
+    "motionFile": "data/php_novel_npz/pairs/course__065_dashvault-speedvault-lowclimb.npz",
+    "archivedEvaluation": "results/ablation/novel_courses/pairs/with-tracker-s2_clock.json"
+  },
+  "policy": {
+    "checkpoint": "ours_seed2",
+    "iteration": 100000,
+    "trainingSeed": 2,
+    "interface": "vision",
+    "commandMode": "clock",
+    "rolloutSeed": 7,
+    "terrainVariant": 8
+  },
+  "recording": {
+    "method": "Fresh simulator rollout with the evaluated checkpoint and course configuration. Blender renders each of the recorded robot poses with the original collision-box positions.",
+    "framesPerSecond": 50,
+    "frames": 1136,
+    "durationSeconds": 22.72,
+    "continuous": true,
+    "obstaclesCleared": 3,
+    "onCourseFraction": 1.0,
+    "finished": true,
+    "finalTargetDistanceMeters": 0.1873,
+    "posterFrame": 202,
+    "posterSeconds": 4.04,
+    "narration": {
+      "language": "en-US",
+      "voice": "Piper en_US-ljspeech-high",
+      "captions": "unseen-course.vtt"
+    }
+  },
+  "crossings": [
+    {
+      "action": "Dash vault",
+      "obstacleHeightMeters": 0.76,
+      "overObstacleFromSeconds": 4.26,
+      "overObstacleThroughSeconds": 4.46,
+      "confirmedClearSeconds": 4.7
+    },
+    {
+      "action": "Speed vault",
+      "obstacleHeightMeters": 0.61,
+      "overObstacleFromSeconds": 8.0,
+      "overObstacleThroughSeconds": 8.22,
+      "confirmedClearSeconds": 8.46
+    },
+    {
+      "action": "Low climb",
+      "obstacleHeightMeters": 0.764,
+      "overObstacleFromSeconds": 12.76,
+      "overObstacleThroughSeconds": 17.9,
+      "confirmedClearSeconds": 18.86
+    }
+  ]
+}

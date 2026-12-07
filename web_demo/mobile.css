@@ -1,0 +1,212 @@
+#compact-menu {
+  display: none;
+}
+@media (max-width: 830px), (max-height: 525px) and (max-width: 1000px) {
+  #compact-menu {
+    position: fixed;
+    z-index: 2;
+    inset: 8px auto auto 8px;
+    display: flex;
+    gap: 5px;
+  }
+  #compact-menu button {
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    font-size: 13px;
+  }
+  #compact-menu [aria-expanded='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  #side,
+  #eye,
+  #controls {
+    display: none;
+    z-index: 2;
+    inset: 50px auto auto 8px;
+    background: var(--bg);
+    max-height: calc(100dvh - 65px);
+    overflow: auto;
+  }
+  #side.compact-open,
+  #eye.compact-open {
+    display: block;
+  }
+  #controls.compact-open {
+    display: grid;
+  }
+  #eye {
+    width: 202px;
+  }
+  #eye canvas {
+    width: 180px;
+    height: 120px;
+  }
+  #chips {
+    inset: 8px 8px auto auto;
+    transform: none;
+    max-width: calc(100% - 224px);
+    padding: 4px;
+    gap: 3px;
+    max-height: 68px;
+    overflow: auto;
+  }
+  .chip {
+    font-size: 10px;
+    padding: 2px 5px;
+    gap: 3px;
+  }
+  .chip i {
+    width: 15px;
+    height: 15px;
+    font-size: 10px;
+  }
+  #pad {
+    bottom: 8px;
+    left: 50%;
+    max-width: 95vw;
+    width: max-content;
+    padding: 6px;
+  }
+  #pad .keys {
+    grid-template-columns: repeat(5, min(12vw, 43px));
+    gap: 5px;
+  }
+  #pad .key {
+    height: 39px;
+    border-radius: 7px;
+    touch-action: none;
+  }
+  #pad .key svg {
+    width: 18px;
+    height: 18px;
+  }
+  #pad .key small,
+  #pad .hint {
+    display: none;
+  }
+  #toast {
+    top: 85px;
+    font-size: 13px;
+    max-width: 88vw;
+    text-align: center;
+  }
+  #loading .box {
+    max-width: 88vw;
+  }
+}
+html[data-embedded] #view canvas {
+  touch-action: pan-y !important;
+}
+html[data-theme='dark'][data-embedded] {
+  --accent: #68a9ff;
+  --accent-ink: #07152b;
+}
+@media (min-width: 831px) {
+  html[data-embedded] #compact-menu {
+    position: fixed;
+    z-index: 2;
+    inset: 14px auto auto 14px;
+    display: flex;
+    gap: 6px;
+  }
+  html[data-embedded] #compact-menu button {
+    background: #121a25e8;
+  }
+  html[data-embedded] #compact-menu [aria-expanded='true'] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  html[data-embedded] :is(#side, #controls) {
+    display: none;
+    z-index: 2;
+    inset: 62px auto auto 14px;
+    background: var(--bg);
+    max-height: calc(100dvh - 75px);
+    overflow: auto;
+  }
+  html[data-embedded] #side.compact-open {
+    display: block;
+  }
+  html[data-embedded] #controls.compact-open {
+    display: grid;
+  }
+  html[data-embedded] #eye {
+    width: 174px;
+    inset: 14px 14px auto auto;
+  }
+  html[data-embedded] #eye canvas {
+    width: 150px;
+    height: 100px;
+  }
+  html[data-embedded] #compact-menu button[aria-controls='eye'] {
+    display: none;
+  }
+}
+#compact-menu .embed-drive {
+  display: none;
+}
+html[data-embedded] #compact-menu .embed-drive {
+  display: block;
+}
+html[data-embedded] #pad {
+  display: none;
+}
+html[data-embedded] #pad.compact-open {
+  display: block;
+}
+html[data-embedded] #pad .hint {
+  display: none;
+}
+html[data-embedded] #pad .keys {
+  gap: 5px;
+}
+@media (max-width: 830px) {
+  html[data-embedded] #chips {
+    inset: 48px 8px auto auto;
+    max-width: 45%;
+    pointer-events: none;
+  }
+}
+
+/* The project page supplies the editor button when it embeds the simulator. */
+html[data-embedded] #build-course {
+  display: none;
+}
+#build-course {
+  position: fixed;
+  z-index: 2;
+  inset: 14px auto auto 16px;
+}
+html:not([data-embedded]) #side {
+  top: 72px;
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+}
+@media (max-width: 830px), (max-height: 525px) and (max-width: 1000px) {
+  #build-course {
+    inset: 8px 8px auto auto;
+  }
+  html:not([data-embedded]) #chips {
+    top: 60px;
+    max-width: min(45vw, calc(100% - 312px));
+  }
+  html:not([data-embedded]) #side {
+    top: 58px;
+    max-height: calc(100dvh - 66px);
+  }
+}
+@media (max-width: 440px) {
+  html:not([data-embedded]) #compact-menu {
+    top: 60px;
+  }
+  html:not([data-embedded]) :is(#side, #eye, #controls) {
+    top: 103px;
+    max-height: calc(100dvh - 111px);
+  }
+  html:not([data-embedded]) #chips {
+    inset: 8px auto auto 8px;
+    max-width: calc(100% - 184px);
+    max-height: 44px;
+  }
+}

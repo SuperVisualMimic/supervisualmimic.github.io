@@ -1,0 +1,547 @@
+import { Downloads } from './load.js';
+import { Sim } from './sim.js';
+import { DepthCamera } from './depth.js';
+import { Policy } from './policy.js';
+import { Robot } from './robot.js';
+import { Viewer, depthColor } from './viewer.js';
+import { Commander, commandsOf, headingOf, withRoutes, RUN, WALK } from './commander.js';
+import { Crossings, obstacleNames } from './crossing.js';
+import { exampleLayout, obstacleLibrary } from './course-builder.js';
+import { setupCourseEditor } from './course-editor.js';
+import { CourseRun } from './course-run.js';
+import { report } from './selftest.js';
+import { showPanel } from '../mobile.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const embedded = window.parent !== window && params.get('embed') === '1';
+let embedVisible = !embedded;
+if (embedded) document.documentElement.dataset.embedded = 'true';
+
+// The commands that light each key of the pad: at a walk and at a run.
+const PAD = { KeyW: [1, 6], KeyA: [2, 7], KeyQ: [3, 8], KeyD: [4, 9], KeyE: [5, 10], KeyS: [11] };
+const CAMERAS = ['follow', 'chase', 'side', 'free'];
+const SPEEDS = [1, 0.5, 0.25];
+
+const state = {
+  course: null,
+  commands: [],
+  crossings: null,
+  step: 0,
+  // Who gives the direction commands: 'commander' by where the robot is on the
+  // clip's route, 'clip' the clip's recording by the clock, 'keys' the keyboard.
+  source: 'commander',
+  chosen: 'commander',  // what the menu was last set to; a restart goes back to it
+  run: false,
+  paused: false,
+  busy: false,
+  keys: new Set(),
+  command: 0,
+  clock: 0,
+  debt: 0,
+  speed: 1,
+  stepMs: 0,
+};
+
+function remembered(key, fallback) {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch (error) {
+    return fallback;
+  }
+}
+
+function remember(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (error) { /* a private window keeps nothing */ }
+}
+
+function setStatus(text, share) {
+  $('status').textContent = text;
+  if (share !== undefined) $('bar').firstElementChild.style.width = `${Math.round(100 * share)}%`;
+}
+
+// The direction command the pressed keys ask for.
+function keyCommand(gait) {
+  const { keys } = state;
+  if (keys.has('KeyS')) return 11;
+  if (keys.has('KeyQ')) return gait + 2;
+  if (keys.has('KeyE')) return gait + 4;
+  if (keys.has('KeyA')) return gait + 1;
+  if (keys.has('KeyD')) return gait + 3;
+  if (keys.has('KeyW')) return gait;
+  return 0;
+}
+
+const DEPTH_COLORS = Array.from({ length: 256 }, (_, i) => depthColor(i / 255).map((v) => Math.round(255 * v)));
+
+function drawDepth(image, camera) {
+  const context = $('depth').getContext('2d');
+  const pixels = context.createImageData(camera.width, camera.height);
+  for (let i = 0; i < image.length; i++) {
+    const [r, g, b] = DEPTH_COLORS[Math.round(255 * Math.min(Math.max(image[i] + 0.5, 0), 1))];
+    pixels.data[4 * i] = r;
+    pixels.data[4 * i + 1] = g;
+    pixels.data[4 * i + 2] = b;
+    pixels.data[4 * i + 3] = 255;
+  }
+  context.putImageData(pixels, 0, 0);
+}
+
+// Formats a browser can record its own tab in, best first. A tab changes size,
+// when the window does or the browser puts its sharing bar above the page, and
+// MP4 only survives that as "avc3", which carries the picture's size in the
+// stream; as "avc1" the video plays as a still from there on.
+const VIDEO_TYPES = [
+  ['video/mp4;codecs=avc3.64002A', 'mp4'], ['video/mp4;codecs=avc3.42E02A', 'mp4'],
+  ['video/webm;codecs=vp9', 'webm'], ['video/webm;codecs=vp8', 'webm'], ['video/webm', 'webm'],
+];
+
+function toast(html, seconds = 7) {
+  const element = $('toast');
+  element.innerHTML = html;
+  element.classList.add('shown');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => element.classList.remove('shown'), 1000 * seconds);
+}
+
+async function main() {
+  const theme = params.get('theme') ?? remembered('theme', 'dark');
+  document.documentElement.dataset.theme = theme;
+  setStatus('loading…', 0);
+  // Everything is asked for at once (index.html has already asked for most of
+  // it), and the simulator and the network start as soon as their files are in.
+  // The scene needs a fifth of it and is shown first; the robot waits there
+  // for the network, which is most of the rest.
+  const megabytes = (bytes) => (bytes / 1e6).toFixed(1);
+  let sceneShown = false;
+  const downloads = new Downloads((received, expected) => setStatus(
+    downloads.finished ? 'starting the policy…'
+      : sceneShown ? `policy network: ${megabytes(expected - received)} MB to go`
+        : `downloading: ${megabytes(received)} of ${megabytes(expected)} MB`,
+    received / expected));
+  const metaFile = downloads.json('assets/meta.json');
+  const simReady = Promise.all([
+    metaFile, downloads.bytes('assets/model.mjb.gz'), downloads.bytes('vendor/mujoco/mujoco.wasm.gz'),
+  ]).then(([meta, model, wasm]) => Sim.load(model, meta, wasm));
+  const policyReady = Promise.all([
+    metaFile, downloads.bytes('assets/policy.onnx'), downloads.bytes('assets/policy.f16.gz'),
+    downloads.bytes('vendor/ort/ort-wasm-simd-threaded.wasm.gz'),
+  ]).then(([meta, graph, halves, wasm]) => Policy.load({ graph, halves, wasm }, meta));
+  policyReady.catch(() => {});  // reported where it is awaited, below
+  const [meta, sim, robotMesh, tables] = await Promise.all([
+    metaFile, simReady, downloads.bytes('assets/robot.bin.gz'), downloads.json('assets/courses.json.gz'),
+  ]);
+  const camera = new DepthCamera(meta);
+  const robot = new Robot(sim, camera, null, meta);
+  const viewer = new Viewer($('view'), sim, camera, theme, robotMesh);
+  const courses = withRoutes(tables).courses;
+  const dt = meta.control_dt;
+  const commander = new Commander(tables, meta.command_turn_rate, dt);
+
+  // The terrains, grouped by what they hold.
+  const select = $('course');
+  const initialTerrain = params.get('terrain') ?? params.get('clip') ?? 'course__203_dashvault-hurdle-speedvault';
+  const groups = { 'One obstacle': [], 'Courses of several obstacles': [] };
+  for (const course of courses) {
+    if (course.name.startsWith('locomotion__')) {
+      // An old direct link can still show its current clip in the closed picker.
+      if (course.name === initialTerrain) {
+        const linked = new Option(course.name.replaceAll('_', ' '), course.name);
+        linked.hidden = true;
+        select.append(linked);
+      }
+      continue;
+    }
+    const kind = course.name.startsWith('course__') ? 'Courses of several obstacles' : 'One obstacle';
+    groups[kind].push(course);
+  }
+  for (const [label, members] of Object.entries(groups)) {
+    const group = document.createElement('optgroup');
+    group.label = label;
+    for (const course of members) {
+      const option = document.createElement('option');
+      option.value = course.name;
+      const [skill, route] = course.name.split('__');
+      const name = skill === 'course'
+        ? obstacleNames(course).join(', ') + ' (' + route.split('_')[0] + ')'
+        : skill.replaceAll('_', ' ') + ' · ' + route.replaceAll('_', ' ');
+      option.textContent = name[0].toUpperCase() + name.slice(1);
+      group.appendChild(option);
+    }
+    select.appendChild(group);
+  }
+
+  let customCourse = null, customRun = null, wasPaused = false;
+  const customOption = new Option('Your scene', 'custom');
+  const library = obstacleLibrary(courses);
+  const starter = exampleLayout(params.get('layout') === 'turn');
+  const openEditor = library.size && setupCourseEditor(library, meta, starter, course => {
+    customCourse = course;
+    if (!customOption.isConnected) {
+      select.prepend(customOption);
+      $('build-course').textContent = 'Edit your scene';
+      if (embedded) parent.postMessage({channel: 'svm-demo', state: 'scene-created'}, location.origin);
+    }
+    state.chosen = 'commander';
+    reset('custom');
+    state.paused = false;
+  }, () => { state.paused = wasPaused; });
+  $('build-course').disabled = !openEditor;
+  function openScene() {
+    if (!openEditor || $('builder').open) return;
+    showPanel(null);
+    if (embedded) parent.postMessage({channel:'svm-demo', state:'editing'}, location.origin);
+    wasPaused = state.paused;
+    state.paused = true;
+    state.keys.clear();
+    openEditor();
+  }
+  $('build-course').onclick = openScene;
+
+  function setSource(source) {
+    state.source = source;
+    $('source').value = source;
+  }
+
+  function reset(name) {
+    const course = (name === 'custom' ? customCourse : courses.find((c) => c.name === name)) ?? state.course ?? courses[0];
+    customRun = course === customCourse ? new CourseRun(course, commander) : null;
+    if (customRun || $('run-result').textContent) state.paused = false;
+    $('run-result').hidden = true;
+    $('run-result').textContent = '';
+    $('source').querySelector('[value="clip"]').disabled = !!customRun;
+    if (customRun && state.chosen === 'clip') state.chosen = 'commander';
+    state.keys.clear();
+    state.command = 0;
+    state.course = course;
+    state.commands = commandsOf(course);
+    state.crossings = customRun?.crossings ?? new Crossings(course);
+    state.step = 0;
+    state.clock = 0;
+    state.debt = 0;
+    sim.placeBoxes(course.boxes);
+    sim.setState(course.qpos, course.qvel);
+    robot.reset();
+    // What the camera sees from where the clip begins, for the panel and the scene.
+    robot.image = camera.render(sim, new Float32Array(camera.numPixels));
+    commander.reset(course);
+    const names = customRun ? course.obstacles.map(o => o.label) : obstacleNames(course);
+    viewer.showCourse(course, names);
+    $('chips').replaceChildren(...names.map((text, index) => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.innerHTML = `<i>${index + 1}</i>`;
+      chip.append(text);
+      return chip;
+    }));
+    $('toast').classList.remove('shown');
+    clearTimeout(film.closing);
+    select.value = course.name;
+    setSource(state.chosen);
+  }
+
+  // Recording of the whole tab, the scene and the panels as the browser shows
+  // them. The browser asks which tab to share; nothing leaves the machine.
+  const film = { recorder: null, chunks: [], started: 0, ticker: 0, closing: 0 };
+
+  async function startRecording() {
+    if (!navigator.mediaDevices?.getDisplayMedia || !window.MediaRecorder) {
+      toast('This browser cannot record its own tab.');
+      return;
+    }
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: { ideal: 30, max: 30 } },
+        audio: false, preferCurrentTab: true, selfBrowserSurface: 'include',
+      });
+    } catch (error) {
+      toast('Nothing is being recorded: no tab or window was shared.');
+      return;
+    }
+    // The sharing bar is on its way in and moves the page; film once it is still.
+    $('record').lastElementChild.textContent = 'Starting…';
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    if (stream.getVideoTracks()[0].readyState !== 'live') {
+      $('record').lastElementChild.textContent = 'Record';
+      return;
+    }
+    const [type, extension] = VIDEO_TYPES.find(([candidate]) => MediaRecorder.isTypeSupported(candidate)) ?? ['', 'webm'];
+    const recorder = film.recorder = new MediaRecorder(
+      stream, { ...(type && { mimeType: type }), videoBitsPerSecond: 12e6 });
+    film.chunks = [];
+    recorder.addEventListener('dataavailable', (event) => event.data.size && film.chunks.push(event.data));
+    recorder.addEventListener('stop', () => {
+      stream.getTracks().forEach((track) => track.stop());
+      clearInterval(film.ticker);
+      clearTimeout(film.closing);
+      film.recorder = null;
+      $('record').classList.remove('recording');
+      $('record').lastElementChild.textContent = 'Record';
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob(film.chunks, { type: recorder.mimeType }));
+      const now = new Date(), two = (value) => String(value).padStart(2, '0');
+      const stamp = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}_` +
+        `${two(now.getHours())}-${two(now.getMinutes())}-${two(now.getSeconds())}`;
+      link.download = `visual-parkour_${state.course.name}_${stamp}.${extension}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    });
+    // Stopping the share from the browser's own bar ends the video as well.
+    stream.getVideoTracks()[0].addEventListener('ended', stopRecording);
+    recorder.start(1000);
+    film.started = performance.now();
+    $('record').classList.add('recording');
+    const tick = () => {
+      const seconds = Math.floor((performance.now() - film.started) / 1000);
+      $('record').lastElementChild.textContent =
+        `Stop ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    };
+    tick();
+    film.ticker = setInterval(tick, 500);
+    // The video begins where the run does.
+    state.paused = false;
+    reset();
+  }
+
+  function stopRecording() {
+    if (film.recorder && film.recorder.state !== 'inactive') film.recorder.stop();
+  }
+
+  // The scripted commands have run out: say how it went, hand over the keys.
+  function finish() {
+    const { crossings, course } = state;
+    const qpos = sim.data.qpos;
+    const away = Math.hypot(qpos[0] - course.end[0], qpos[1] - course.end[1]);
+    const total = course.obstacles.length;
+    const crossed = total ? `<b>${crossings.count} of ${total}</b> obstacle${total > 1 ? 's' : ''} crossed · ` : '';
+    toast(`${crossed}stopped ${away.toFixed(1)} m from the route's end · the keyboard is yours`);
+    setSource('keys');
+    // A video of a scripted run ends a moment after the run does.
+    if (film.recorder) film.closing = setTimeout(stopRecording, 3000);
+  }
+
+  function setCamera(mode) {
+    viewer.setCameraMode(mode);
+    for (const button of $('cameras').children) button.classList.toggle('active', button.dataset.camera === mode);
+  }
+
+  function setSpeed(speed) {
+    state.speed = speed;
+    for (const button of $('speeds').children) button.classList.toggle('active', Number(button.dataset.speed) === speed);
+  }
+
+  function setSight(shown) {
+    viewer.setCameraView(shown);
+    $('sight').setAttribute('aria-pressed', String(shown));
+  }
+
+  function setTheme(name) {
+    document.documentElement.dataset.theme = name;
+    viewer.setTheme(name);
+    $('theme').textContent = name === 'dark' ? 'Light' : 'Dark';
+    remember('theme', name);
+  }
+
+  select.addEventListener('change', () => { reset(select.value); select.blur(); });
+  $('source').addEventListener('change', () => {
+    state.chosen = $('source').value;
+    setSource(state.chosen);
+    $('source').blur();
+  });
+  $('reset').addEventListener('click', () => reset());
+  $('pause').addEventListener('click', () => { state.paused = !state.paused; });
+  $('cameras').addEventListener('click', (event) => event.target.dataset.camera && setCamera(event.target.dataset.camera));
+  $('speeds').addEventListener('click', (event) => event.target.dataset.speed && setSpeed(Number(event.target.dataset.speed)));
+  $('sight').addEventListener('click', () => setSight(!viewer.cameraView.visible));
+  $('theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+  function selectedGait() {
+    return customRun?.travelGait ?? (state.run ? RUN : WALK);
+  }
+  function toggleGait() {
+    if (customRun) customRun.travelGait = selectedGait() === RUN ? WALK : RUN;
+    else state.run = !state.run;
+  }
+  $('gait').addEventListener('click', toggleGait);
+  $('record').addEventListener('click', () => {
+    if (film.recorder) stopRecording();
+    else if ($('record').lastElementChild.textContent === 'Record') startRecording();
+  });
+
+  // The pad's keys can be held with the pointer as well as on the keyboard.
+  for (const button of document.querySelectorAll('.key[data-key]')) {
+    const release = () => state.keys.delete(button.dataset.key);
+    button.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      state.keys.add(button.dataset.key);
+      setSource('keys');
+    });
+    button.addEventListener('pointerup', release);
+    button.addEventListener('pointerleave', release);
+    button.addEventListener('pointercancel', release);
+  }
+  window.addEventListener('keydown', (event) => {
+    if ($('builder').open || event.target.tagName === 'SELECT' || event.metaKey || event.ctrlKey) return;
+    if (event.code in PAD) {
+      state.keys.add(event.code);
+      setSource('keys');
+    } else if (event.repeat) {
+      // Held keys only matter for driving.
+    } else if (event.code === 'KeyR') {
+      toggleGait();
+    } else if (event.code === 'Space') {
+      if (!customRun?.result) state.paused = !state.paused;
+    } else if (event.code === 'Backspace') {
+      reset();
+    } else if (event.code === 'KeyC') {
+      setCamera(CAMERAS[(CAMERAS.indexOf(viewer.mode) + 1) % CAMERAS.length]);
+    } else if (event.code === 'KeyT') {
+      setSpeed(SPEEDS[(SPEEDS.indexOf(state.speed) + 1) % SPEEDS.length]);
+    } else if (event.code === 'KeyV') {
+      setSight(!viewer.cameraView.visible);
+    } else {
+      return;
+    }
+    event.preventDefault();
+  });
+  window.addEventListener('keyup', (event) => state.keys.delete(event.code));
+  window.addEventListener('blur', () => state.keys.clear());
+
+  async function controlStep() {
+    const started = performance.now();
+    if (customRun) {
+      state.command = customRun.command(sim.data.qpos);
+    } else if (state.source === 'commander') {
+      const qpos = sim.data.qpos;
+      state.command = commander.step(qpos[0], qpos[1], headingOf(qpos.subarray(3, 7)));
+      // At the end of the route, or out of time, the keyboard takes over.
+      if (commander.done || state.step >= commander.cfg.time_limit * state.commands.length) finish();
+    } else if (state.source === 'clip') {
+      state.command = state.commands[state.step];
+      if (state.step >= state.commands.length - 1) finish();
+    }
+    if (state.source === 'keys') state.command = keyCommand(selectedGait());
+    if (!await robot.step(state.command)) return;
+    if (customRun) {
+      const result = customRun.observe(sim.data.qpos, sim.data.qvel, dt, state.source === 'commander');
+      if (result) {
+        state.paused = true;
+        $('run-result').textContent = result + ' · ' + state.crossings.count + ' of ' + state.course.obstacles.length + ' crossed';
+        $('run-result').dataset.complete = String(result === 'Course complete');
+        $('run-result').hidden = false;
+        if (film.recorder) stopRecording();
+      }
+    } else state.crossings.update(sim.data.qpos[0], sim.data.qpos[1]);
+    state.step++;
+    state.clock += dt;
+    state.stepMs += 0.1 * (performance.now() - started - state.stepMs);
+  }
+
+  function readout() {
+    const qpos = sim.data.qpos;
+    const { course, crossings, command } = state;
+    const toEnd = Math.hypot(qpos[0] - course.end[0], qpos[1] - course.end[1]);
+    $('time').textContent = `${state.clock.toFixed(1)} s` +
+      (state.source === 'clip' ? ` of ${(dt * state.commands.length).toFixed(1)} s` : '');
+    const progress = customRun?.result === 'Course complete' ? 100 : Math.round(100 * commander.frame / commander.last);
+    $('route').textContent = state.source === 'commander' ? progress + '% reached' : '–';
+    $('distance').textContent = `${toEnd.toFixed(1)} m`;
+    $('speed').textContent = `${state.stepMs.toFixed(1)} ms`;
+    $('pause').textContent = customRun?.result ? 'Stopped' : state.paused ? 'Resume' : 'Pause';
+    $('pause').disabled = !!customRun?.result;
+    // The pad shows the command the policy is given, whoever gives it.
+    for (const button of document.querySelectorAll('.key[data-key]')) {
+      button.classList.toggle('active', PAD[button.dataset.key].includes(command));
+    }
+    $('stand').classList.toggle('active', command === 0);
+    const moving = command >= 1 && command <= 10;
+    for (const pill of document.querySelectorAll('.gait')) {
+      const run = pill.dataset.gait === 'run';
+      pill.classList.toggle('active', moving && run === (command >= RUN));
+      pill.classList.toggle('armed', (customRun || state.source === 'keys') && run === (selectedGait() === RUN));
+    }
+    viewer.markCrossed(crossings.crossed);
+    [...$('chips').children].forEach((chip, index) => {
+      chip.classList.toggle('crossed', crossings.crossed[index]);
+      chip.classList.toggle('on', crossings.on[index] && !crossings.crossed[index]);
+    });
+  }
+
+  let last = performance.now(), drawAgain = 0;
+  async function frame(now) {
+    requestAnimationFrame(frame);
+    if (state.busy) return;
+    if (!embedVisible || $('builder').open) {
+      state.debt = 0;
+      last = now;
+      return;
+    }
+    state.busy = true;
+    try {
+      state.debt = Math.min(state.debt + state.speed * (now - last) / 1000, 3 * dt);
+      last = now;
+      // Until its network has come the robot stands where the clip begins.
+      while (!state.paused && !customRun?.result && robot.policy && state.debt >= dt) {
+        await controlStep();
+        state.debt -= dt;
+      }
+      if (state.paused || !robot.policy) state.debt = 0;
+      // While the network is being set up nothing moves, and the scene is
+      // drawn at most ten times a second and for at most a fifth of the time:
+      // the rest of the processor is the network's.
+      if (robot.policy || now >= drawAgain) {
+        drawDepth(robot.image, camera);
+        readout();
+        viewer.render();
+        drawAgain = now + Math.max(100, 5 * (performance.now() - now));
+      }
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  if (params.has('commands')) state.chosen = params.get('commands');
+  setCamera(params.get('camera') ?? 'follow');
+  setSpeed(Number(params.get('speed') ?? 1));
+  setSight(params.get('sight') !== '0');
+  setTheme(theme);
+  reset(initialTerrain);
+  if (params.get('mode') === 'builder') openScene();
+  $('loading').classList.add('over');
+  sceneShown = true;
+  requestAnimationFrame(frame);
+  const seconds = [performance.now()];
+  robot.policy = await policyReady;
+  if (embedded) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) state.paused = true;
+    viewer.controls.enableZoom = false;
+    window.addEventListener('message', event => {
+      if (event.origin !== location.origin || event.source !== parent || event.data?.channel !== 'svm-host') return;
+      const { visible, terrain, builder } = event.data;
+      if (typeof visible === 'boolean') {
+        embedVisible = visible;
+        if (!visible) state.keys.clear();
+      }
+      if (terrain && courses.some(course => course.name === terrain)) {
+        if ($('builder').open) $('close-builder').click();
+        state.chosen = 'commander';
+        reset(terrain);
+        state.paused = false;
+      }
+      if (builder) openScene();
+    });
+    parent.postMessage({channel: 'svm-demo', state: 'ready'}, location.origin);
+  }
+  seconds.push(performance.now());
+  $('loading').remove();
+  console.info(`scene after ${(seconds[0] / 1000).toFixed(1)} s, policy after ` +
+    `${(seconds[1] / 1000).toFixed(1)} s, ${megabytes(downloads.received)} MB of files`);
+}
+
+main().catch(async (error) => {
+  if (embedded) parent.postMessage({channel:'svm-demo', state:'failed'}, location.origin);
+  setStatus(`Could not start: ${error?.message ?? error}`);
+  await report(`page FAILED: ${error?.stack ?? error}`);
+});

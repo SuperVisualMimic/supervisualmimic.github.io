@@ -1,0 +1,11 @@
+[
+  {"kind":"step", "label":"Low step", "source":"low_step__forward_walk0.8s_step0s", "approach":0.8, "landing":0.9},
+  {"kind":"climb", "label":"Box climb", "source":"low_climb_76__forward_walk1.2s_step0.7s", "approach":1.2, "landing":0.9},
+  {"kind":"hurdle", "label":"Hurdle", "source":"hurdle__run_forward_1.0s", "approach":3.4, "landing":1.8},
+  {"kind":"speed", "label":"Speed vault", "source":"speed_vault__run_forward_0.9s", "approach":2.8, "landing":1.5},
+  {"kind":"dash", "label":"Dash vault", "source":"dash_vault__run_forward_1.0s", "approach":2.8, "landing":1.5},
+  {"kind":"cat", "label":"Cat vault", "source":"cat_vault__run_forward_1.0s", "approach":2.8, "landing":1.5},
+  {"kind":"gap", "label":"Gap jumps", "source":"course__380_hurdle-jump35", "crossing":1, "approach":1.3, "landing":1.4},
+  {"kind":"drop", "label":"Drop & roll", "source":"course__537_lowstep-catvault-lowroll78", "crossing":2, "approach":1.2, "landing":2.8, "roll":true},
+  {"kind":"wall", "label":"Wall climb & roll", "source":"high_roll_134__run_forward_0.8s_step1.0s", "approach":2.8, "landing":2.8, "roll":true}
+]

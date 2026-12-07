@@ -1,0 +1,36 @@
+{
+  "width": 960,
+  "height": 800,
+  "frameCount": 64,
+  "fps": 25,
+  "columns": 4,
+  "rows": 2,
+  "framesPerSheet": 8,
+  "order": "row-major",
+  "background": "#07080a",
+  "poster": "parkour-poster.webp",
+  "posterFrame": 26,
+  "sheets": [
+    "parkour-0.webp",
+    "parkour-1.webp",
+    "parkour-2.webp",
+    "parkour-3.webp",
+    "parkour-4.webp",
+    "parkour-5.webp",
+    "parkour-6.webp",
+    "parkour-7.webp"
+  ],
+  "source": {
+    "title": "Dash vault",
+    "description": "Recorded Unitree G1 visual-policy rollout in simulation on a held-out 76 cm vault.",
+    "clip": "dash_vault__run_forward_1.0s",
+    "terrainVariant": 8,
+    "checkpointSeed": 2,
+    "checkpointIteration": 100000,
+    "controlHz": 50,
+    "firstControlStep": 121,
+    "stepStride": 2,
+    "handContactFrame": 32
+  },
+  "firstFramePoster": "parkour-approach.webp"
+}

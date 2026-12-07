@@ -1,0 +1,472 @@
+method,seed,hours,simulator_steps,score
+Ours,1,0.010,0,0.0
+Ours,1,0.506,20480000,24.5
+Ours,1,0.878,40960000,90.0
+Ours,1,1.250,61440000,105.5
+Ours,1,1.623,81920000,112.5
+Ours,1,1.996,102400000,119.0
+Ours,1,2.369,122880000,131.0
+Ours,1,2.741,143360000,133.5
+Ours,1,3.114,163840000,133.5
+Ours,1,3.486,184320000,136.5
+Ours,1,3.858,204800000,143.5
+Ours,1,4.229,225280000,136.0
+Ours,1,4.601,245760000,142.0
+Ours,1,4.973,266240000,153.5
+Ours,1,5.346,286720000,163.0
+Ours,1,5.719,307200000,160.0
+Ours,1,6.092,327680000,154.5
+Ours,1,6.463,348160000,165.5
+Ours,1,6.836,368640000,161.5
+Ours,1,7.209,389120000,165.0
+Ours,1,7.581,409600000,159.5
+Ours,2,0.013,0,0.0
+Ours,2,0.527,20480000,18.5
+Ours,2,0.901,40960000,94.5
+Ours,2,1.276,61440000,109.0
+Ours,2,1.651,81920000,115.5
+Ours,2,2.026,102400000,129.5
+Ours,2,2.400,122880000,119.0
+Ours,2,2.776,143360000,118.0
+Ours,2,3.151,163840000,143.0
+Ours,2,3.524,184320000,153.5
+Ours,2,3.894,204800000,151.0
+Ours,2,4.265,225280000,155.0
+Ours,2,4.636,245760000,151.5
+Ours,2,5.006,266240000,155.5
+Ours,2,5.379,286720000,156.0
+Ours,2,5.752,307200000,163.5
+Ours,2,6.124,327680000,163.5
+Ours,2,6.499,348160000,158.5
+Ours,2,6.874,368640000,167.5
+Ours,2,7.249,389120000,164.5
+Ours,2,7.624,409600000,165.0
+Ours,3,0.012,0,0.0
+Ours,3,0.540,20480000,37.5
+Ours,3,0.920,40960000,66.5
+Ours,3,1.299,61440000,118.5
+Ours,3,1.675,81920000,104.5
+Ours,3,2.055,102400000,124.0
+Ours,3,2.435,122880000,130.5
+Ours,3,2.818,143360000,133.5
+Ours,3,3.192,163840000,135.5
+Ours,3,3.565,184320000,136.0
+Ours,3,3.937,204800000,145.0
+Ours,3,4.309,225280000,149.0
+Ours,3,4.680,245760000,141.5
+Ours,3,5.052,266240000,147.0
+Ours,3,5.423,286720000,143.5
+Ours,3,5.795,307200000,149.5
+Ours,3,6.170,327680000,151.0
+Ours,3,6.541,348160000,152.5
+Ours,3,6.920,368640000,148.5
+Ours,3,7.301,389120000,148.5
+Ours,3,7.682,409600000,170.0
+"Tracker teacher, then DAgger student from scratch",1,4.091,409604096,0.0
+"Tracker teacher, then DAgger student from scratch",1,4.314,458756096,28.5
+"Tracker teacher, then DAgger student from scratch",1,4.538,507908096,54.5
+"Tracker teacher, then DAgger student from scratch",1,4.762,557060096,54.0
+"Tracker teacher, then DAgger student from scratch",1,4.985,606212096,59.5
+"Tracker teacher, then DAgger student from scratch",1,5.209,655364096,64.0
+"Tracker teacher, then DAgger student from scratch",1,5.436,704516096,67.5
+"Tracker teacher, then DAgger student from scratch",1,5.664,753668096,82.5
+"Tracker teacher, then DAgger student from scratch",1,5.894,802820096,72.5
+"Tracker teacher, then DAgger student from scratch",1,6.119,851972096,83.0
+"Tracker teacher, then DAgger student from scratch",1,6.343,901124096,82.0
+"Tracker teacher, then DAgger student from scratch",1,6.572,950276096,87.0
+"Tracker teacher, then DAgger student from scratch",1,6.802,999428096,95.0
+"Tracker teacher, then DAgger student from scratch",1,7.031,1048580096,102.5
+"Tracker teacher, then DAgger student from scratch",1,7.256,1097732096,88.5
+"Tracker teacher, then DAgger student from scratch",1,7.482,1146884096,99.5
+"Tracker teacher, then DAgger student from scratch",1,7.709,1196036096,104.0
+"Tracker teacher, then DAgger student from scratch",1,7.935,1245188096,95.0
+"Tracker teacher, then DAgger student from scratch",1,8.159,1294340096,100.5
+"Tracker teacher, then DAgger student from scratch",1,8.382,1343492096,104.0
+"Tracker teacher, then DAgger student from scratch",1,8.606,1392644096,108.5
+"Tracker teacher, then DAgger student from scratch",1,8.830,1441796096,96.0
+"Tracker teacher, then DAgger student from scratch",1,9.054,1490948096,118.0
+"Tracker teacher, then DAgger student from scratch",1,9.279,1540100096,108.5
+"Tracker teacher, then DAgger student from scratch",1,9.502,1589252096,107.0
+"Tracker teacher, then DAgger student from scratch",1,9.726,1638404096,114.5
+"Tracker teacher, then DAgger student from scratch",1,9.948,1687556096,122.5
+"Tracker teacher, then DAgger student from scratch",1,10.171,1736708096,108.0
+"Tracker teacher, then DAgger student from scratch",1,10.394,1785860096,121.5
+"Tracker teacher, then DAgger student from scratch",2,4.088,409604096,0.0
+"Tracker teacher, then DAgger student from scratch",2,4.317,458756096,29.5
+"Tracker teacher, then DAgger student from scratch",2,4.550,507908096,50.0
+"Tracker teacher, then DAgger student from scratch",2,4.785,557060096,60.5
+"Tracker teacher, then DAgger student from scratch",2,5.019,606212096,64.5
+"Tracker teacher, then DAgger student from scratch",2,5.249,655364096,68.5
+"Tracker teacher, then DAgger student from scratch",2,5.481,704516096,59.0
+"Tracker teacher, then DAgger student from scratch",2,5.718,753668096,69.0
+"Tracker teacher, then DAgger student from scratch",2,5.953,802820096,73.0
+"Tracker teacher, then DAgger student from scratch",2,6.187,851972096,82.5
+"Tracker teacher, then DAgger student from scratch",2,6.418,901124096,98.0
+"Tracker teacher, then DAgger student from scratch",2,6.652,950276096,75.5
+"Tracker teacher, then DAgger student from scratch",2,6.888,999428096,94.5
+"Tracker teacher, then DAgger student from scratch",2,7.120,1048580096,75.0
+"Tracker teacher, then DAgger student from scratch",2,7.348,1097732096,88.5
+"Tracker teacher, then DAgger student from scratch",2,7.578,1146884096,98.0
+"Tracker teacher, then DAgger student from scratch",2,7.802,1196036096,108.5
+"Tracker teacher, then DAgger student from scratch",2,8.027,1245188096,100.5
+"Tracker teacher, then DAgger student from scratch",2,8.251,1294340096,102.0
+"Tracker teacher, then DAgger student from scratch",2,8.475,1343492096,93.0
+"Tracker teacher, then DAgger student from scratch",2,8.699,1392644096,108.5
+"Tracker teacher, then DAgger student from scratch",2,8.922,1441796096,106.0
+"Tracker teacher, then DAgger student from scratch",2,9.145,1490948096,95.0
+"Tracker teacher, then DAgger student from scratch",2,9.368,1540100096,88.5
+"Tracker teacher, then DAgger student from scratch",2,9.593,1589252096,111.5
+"Tracker teacher, then DAgger student from scratch",2,9.820,1638404096,101.5
+"Tracker teacher, then DAgger student from scratch",2,10.045,1687556096,114.5
+"Tracker teacher, then DAgger student from scratch",2,10.272,1736708096,99.0
+"Tracker teacher, then DAgger student from scratch",2,10.497,1785860096,115.0
+"Tracker teacher, then DAgger student from scratch",3,4.031,409604096,0.0
+"Tracker teacher, then DAgger student from scratch",3,4.259,458756096,35.5
+"Tracker teacher, then DAgger student from scratch",3,4.484,507908096,46.0
+"Tracker teacher, then DAgger student from scratch",3,4.707,557060096,51.5
+"Tracker teacher, then DAgger student from scratch",3,4.931,606212096,59.5
+"Tracker teacher, then DAgger student from scratch",3,5.155,655364096,67.5
+"Tracker teacher, then DAgger student from scratch",3,5.380,704516096,71.0
+"Tracker teacher, then DAgger student from scratch",3,5.601,753668096,85.0
+"Tracker teacher, then DAgger student from scratch",3,5.825,802820096,71.0
+"Tracker teacher, then DAgger student from scratch",3,6.051,851972096,93.5
+"Tracker teacher, then DAgger student from scratch",3,6.278,901124096,88.0
+"Tracker teacher, then DAgger student from scratch",3,6.505,950276096,98.0
+"Tracker teacher, then DAgger student from scratch",3,6.730,999428096,99.5
+"Tracker teacher, then DAgger student from scratch",3,6.958,1048580096,106.0
+"Tracker teacher, then DAgger student from scratch",3,7.186,1097732096,100.5
+"Tracker teacher, then DAgger student from scratch",3,7.415,1146884096,104.0
+"Tracker teacher, then DAgger student from scratch",3,7.641,1196036096,105.0
+"Tracker teacher, then DAgger student from scratch",3,7.866,1245188096,109.5
+"Tracker teacher, then DAgger student from scratch",3,8.093,1294340096,113.5
+"Tracker teacher, then DAgger student from scratch",3,8.326,1343492096,116.0
+"Tracker teacher, then DAgger student from scratch",3,8.564,1392644096,120.0
+"Tracker teacher, then DAgger student from scratch",3,8.787,1441796096,117.0
+"Tracker teacher, then DAgger student from scratch",3,9.016,1490948096,133.0
+"Tracker teacher, then DAgger student from scratch",3,9.245,1540100096,117.0
+"Tracker teacher, then DAgger student from scratch",3,9.471,1589252096,93.0
+"Tracker teacher, then DAgger student from scratch",3,9.699,1638404096,104.0
+"Tracker teacher, then DAgger student from scratch",3,9.923,1687556096,126.0
+"Tracker teacher, then DAgger student from scratch",3,10.150,1736708096,114.0
+"Tracker teacher, then DAgger student from scratch",3,10.379,1785860096,118.5
+"Tracker teacher, then student from its decoder",1,4.091,409604096,0.5
+"Tracker teacher, then student from its decoder",1,4.314,458756096,36.5
+"Tracker teacher, then student from its decoder",1,4.536,507908096,50.0
+"Tracker teacher, then student from its decoder",1,4.760,557060096,54.0
+"Tracker teacher, then student from its decoder",1,4.983,606212096,67.0
+"Tracker teacher, then student from its decoder",1,5.208,655364096,65.5
+"Tracker teacher, then student from its decoder",1,5.438,704516096,78.5
+"Tracker teacher, then student from its decoder",1,5.666,753668096,88.5
+"Tracker teacher, then student from its decoder",1,5.891,802820096,92.0
+"Tracker teacher, then student from its decoder",1,6.115,851972096,88.5
+"Tracker teacher, then student from its decoder",1,6.339,901124096,90.5
+"Tracker teacher, then student from its decoder",1,6.568,950276096,98.0
+"Tracker teacher, then student from its decoder",1,6.794,999428096,97.5
+"Tracker teacher, then student from its decoder",1,7.020,1048580096,104.0
+"Tracker teacher, then student from its decoder",1,7.242,1097732096,94.5
+"Tracker teacher, then student from its decoder",1,7.468,1146884096,96.0
+"Tracker teacher, then student from its decoder",1,7.698,1196036096,102.5
+"Tracker teacher, then student from its decoder",1,7.931,1245188096,97.5
+"Tracker teacher, then student from its decoder",1,8.162,1294340096,113.0
+"Tracker teacher, then student from its decoder",1,8.385,1343492096,118.5
+"Tracker teacher, then student from its decoder",1,8.610,1392644096,121.0
+"Tracker teacher, then student from its decoder",1,8.843,1441796096,124.5
+"Tracker teacher, then student from its decoder",1,9.077,1490948096,105.5
+"Tracker teacher, then student from its decoder",1,9.306,1540100096,106.0
+"Tracker teacher, then student from its decoder",1,9.528,1589252096,117.5
+"Tracker teacher, then student from its decoder",1,9.751,1638404096,117.5
+"Tracker teacher, then student from its decoder",1,9.973,1687556096,111.0
+"Tracker teacher, then student from its decoder",1,10.196,1736708096,116.0
+"Tracker teacher, then student from its decoder",1,10.421,1785860096,124.5
+"Tracker teacher, then student from its decoder",2,4.089,409604096,0.0
+"Tracker teacher, then student from its decoder",2,4.317,458756096,33.5
+"Tracker teacher, then student from its decoder",2,4.545,507908096,47.5
+"Tracker teacher, then student from its decoder",2,4.773,557060096,64.0
+"Tracker teacher, then student from its decoder",2,5.001,606212096,63.0
+"Tracker teacher, then student from its decoder",2,5.229,655364096,69.0
+"Tracker teacher, then student from its decoder",2,5.457,704516096,81.5
+"Tracker teacher, then student from its decoder",2,5.686,753668096,81.5
+"Tracker teacher, then student from its decoder",2,5.913,802820096,80.5
+"Tracker teacher, then student from its decoder",2,6.141,851972096,78.0
+"Tracker teacher, then student from its decoder",2,6.368,901124096,82.5
+"Tracker teacher, then student from its decoder",2,6.595,950276096,97.5
+"Tracker teacher, then student from its decoder",2,6.822,999428096,103.0
+"Tracker teacher, then student from its decoder",2,7.050,1048580096,98.0
+"Tracker teacher, then student from its decoder",2,7.277,1097732096,104.5
+"Tracker teacher, then student from its decoder",2,7.505,1146884096,103.5
+"Tracker teacher, then student from its decoder",2,7.732,1196036096,104.5
+"Tracker teacher, then student from its decoder",2,7.959,1245188096,101.5
+"Tracker teacher, then student from its decoder",2,8.187,1294340096,108.5
+"Tracker teacher, then student from its decoder",2,8.416,1343492096,99.5
+"Tracker teacher, then student from its decoder",2,8.643,1392644096,106.0
+"Tracker teacher, then student from its decoder",2,8.869,1441796096,117.5
+"Tracker teacher, then student from its decoder",2,9.098,1490948096,110.5
+"Tracker teacher, then student from its decoder",2,9.327,1540100096,108.5
+"Tracker teacher, then student from its decoder",2,9.556,1589252096,113.0
+"Tracker teacher, then student from its decoder",2,9.785,1638404096,107.5
+"Tracker teacher, then student from its decoder",2,10.013,1687556096,127.5
+"Tracker teacher, then student from its decoder",2,10.240,1736708096,113.5
+"Tracker teacher, then student from its decoder",2,10.468,1785860096,124.0
+"Tracker teacher, then student from its decoder",3,4.032,409604096,0.0
+"Tracker teacher, then student from its decoder",3,4.257,458756096,40.5
+"Tracker teacher, then student from its decoder",3,4.481,507908096,58.0
+"Tracker teacher, then student from its decoder",3,4.703,557060096,55.0
+"Tracker teacher, then student from its decoder",3,4.925,606212096,76.0
+"Tracker teacher, then student from its decoder",3,5.152,655364096,80.0
+"Tracker teacher, then student from its decoder",3,5.379,704516096,78.0
+"Tracker teacher, then student from its decoder",3,5.604,753668096,88.0
+"Tracker teacher, then student from its decoder",3,5.826,802820096,89.0
+"Tracker teacher, then student from its decoder",3,6.052,851972096,99.0
+"Tracker teacher, then student from its decoder",3,6.281,901124096,93.5
+"Tracker teacher, then student from its decoder",3,6.507,950276096,91.5
+"Tracker teacher, then student from its decoder",3,6.731,999428096,97.0
+"Tracker teacher, then student from its decoder",3,6.954,1048580096,89.0
+"Tracker teacher, then student from its decoder",3,7.178,1097732096,115.0
+"Tracker teacher, then student from its decoder",3,7.403,1146884096,114.5
+"Tracker teacher, then student from its decoder",3,7.625,1196036096,129.0
+"Tracker teacher, then student from its decoder",3,7.847,1245188096,114.5
+"Tracker teacher, then student from its decoder",3,8.068,1294340096,112.0
+"Tracker teacher, then student from its decoder",3,8.289,1343492096,120.0
+"Tracker teacher, then student from its decoder",3,8.512,1392644096,93.0
+"Tracker teacher, then student from its decoder",3,8.737,1441796096,123.0
+"Tracker teacher, then student from its decoder",3,8.958,1490948096,112.0
+"Tracker teacher, then student from its decoder",3,9.181,1540100096,126.0
+"Tracker teacher, then student from its decoder",3,9.403,1589252096,115.5
+"Tracker teacher, then student from its decoder",3,9.625,1638404096,117.0
+"Tracker teacher, then student from its decoder",3,9.847,1687556096,101.0
+"Tracker teacher, then student from its decoder",3,10.068,1736708096,123.5
+"Tracker teacher, then student from its decoder",3,10.289,1785860096,131.5
+"Tracker teacher, then student with imitation and PPO",1,4.091,409604096,0.0
+"Tracker teacher, then student with imitation and PPO",1,4.367,458756096,44.0
+"Tracker teacher, then student with imitation and PPO",1,4.643,507908096,57.5
+"Tracker teacher, then student with imitation and PPO",1,4.937,557060096,89.5
+"Tracker teacher, then student with imitation and PPO",1,5.228,606212096,96.0
+"Tracker teacher, then student with imitation and PPO",1,5.518,655364096,89.5
+"Tracker teacher, then student with imitation and PPO",1,5.806,704516096,110.0
+"Tracker teacher, then student with imitation and PPO",1,6.099,753668096,99.5
+"Tracker teacher, then student with imitation and PPO",1,6.391,802820096,97.0
+"Tracker teacher, then student with imitation and PPO",1,6.683,851972096,106.5
+"Tracker teacher, then student with imitation and PPO",1,6.979,901124096,99.0
+"Tracker teacher, then student with imitation and PPO",1,7.275,950276096,105.0
+"Tracker teacher, then student with imitation and PPO",1,7.569,999428096,108.0
+"Tracker teacher, then student with imitation and PPO",1,7.864,1048580096,103.0
+"Tracker teacher, then student with imitation and PPO",1,8.156,1097732096,113.5
+"Tracker teacher, then student with imitation and PPO",1,8.448,1146884096,108.5
+"Tracker teacher, then student with imitation and PPO",1,8.739,1196036096,121.0
+"Tracker teacher, then student with imitation and PPO",1,9.031,1245188096,116.0
+"Tracker teacher, then student with imitation and PPO",1,9.323,1294340096,115.5
+"Tracker teacher, then student with imitation and PPO",1,9.615,1343492096,120.5
+"Tracker teacher, then student with imitation and PPO",1,9.908,1392644096,112.0
+"Tracker teacher, then student with imitation and PPO",1,10.201,1441796096,122.5
+"Tracker teacher, then student with imitation and PPO",1,10.494,1490948096,125.5
+"Tracker teacher, then student with imitation and PPO",1,10.788,1540100096,117.0
+"Tracker teacher, then student with imitation and PPO",1,11.081,1589252096,126.0
+"Tracker teacher, then student with imitation and PPO",1,11.373,1638404096,126.5
+"Tracker teacher, then student with imitation and PPO",1,11.668,1687556096,124.5
+"Tracker teacher, then student with imitation and PPO",1,11.963,1736708096,128.5
+"Tracker teacher, then student with imitation and PPO",1,12.257,1785860096,127.5
+"Tracker teacher, then student with imitation and PPO",2,4.096,409604096,0.0
+"Tracker teacher, then student with imitation and PPO",2,4.375,458756096,42.5
+"Tracker teacher, then student with imitation and PPO",2,4.656,507908096,59.0
+"Tracker teacher, then student with imitation and PPO",2,4.953,557060096,77.0
+"Tracker teacher, then student with imitation and PPO",2,5.248,606212096,97.5
+"Tracker teacher, then student with imitation and PPO",2,5.543,655364096,93.5
+"Tracker teacher, then student with imitation and PPO",2,5.839,704516096,99.0
+"Tracker teacher, then student with imitation and PPO",2,6.134,753668096,106.5
+"Tracker teacher, then student with imitation and PPO",2,6.430,802820096,94.5
+"Tracker teacher, then student with imitation and PPO",2,6.726,851972096,102.0
+"Tracker teacher, then student with imitation and PPO",2,7.022,901124096,103.5
+"Tracker teacher, then student with imitation and PPO",2,7.317,950276096,95.5
+"Tracker teacher, then student with imitation and PPO",2,7.613,999428096,89.5
+"Tracker teacher, then student with imitation and PPO",2,7.910,1048580096,113.5
+"Tracker teacher, then student with imitation and PPO",2,8.208,1097732096,105.5
+"Tracker teacher, then student with imitation and PPO",2,8.507,1146884096,100.0
+"Tracker teacher, then student with imitation and PPO",2,8.803,1196036096,117.0
+"Tracker teacher, then student with imitation and PPO",2,9.099,1245188096,118.0
+"Tracker teacher, then student with imitation and PPO",2,9.396,1294340096,105.5
+"Tracker teacher, then student with imitation and PPO",2,9.694,1343492096,106.0
+"Tracker teacher, then student with imitation and PPO",2,9.993,1392644096,115.0
+"Tracker teacher, then student with imitation and PPO",2,10.288,1441796096,110.5
+"Tracker teacher, then student with imitation and PPO",2,10.583,1490948096,123.5
+"Tracker teacher, then student with imitation and PPO",2,10.879,1540100096,115.5
+"Tracker teacher, then student with imitation and PPO",2,11.177,1589252096,125.0
+"Tracker teacher, then student with imitation and PPO",2,11.476,1638404096,121.5
+"Tracker teacher, then student with imitation and PPO",2,11.777,1687556096,125.5
+"Tracker teacher, then student with imitation and PPO",2,12.075,1736708096,132.5
+"Tracker teacher, then student with imitation and PPO",2,12.373,1785860096,125.0
+"Tracker teacher, then student with imitation and PPO",3,4.030,409604096,0.0
+"Tracker teacher, then student with imitation and PPO",3,4.312,458756096,52.5
+"Tracker teacher, then student with imitation and PPO",3,4.592,507908096,69.5
+"Tracker teacher, then student with imitation and PPO",3,4.885,557060096,90.0
+"Tracker teacher, then student with imitation and PPO",3,5.178,606212096,97.5
+"Tracker teacher, then student with imitation and PPO",3,5.471,655364096,102.5
+"Tracker teacher, then student with imitation and PPO",3,5.764,704516096,107.5
+"Tracker teacher, then student with imitation and PPO",3,6.057,753668096,103.5
+"Tracker teacher, then student with imitation and PPO",3,6.351,802820096,110.0
+"Tracker teacher, then student with imitation and PPO",3,6.645,851972096,104.5
+"Tracker teacher, then student with imitation and PPO",3,6.940,901124096,111.5
+"Tracker teacher, then student with imitation and PPO",3,7.233,950276096,112.0
+"Tracker teacher, then student with imitation and PPO",3,7.528,999428096,110.5
+"Tracker teacher, then student with imitation and PPO",3,7.822,1048580096,113.5
+"Tracker teacher, then student with imitation and PPO",3,8.118,1097732096,119.5
+"Tracker teacher, then student with imitation and PPO",3,8.413,1146884096,119.5
+"Tracker teacher, then student with imitation and PPO",3,8.707,1196036096,112.5
+"Tracker teacher, then student with imitation and PPO",3,9.002,1245188096,121.5
+"Tracker teacher, then student with imitation and PPO",3,9.297,1294340096,115.5
+"Tracker teacher, then student with imitation and PPO",3,9.597,1343492096,120.0
+"Tracker teacher, then student with imitation and PPO",3,9.892,1392644096,126.5
+"Tracker teacher, then student with imitation and PPO",3,10.188,1441796096,128.5
+"Tracker teacher, then student with imitation and PPO",3,10.485,1490948096,112.0
+"Tracker teacher, then student with imitation and PPO",3,10.777,1540100096,127.0
+"Tracker teacher, then student with imitation and PPO",3,11.068,1589252096,123.5
+"Tracker teacher, then student with imitation and PPO",3,11.359,1638404096,137.5
+"Tracker teacher, then student with imitation and PPO",3,11.650,1687556096,131.5
+"Tracker teacher, then student with imitation and PPO",3,11.941,1736708096,133.0
+"Tracker teacher, then student with imitation and PPO",3,12.232,1785860096,132.0
+PPO in the world model,1,0.009,0,0.0
+PPO in the world model,1,0.670,8192000,0.0
+PPO in the world model,1,1.253,16384000,0.0
+PPO in the world model,1,1.836,24576000,0.5
+PPO in the world model,1,2.420,32768000,0.0
+PPO in the world model,1,3.008,40960000,0.5
+PPO in the world model,1,3.596,49152000,0.0
+PPO in the world model,1,4.185,57344000,0.5
+PPO in the world model,1,4.773,65536000,0.0
+PPO in the world model,1,5.361,73728000,0.5
+PPO in the world model,1,5.950,81920000,0.0
+PPO in the world model,1,6.538,90112000,0.0
+PPO in the world model,1,7.126,98304000,0.0
+PPO in the world model,1,7.714,106496000,0.0
+PPO in the world model,1,8.304,114688000,0.0
+PPO in the world model,1,8.892,122880000,0.0
+PPO in the world model,1,9.479,131072000,0.0
+PPO in the world model,1,10.067,139264000,0.5
+PPO in the world model,1,10.655,147456000,0.0
+PPO in the world model,1,11.246,155648000,0.0
+PPO in the world model,2,0.016,0,0.0
+PPO in the world model,2,0.680,8192000,0.0
+PPO in the world model,2,1.265,16384000,0.0
+PPO in the world model,2,1.848,24576000,0.0
+PPO in the world model,2,2.431,32768000,0.0
+PPO in the world model,2,3.014,40960000,0.0
+PPO in the world model,2,3.596,49152000,0.0
+PPO in the world model,2,4.178,57344000,0.0
+PPO in the world model,2,4.761,65536000,0.5
+PPO in the world model,2,5.343,73728000,0.0
+PPO in the world model,2,5.925,81920000,0.0
+PPO in the world model,2,6.507,90112000,0.0
+PPO in the world model,2,7.089,98304000,0.0
+PPO in the world model,2,7.672,106496000,0.0
+PPO in the world model,2,8.254,114688000,0.0
+PPO in the world model,2,8.836,122880000,0.0
+PPO in the world model,2,9.422,131072000,0.0
+PPO in the world model,2,10.006,139264000,0.0
+PPO in the world model,2,10.591,147456000,0.0
+PPO in the world model,2,11.173,155648000,0.0
+PPO in the world model,3,0.016,0,0.0
+PPO in the world model,3,0.684,8192000,0.0
+PPO in the world model,3,1.267,16384000,0.0
+PPO in the world model,3,1.850,24576000,0.0
+PPO in the world model,3,2.433,32768000,0.0
+PPO in the world model,3,3.016,40960000,0.0
+PPO in the world model,3,3.599,49152000,0.0
+PPO in the world model,3,4.181,57344000,0.0
+PPO in the world model,3,4.764,65536000,0.0
+PPO in the world model,3,5.346,73728000,1.0
+PPO in the world model,3,5.929,81920000,0.0
+PPO in the world model,3,6.512,90112000,0.5
+PPO in the world model,3,7.094,98304000,0.0
+PPO in the world model,3,7.677,106496000,0.0
+PPO in the world model,3,8.260,114688000,0.0
+PPO in the world model,3,8.842,122880000,0.0
+PPO in the world model,3,9.425,131072000,0.5
+PPO in the world model,3,10.008,139264000,0.0
+PPO in the world model,3,10.591,147456000,0.0
+PPO in the world model,3,11.173,155648000,0.0
+PPO from depth in the simulator,1,0.006,0,0.0
+PPO from depth in the simulator,1,0.752,98304000,0.0
+PPO from depth in the simulator,1,1.497,196608000,0.0
+PPO from depth in the simulator,1,2.245,294912000,0.0
+PPO from depth in the simulator,1,2.991,393216000,0.0
+PPO from depth in the simulator,1,3.738,491520000,0.0
+PPO from depth in the simulator,1,4.487,589824000,0.0
+PPO from depth in the simulator,1,5.240,688128000,0.0
+PPO from depth in the simulator,1,5.989,786432000,0.0
+PPO from depth in the simulator,1,6.745,884736000,0.0
+PPO from depth in the simulator,1,7.496,983040000,0.0
+PPO from depth in the simulator,1,8.275,1081344000,0.0
+PPO from depth in the simulator,1,9.030,1179648000,0.0
+PPO from depth in the simulator,1,9.774,1277952000,0.0
+PPO from depth in the simulator,1,10.510,1376256000,0.0
+PPO from depth in the simulator,1,11.247,1474560000,0.0
+PPO from depth in the simulator,1,11.986,1572864000,0.0
+PPO from depth in the simulator,1,12.734,1671168000,0.0
+PPO from depth in the simulator,1,13.481,1769472000,0.0
+PPO from depth in the simulator,1,14.229,1867776000,0.0
+PPO from depth in the simulator,1,14.976,1966080000,0.0
+PPO from depth in the simulator,1,15.724,2064384000,0.0
+PPO from depth in the simulator,1,16.470,2162688000,0.0
+PPO from depth in the simulator,1,17.216,2260992000,0.0
+PPO from depth in the simulator,1,17.957,2359296000,0.0
+PPO from depth in the simulator,1,18.699,2457600000,0.0
+PPO from depth in the simulator,1,19.451,2555904000,0.0
+PPO from depth in the simulator,1,20.229,2654208000,0.0
+PPO from depth in the simulator,1,21.008,2752512000,0.0
+PPO from depth in the simulator,2,0.006,0,0.0
+PPO from depth in the simulator,2,0.746,98304000,0.0
+PPO from depth in the simulator,2,1.489,196608000,0.0
+PPO from depth in the simulator,2,2.225,294912000,0.0
+PPO from depth in the simulator,2,2.955,393216000,0.0
+PPO from depth in the simulator,2,3.685,491520000,0.0
+PPO from depth in the simulator,2,4.416,589824000,0.0
+PPO from depth in the simulator,2,5.149,688128000,0.0
+PPO from depth in the simulator,2,5.880,786432000,0.0
+PPO from depth in the simulator,2,6.612,884736000,0.0
+PPO from depth in the simulator,2,7.343,983040000,0.0
+PPO from depth in the simulator,2,8.074,1081344000,0.0
+PPO from depth in the simulator,2,8.809,1179648000,0.0
+PPO from depth in the simulator,2,9.551,1277952000,0.0
+PPO from depth in the simulator,2,10.297,1376256000,0.0
+PPO from depth in the simulator,2,11.030,1474560000,0.0
+PPO from depth in the simulator,2,11.762,1572864000,0.0
+PPO from depth in the simulator,2,12.494,1671168000,0.0
+PPO from depth in the simulator,2,13.226,1769472000,0.0
+PPO from depth in the simulator,2,13.958,1867776000,0.5
+PPO from depth in the simulator,2,14.696,1966080000,0.0
+PPO from depth in the simulator,2,15.429,2064384000,1.0
+PPO from depth in the simulator,2,16.163,2162688000,0.5
+PPO from depth in the simulator,2,16.896,2260992000,0.0
+PPO from depth in the simulator,2,17.634,2359296000,0.0
+PPO from depth in the simulator,2,18.374,2457600000,1.0
+PPO from depth in the simulator,2,19.122,2555904000,0.0
+PPO from depth in the simulator,2,19.862,2654208000,0.0
+PPO from depth in the simulator,2,20.596,2752512000,1.0
+PPO from depth in the simulator,3,0.007,0,0.0
+PPO from depth in the simulator,3,0.753,98304000,0.0
+PPO from depth in the simulator,3,1.498,196608000,0.0
+PPO from depth in the simulator,3,2.238,294912000,0.0
+PPO from depth in the simulator,3,2.974,393216000,0.0
+PPO from depth in the simulator,3,3.709,491520000,0.0
+PPO from depth in the simulator,3,4.446,589824000,0.0
+PPO from depth in the simulator,3,5.183,688128000,0.0
+PPO from depth in the simulator,3,5.921,786432000,0.0
+PPO from depth in the simulator,3,6.657,884736000,0.0
+PPO from depth in the simulator,3,7.394,983040000,0.0
+PPO from depth in the simulator,3,8.130,1081344000,0.0
+PPO from depth in the simulator,3,8.874,1179648000,0.0
+PPO from depth in the simulator,3,9.617,1277952000,0.0
+PPO from depth in the simulator,3,10.365,1376256000,0.0
+PPO from depth in the simulator,3,11.101,1474560000,0.0
+PPO from depth in the simulator,3,11.838,1572864000,0.0
+PPO from depth in the simulator,3,12.575,1671168000,0.0
+PPO from depth in the simulator,3,13.312,1769472000,0.5
+PPO from depth in the simulator,3,14.050,1867776000,0.0
+PPO from depth in the simulator,3,14.790,1966080000,0.0
+PPO from depth in the simulator,3,15.535,2064384000,0.0
+PPO from depth in the simulator,3,16.276,2162688000,0.0
+PPO from depth in the simulator,3,17.014,2260992000,0.0
+PPO from depth in the simulator,3,17.787,2359296000,0.0
+PPO from depth in the simulator,3,18.531,2457600000,0.0
+PPO from depth in the simulator,3,19.283,2555904000,0.0
+PPO from depth in the simulator,3,20.033,2654208000,0.5
+PPO from depth in the simulator,3,20.771,2752512000,0.5

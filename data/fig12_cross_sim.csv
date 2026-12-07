@@ -1,0 +1,19 @@
+simulator,depth,clips,unit,mean,lowest_repeat,highest_repeat
+MuJoCo Warp (training),ours,all,of 185,173.0,173.0,173.0
+MuJoCo Warp (training),ours,single,percent,100.0,100.0,100.0
+MuJoCo Warp (training),ours,course,percent,88.2,88.2,88.2
+MuJoCo,ours,all,of 185,165.7,164.0,168.0
+MuJoCo,ours,single,percent,96.8,96.4,97.6
+MuJoCo,ours,course,percent,83.7,82.4,85.3
+Genesis,ours,all,of 185,157.3,154.0,159.0
+Genesis,ours,single,percent,96.4,95.2,98.8
+Genesis,ours,course,percent,75.8,73.5,78.4
+Genesis,camera,all,of 185,154.3,151.0,158.0
+Genesis,camera,single,percent,94.8,94.0,95.2
+Genesis,camera,course,percent,74.2,71.6,77.5
+Isaac Sim,ours,all,of 185,138.3,136.0,142.0
+Isaac Sim,ours,single,percent,87.1,81.9,90.4
+Isaac Sim,ours,course,percent,64.7,61.8,66.7
+Isaac Sim,camera,all,of 185,135.0,133.0,137.0
+Isaac Sim,camera,single,percent,83.9,83.1,84.3
+Isaac Sim,camera,course,percent,64.1,61.8,65.7

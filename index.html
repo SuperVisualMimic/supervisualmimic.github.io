@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#08090c">
+  <meta name="description" content="SuperVisualMimic learns humanoid parkour from depth. Explore the research, replay the experiments, and run the trained Unitree G1 policy in your browser.">
+  <meta property="og:title" content="SuperVisualMimic · Learning perceptive humanoid control in hours">
+  <meta property="og:description" content="A depth camera, a direction command, and one policy for whole-body humanoid parkour.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://supervisualmimic.github.io/media/parkour-wide-poster.webp">
+  <title>SuperVisualMimic · Learning perceptive humanoid control in hours</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" as="font" href="fonts/instrument-sans.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="web_demo/scene-launch.css">
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+<svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+  <symbol id="brand" viewBox="0 0 35 28"><path fill="currentColor" stroke="none" d="M0 20 14 2h6L6 20zM8 26 27 2h6L14 26zM20 26l12-15 3 5-8 10z"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.9c0-.8.9-1.3 1.6-.9l12 7.1c.7.4.7 1.4 0 1.8l-12 7.1c-.7.4-1.6-.1-1.6-.9z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+  <symbol id="chart" viewBox="0 0 24 24"><path d="M3 4v16h18M6 15l4-5 4 2 6-7"/></symbol>
+  <symbol id="left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+  <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="scan" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 12h8"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="rewind" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+  <symbol id="external" viewBox="0 0 24 24"><path d="M14 3h7v7m-1-6L10 14m0-10H4v16h16v-6"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+</defs></svg>
+<a class="skip" href="#main">Skip to content</a>
+<header class="masthead"><div class="wide mast-inner">
+  <a class="wordmark" href="#overview" aria-label="SuperVisualMimic home"><svg aria-hidden="true"><use href="#brand"/></svg><span class="mast-name">SuperVisualMimic</span></a>
+  <nav id="main-nav" aria-label="Main navigation"><a href="#results">Experiments</a><a href="#motions">Motions</a></nav>
+  <a class="nav-demo" href="#demo"><svg class="icon"><use href="#play"/></svg>Live demo</a>
+  <button class="mobile-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation"><svg class="icon"><use href="#menu"/></svg></button>
+</div></header>
+<main id="main">
+<section id="overview" class="hero-track" aria-labelledby="hero-title">
+  <div class="hero-pin">
+    <div class="hero-scene">
+      <picture>
+        <source media="(max-aspect-ratio: 19/25)" srcset="media/parkour-tall-poster.webp">
+        <img id="vault-poster" src="media/parkour-wide-poster.webp" alt="The Unitree G1 tucks its knees to clear a 76 cm vault in simulation." width="1440" height="810" fetchpriority="high">
+      </picture>
+      <canvas id="vault-canvas" aria-hidden="true" hidden></canvas>
+    </div>
+    <div class="hero-copy">
+      <h1 id="hero-title" aria-label="SuperVisualMimic"><span aria-hidden="true">Super</span><span class="name-slot" aria-hidden="true"><span class="name-letters">Visual</span></span><span aria-hidden="true">Mimic</span></h1>
+      <div class="hero-details">
+        <p class="hero-lab">Yale University</p>
+        <p class="paper-title">Learning perceptive humanoid control in hours.</p>
+        <div class="hero-actions"><a class="action primary" href="#demo"><svg class="icon"><use href="#play"/></svg>Try the policy</a><a class="hero-result" href="#results">Explore results</a></div>
+      </div>
+    </div>
+    <div class="wide vault-controls">
+      <div class="scroll-cue"><svg class="scroll-icon" aria-hidden="true" viewBox="0 0 20 30"><rect x="3" y="2" width="14" height="25" rx="7"/><path d="M10 8v4"/></svg><span>Scroll to vault</span></div>
+      <div class="vault-playback">
+        <button id="vault-play" aria-label="Play vault"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+        <div class="vault-timeline"><label for="vault-frame">Dash vault <span id="vault-phase">Airborne</span></label><input id="vault-frame" type="range" min="0" max="63" value="26" aria-label="Scrub through the dash vault"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="demo-section" id="demo"><div class="wide">
+  <div class="demo-heading"><p class="eyebrow">Interactive demo</p><h2>Take control of the G1.</h2>
+    <p class="lede">The trained policy runs here in MuJoCo. Follow a route, use the direction keys, or build an obstacle course of your own.</p>
+  </div>
+  <div class="demo-shell">
+    <div class="demo-toolbar"><span class="sim-heading"><svg class="icon"><use href="#scan"/></svg>G1 simulator</span>
+      <span id="sim-status" role="status">Preparing simulator…</span>
+      <button type="button" id="open-course" class="scene-launch" aria-haspopup="dialog">Build your own scene</button>
+    </div>
+    <div id="simulator-frame"><img id="sim-poster" src="images/simulator.webp" width="1040" height="640" alt="" loading="lazy"></div>
+  </div>
+</div></section>
+<section class="wrap section" id="motions">
+  <div class="section-head"><div><h2>Motion library</h2>
+    <p class="lede">Watch the G1 clear each obstacle, or try the same terrain in the simulator.</p></div>
+    <div class="rail-controls" role="group" aria-label="Motion library controls"><button id="toggle-previews" class="square" aria-label="Pause motion previews" title="Pause motion previews"><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button><button id="previous-cards" class="square" aria-label="Previous motions"><svg class="icon"><use href="#left"/></svg></button><button id="next-cards" class="square" aria-label="Next motions"><svg class="icon"><use href="#right"/></svg></button></div>
+  </div>
+  <ul id="motion-rail" class="motion-rail" aria-label="G1 parkour motions"></ul>
+</section>
+<section id="results" class="results-intro wrap" aria-labelledby="results-title">
+  <p class="eyebrow">Experimental results</p>
+  <h2 id="results-title">How fast can the G1<br><em>learn parkour?</em></h2>
+  <p class="lede">Start with five public motion datasets. Then follow the same learning approach across sixteen obstacle skills and into courses the policy has never seen.</p>
+  <nav class="results-links" aria-label="Explore the results"><a href="#php-benchmark">Training time</a><a href="#learning-paradigms">Full benchmark</a><a href="#terrain-contact">Obstacle contact</a><a href="#unseen-courses">New courses</a></nav>
+</section>
+<div id="study-sequence" class="studies" aria-busy="true">
+  <article class="study featured" id="php-benchmark" aria-labelledby="php-title">
+    <header class="study-head"><p class="eyebrow">Training time · PHP benchmark</p><h3 id="php-title">Forty trials in under two GPU-hours.</h3>
+      <p class="lede">On PHP’s five public datasets, we compare single-stage training with a reproduction of PHP’s smaller public mjlab pipeline on the same hardware. Both the teachers and the student count toward its training time.</p></header>
+    <div class="featured-slot"></div>
+    <p class="study-extra">The released PHP policy also clears 40/40. Its training compute is unpublished.</p>
+  </article>
+  <article class="study featured" id="learning-paradigms" aria-labelledby="learning-title">
+    <header class="study-head"><p class="eyebrow">Full benchmark · 185 held-out trials</p><h3 id="learning-title">Does the advantage hold across sixteen skills?</h3>
+      <p class="lede">Every method gets the same motions, visual policy architecture and test. The G1 has to clear every obstacle in a clip and finish on its feet, using depth, joint sensors and a direction command.</p></header>
+    <div class="featured-slot"></div>
+  </article>
+</div>
+<article class="study result-case" id="terrain-contact" aria-labelledby="contact-title">
+  <header class="study-head"><p class="eyebrow">Ablation · Obstacle contact</p><h3 id="contact-title">What helps the G1 handle obstacle contact?</h3>
+    <p class="lede">During training, body-centric probes tell the world model where nearby surfaces are. We change that input and measure both the model’s prediction error and the policy’s course completions.</p></header>
+  <div class="contact-grid">
+    <div><table class="evidence-table ablation-table"><caption>Terrain input to the world model</caption><thead><tr><th scope="col">Terrain input</th><th scope="col">Score<br><small>out of 185</small></th><th scope="col">Contact error<br><small>centimeters</small></th></tr></thead>
+      <tbody><tr><th scope="row">Body-centric probes</th><td>166.7</td><td>0.37</td></tr><tr><th scope="row">Height map</th><td>155.8</td><td>0.58</td></tr><tr><th scope="row">No terrain input</th><td>67.0</td><td>1.10</td></tr></tbody></table>
+      <p class="evidence-note">Contact error measures how far the predicted root position drifts after eight steps during obstacle contact. Both columns are means across three seeds.</p></div>
+    <figure class="evidence-film"><video id="wall-film" controls muted playsinline preload="none" poster="media/motions/wall.webp" width="800" height="450" aria-label="Policy rollout of the 1.34-meter wall climb and roll"><source src="media/motions/wall.mp4" type="video/mp4"></video>
+      <figcaption><strong>Learning the 1.34 m wall and roll</strong>All three training seeds learned this skill with a jointly trained motion tracker. One of three learned it when the visual policy trained alone.</figcaption></figure>
+  </div>
+</article>
+<article class="study result-case" id="unseen-courses" aria-labelledby="courses-title">
+  <header class="study-head"><p class="eyebrow">Generalization · Project evaluation</p><h3 id="courses-title">What happens on a new course?</h3>
+    <p class="lede">We recombine familiar obstacles into unfamiliar routes. A completion counts only when the policy clears the entire course and finishes standing.</p></header>
+  <div class="course-layout">
+    <figure class="evidence-film course-film">
+      <video id="course-film" controls playsinline preload="none" poster="media/unseen-course.webp" width="960" height="540" aria-describedby="course-description"><source src="media/unseen-course.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English narration" src="media/unseen-course.vtt" default></video>
+      <figcaption id="course-description"><strong>Dash vault, speed vault, low climb</strong>A narrated, continuous rollout of the seed-2 policy on course 065 from the unseen-pair set. Both transitions are new. The G1 clears all three obstacles and finishes upright.</figcaption>
+      <div class="film-chapters" aria-label="Jump to a moment in the rollout" role="group"><button type="button" data-time="3">Dash vault</button><button type="button" data-time="7">Speed vault</button><button type="button" data-time="12">Low climb</button><button type="button" data-time="18.9">Finish</button></div>
+    </figure>
+    <div class="course-scores"><div><strong>82.0<span>%</span></strong><p>of 99 courses completed with previously unseen obstacle pairs.</p></div><div><strong>48.3<span>%</span></strong><p>of 98 courses completed when obstacle pairs and spacing change and the course grows to four or five obstacles.</p></div><p class="evidence-note">Mean full-course completion across three training seeds. <a href="data/table_novel_courses.csv" download>Download course results</a></p></div>
+  </div>
+  <details class="transfer-more"><summary>How does the same policy transfer between simulators?</summary>
+    <p>We freeze one trained checkpoint (seed 2) and run the same 185 trials using the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats.</p>
+    <table class="evidence-table"><caption class="sr-only">Completed trials with analytic depth by simulator</caption><thead><tr><th scope="col">Simulator</th><th scope="col">Completed trials / 185</th></tr></thead><tbody><tr><th scope="row">MuJoCo Warp (training)</th><td>173</td></tr><tr><th scope="row">MuJoCo</th><td>165.7</td></tr><tr><th scope="row">Genesis</th><td>157.3</td></tr><tr><th scope="row">Isaac Sim</th><td>138.3</td></tr></tbody></table>
+    <a class="study-source" href="data/fig12_cross_sim.csv" download>Download transfer results</a>
+  </details>
+  <a id="results-build" class="scene-launch" href="#demo" aria-haspopup="dialog">Build your own scene</a>
+</article>
+</main>
+<footer><div class="wide footer-inner"><a class="wordmark" href="#overview"><svg aria-hidden="true"><use href="#brand"/></svg>SuperVisualMimic</a><span>Learning Perceptive Humanoid Control in Hours</span><a href="#overview">Back to top</a></div></footer>
+<dialog id="motion-dialog" class="motion-dialog" aria-labelledby="motion-title">
+  <div class="dialog-head"><span class="overline">Policy rollout</span><button class="square" data-close aria-label="Close motion"><svg class="icon"><use href="#x"/></svg></button></div>
+  <video id="motion-video" aria-labelledby="motion-title" muted controls playsinline loop preload="none"></video>
+  <div class="motion-detail"><div><h2 id="motion-title"></h2><p id="motion-description"></p></div><a data-demo id="motion-run" class="action primary" href="#demo"><svg class="icon"><use href="#play"/></svg>Run this terrain</a></div>
+</dialog>
+<noscript><p>The motion sequence, plots, and simulator use JavaScript.</p></noscript>
+</body></html>

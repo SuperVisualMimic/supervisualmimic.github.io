@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live simulator · SuperVisualMimic</title>
+<link rel="icon" href="../favicon.svg">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+<script>
+  // The page's files, asked for before its code is fetched; src/load.js takes them up.
+  window.early = {};
+  // First what the scene is made of, then the network, which the robot can wait for.
+  const scene = ['assets/meta.json', 'vendor/mujoco/mujoco.wasm.gz', 'assets/model.mjb.gz',
+    'assets/robot.bin.gz', 'assets/courses.json.gz'];
+  const network = ['assets/policy.onnx', 'vendor/ort/ort-wasm-simd-threaded.wasm.gz', 'assets/policy.f16.gz'];
+  for (const url of [...scene, ...network]) {
+    window.early[url] = fetch(url, { priority: scene.includes(url) ? 'high' : 'low' });
+    window.early[url].catch(() => {});
+  }
+</script>
+<link rel="stylesheet" href="./src/course-editor.css">
+<link rel="modulepreload" href="./src/main.js">
+<link rel="modulepreload" href="./src/load.js">
+<link rel="modulepreload" href="./src/sim.js">
+<link rel="modulepreload" href="./src/depth.js">
+<link rel="modulepreload" href="./src/policy.js">
+<link rel="modulepreload" href="./src/robot.js">
+<link rel="modulepreload" href="./src/viewer.js">
+<link rel="modulepreload" href="./src/commander.js">
+<link rel="modulepreload" href="./src/crossing.js">
+<link rel="modulepreload" href="./src/selftest.js">
+<link rel="modulepreload" href="./vendor/mujoco/mujoco.js">
+<link rel="modulepreload" href="./vendor/ort/ort.wasm.min.mjs">
+<link rel="modulepreload" href="./vendor/three/three.module.js">
+<link rel="modulepreload" href="./vendor/three/three.core.js">
+<link rel="modulepreload" href="./vendor/three/OrbitControls.js">
+<link rel="modulepreload" href="./vendor/three/RoomEnvironment.js">
+<style>
+  :root {
+    --bg: #0a0d12; --ink: #e8eef6; --muted: #8a97a8; --panel: rgba(16, 21, 29, 0.62);
+    --line: rgba(255, 255, 255, 0.1); --key: rgba(255, 255, 255, 0.06);
+    --accent: #3ddc97; --accent-ink: #06281a; --warn: #ffc857;
+    --shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
+  }
+  :root[data-theme="light"] {
+    --bg: #eef2f6; --ink: #1c2530; --muted: #5d6b7a; --panel: rgba(255, 255, 255, 0.78);
+    --line: rgba(20, 30, 45, 0.13); --key: rgba(20, 30, 45, 0.05);
+    --accent: #12a26a; --accent-ink: #ffffff; --warn: #b7791f;
+    --shadow: 0 6px 24px rgba(20, 30, 45, 0.12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #view { position: fixed; inset: 0; }
+  .panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; box-shadow: var(--shadow); backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+  .eyebrow { font-size: 11px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
+
+  #side { top: 16px; left: 16px; width: 292px; }
+  #side h1 { font-size: 17px; margin: 2px 0 2px; font-weight: 650; letter-spacing: -0.01em; }
+  #side p { margin: 0 0 6px; color: var(--muted); font-size: 12.5px; }
+  label { display: block; margin: 12px 0 4px; }
+  select, button { font: inherit; color: var(--ink); background: var(--key); border: 1px solid var(--line);
+    border-radius: 9px; padding: 6px 9px; }
+  select { width: 100%; }
+  select option, select optgroup { color: #1c2530; background: #fff; }
+  button { cursor: pointer; transition: border-color 0.12s, background 0.12s; }
+  button:hover { border-color: var(--accent); }
+  .row { display: flex; gap: 8px; margin-top: 12px; }
+  .row button { flex: 1; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 14px 0 0; font-size: 13px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; font-variant-numeric: tabular-nums; text-align: right; }
+
+  #chips { top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 8px;
+    max-width: calc(100vw - 720px); flex-wrap: wrap; justify-content: center; }
+  #chips:empty { display: none; }
+  .chip { display: flex; align-items: center; gap: 7px; padding: 5px 11px 5px 6px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .chip i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+    background: var(--key); font-style: normal; font-size: 11px; font-weight: 650; }
+  .chip.on { color: var(--ink); border-color: var(--warn); }
+  .chip.on i { background: var(--warn); color: #1c1403; }
+  .chip.crossed { color: var(--ink); border-color: var(--accent); }
+  .chip.crossed i { background: var(--accent); color: var(--accent-ink); }
+
+  #toast { top: 76px; left: 50%; transform: translate(-50%, -8px); padding: 10px 18px; font-size: 15px;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+  #toast.shown { opacity: 1; transform: translate(-50%, 0); }
+  #toast b { color: var(--accent); }
+
+  #eye { top: 16px; right: 16px; padding: 10px; width: 312px; }
+  #eye canvas { display: block; width: 290px; height: 193px; image-rendering: pixelated; border-radius: 8px; }
+  #eye .caption { display: flex; justify-content: space-between; align-items: center; margin: 8px 2px 0; }
+  #eye .scale { height: 6px; border-radius: 3px; margin: 8px 2px 2px;
+    background: linear-gradient(90deg, #fff5b3, #ff9e1c, #e63845, #7a2bbf, #1c3657); }
+  #eye .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 0 2px; }
+  .toggle[aria-pressed="true"], .segment button.active { background: var(--accent); color: var(--accent-ink);
+    border-color: var(--accent); }
+
+  #controls { right: 16px; bottom: 16px; display: grid; gap: 10px; padding: 12px 14px; }
+  .segment { display: flex; }
+  .segment button { border-radius: 0; margin-left: -1px; padding: 5px 10px; font-size: 13px; }
+  .segment button:first-child { border-radius: 9px 0 0 9px; margin-left: 0; }
+  .segment button:last-child { border-radius: 0 9px 9px 0; }
+  #controls .line { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+
+  #record { display: flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
+  #record i { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
+  #record.recording { border-color: #ef4444; }
+  #record.recording i { animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: 0.25; } }
+
+  #pad { bottom: 16px; left: 50%; transform: translateX(-50%); padding: 12px 14px 10px; }
+  #pad .keys { display: grid; grid-template-columns: repeat(5, 56px); gap: 8px; }
+  .key { height: 56px; padding: 0; display: grid; place-items: center; position: relative; border-radius: 12px; }
+  .key svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.4;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .key small { position: absolute; right: 6px; bottom: 3px; font: 600 10px ui-monospace, monospace; color: var(--muted); }
+  .key.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+    box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .key.active small { color: var(--accent-ink); }
+  .key.wide { grid-column: span 2; display: flex; gap: 0; padding: 0; overflow: hidden; }
+  .gait { flex: 1; height: 100%; display: grid; place-items: center; font-size: 12px; font-weight: 650;
+    letter-spacing: 0.06em; color: var(--muted); }
+  .gait.armed { color: var(--ink); }
+  .gait.active { background: var(--accent); color: var(--accent-ink); }
+  #pad .hint { margin-top: 8px; text-align: center; font-size: 11.5px; color: var(--muted); }
+  kbd { font: 600 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+
+  #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 5; }
+  #loading .box { width: 340px; text-align: center; }
+  #loading h2 { font-size: 20px; font-weight: 650; margin: 0 0 6px; }
+  #status { color: var(--muted); min-height: 21px; }
+  #bar { height: 4px; border-radius: 2px; background: var(--key); margin-top: 16px; overflow: hidden; }
+  #bar div { height: 100%; width: 0; background: var(--accent); transition: width 0.15s; }
+  /* The scene is up and the network is still coming: a card over the scene. */
+  #loading.over { background: none; pointer-events: none; place-items: start center; padding-top: 76px; }
+  #loading.over .box { width: 300px; padding: 10px 16px 14px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: var(--shadow); backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3); }
+  #loading.over h2 { display: none; }
+  #loading.over #bar { margin-top: 8px; }
+
+  @media (max-width: 1100px) { #chips { max-width: 40vw; } #eye { width: 222px; } #eye canvas { width: 200px; height: 133px; } }
+</style>
+<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="scene-launch.css">
+</head>
+<body>
+<div id="view"></div>
+<nav id="compact-menu" aria-label="Simulator panels">
+  <button aria-controls="side" aria-expanded="false">Terrain &amp; run</button>
+  <button aria-controls="eye" aria-expanded="false">Depth</button>
+  <button aria-controls="controls" aria-expanded="false">View</button>
+  <button class="embed-drive" aria-controls="pad" aria-expanded="false">Drive</button>
+</nav>
+<button type="button" id="build-course" class="scene-launch" aria-haspopup="dialog" aria-controls="builder" disabled>Build your own scene</button>
+<div id="loading"><div class="box">
+  <h2>Visual parkour policy</h2>
+  <div id="status">loading…</div>
+  <div id="bar"><div></div></div>
+</div></div>
+
+<div id="side" class="panel">
+  <h1>Terrain &amp; run</h1>
+  <label class="eyebrow" for="course">Choose a course</label>
+  <select id="course"></select>
+  <p id="run-result" role="status" hidden></p>
+  <label class="eyebrow" for="source">Direction commands</label>
+  <select id="source">
+    <option value="commander">commander (follows the route)</option>
+    <option value="clip">recording (by the clock)</option>
+    <option value="keys">keyboard</option>
+  </select>
+  <div class="row"><button id="reset">Restart</button><button id="pause">Pause</button></div>
+  <dl>
+    <dt>Time</dt><dd id="time">0.0 s</dd>
+    <dt>Route</dt><dd id="route">–</dd>
+    <dt>To the route's end</dt><dd id="distance">–</dd>
+    <dt>Compute per 20 ms step</dt><dd id="speed">–</dd>
+  </dl>
+</div>
+
+<div id="chips" class="panel"></div>
+<div id="toast" class="panel"></div>
+
+<div id="eye" class="panel">
+  <canvas id="depth" width="87" height="58"></canvas>
+  <div class="scale"></div>
+  <div class="ends"><span>0.3 m</span><span>3 m and beyond</span></div>
+  <div class="caption">
+    <span class="eyebrow">What the policy sees</span>
+    <button id="sight" class="toggle" aria-pressed="true" title="Draw the camera's rays in the scene (V)">in scene</button>
+  </div>
+</div>
+
+<div id="controls" class="panel">
+  <div class="line"><span class="eyebrow">Camera</span>
+    <div class="segment" id="cameras">
+      <button data-camera="follow">Orbit</button><button data-camera="chase">Chase</button><button data-camera="side">Side</button><button data-camera="free">Free</button>
+    </div></div>
+  <div class="line"><span class="eyebrow">Speed</span>
+    <div class="segment" id="speeds">
+      <button data-speed="1">1×</button><button data-speed="0.5">½×</button><button data-speed="0.25">¼×</button>
+    </div></div>
+  <div class="line"><span class="eyebrow">Look</span><button id="theme">Light</button></div>
+  <div class="line"><span class="eyebrow">Video</span>
+    <button id="record" title="Record this tab, panels included, from the start of the run"><i></i><span>Record</span></button></div>
+</div>
+
+<div id="pad" class="panel">
+  <div class="keys">
+    <button class="key" data-key="KeyQ" title="turn sharply left"><svg viewBox="0 0 24 24" style="transform: rotate(-90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>Q</small></button>
+    <button class="key" data-key="KeyA" title="turn left"><svg viewBox="0 0 24 24" style="transform: rotate(-45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>A</small></button>
+    <button class="key" data-key="KeyW" title="forward"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>W</small></button>
+    <button class="key" data-key="KeyD" title="turn right"><svg viewBox="0 0 24 24" style="transform: rotate(45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>D</small></button>
+    <button class="key" data-key="KeyE" title="turn sharply right"><svg viewBox="0 0 24 24" style="transform: rotate(90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>E</small></button>
+    <button class="key wide" id="gait" title="walk or run (R)"><span class="gait" data-gait="walk">WALK</span><span class="gait" data-gait="run">RUN</span><small>R</small></button>
+    <button class="key" id="stand" title="stand"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+    <button class="key wide" data-key="KeyS" title="backward"><svg viewBox="0 0 24 24" style="transform: rotate(180deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>S</small></button>
+  </div>
+  <div class="hint">the lit key is the command the policy is given · <kbd>Space</kbd> pause · <kbd>⌫</kbd> restart · <kbd>C</kbd> camera · <kbd>T</kbd> slow motion</div>
+</div>
+
+<dialog id="builder" aria-labelledby="builder-title">
+  <header class="builder-head">
+    <h2 id="builder-title">Scene builder</h2>
+    <button id="close-builder" aria-label="Close scene builder">Close</button>
+  </header>
+  <div class="builder-body">
+    <section class="map-panel" aria-label="Course map">
+      <canvas id="course-map" aria-label="Top-down course map. Use the course order and position fields to edit without dragging."></canvas>
+      <span id="placement-ring" aria-hidden="true"></span>
+      <div class="map-tools"><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit-map">Fit</button><button id="zoom-in" aria-label="Zoom in">+</button></div>
+      <div id="map-scale"></div>
+    </section>
+    <section class="builder-tools library-panel" aria-labelledby="library-title">
+      <h3 id="library-title">Obstacle library</h3>
+      <div id="palette" aria-label="Choose an obstacle"></div>
+      <figure class="motion-preview">
+        <video id="motion-preview" muted loop playsinline preload="none"></video>
+        <figcaption><span id="preview-name"></span><small id="preview-caption">Policy rollout</small></figcaption>
+        <button id="preview-toggle" type="button" aria-label="Pause preview">Pause</button>
+      </figure>
+      <div class="height-control" id="new-height-field" hidden>
+        <label for="new-height">Box height</label><output for="new-height" id="new-height-value"></output>
+        <input type="range" id="new-height">
+      </div>
+      <div class="add-actions"><button id="append-obstacle">Add to course</button><button id="place-obstacle" aria-pressed="false">Place on map</button></div>
+      <p id="placement-tip" role="status"></p>
+    </section>
+    <section class="builder-tools route-panel" aria-labelledby="route-title">
+      <h3 id="route-title">Course order</h3>
+      <div id="course-order" aria-label="Select a course item"></div>
+      <div class="item-controls">
+        <div class="position-fields">
+          <label>X (m)<input type="number" step="0.1" id="item-x"></label>
+          <label>Y (m)<input type="number" step="0.1" id="item-y"></label>
+          <label id="angle-field">Angle (°)<input type="number" step="5" id="item-angle"></label>
+          <label id="item-height-field" hidden>Height (cm)<input type="number" id="item-height"></label>
+        </div>
+        <div id="item-actions" class="builder-buttons">
+          <button id="earlier">Earlier</button><button id="later">Later</button><button id="remove-item">Remove</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <footer class="builder-foot">
+    <div><div id="course-summary"></div><div id="course-issues" role="status"></div></div>
+    <label class="travel-gait">Open-ground gait
+      <select id="travel-gait"><option value="run" selected>Run</option><option value="walk">Walk</option></select>
+    </label>
+    <button id="run-course">Run course</button>
+  </footer>
+</dialog>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

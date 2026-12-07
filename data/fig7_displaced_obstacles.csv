@@ -1,0 +1,13 @@
+sweep,value,clock_s1,clock_s2,clock_s3,commander_s1,commander_s2,commander_s3,tracker
+Obstacles moved along the path,-0.4,144,142,149,136,141,141,20
+Obstacles moved along the path,-0.2,158,151,163,157,153,164,34
+Obstacles moved along the path,-0.1,155,163,167,163,166,169,96
+Obstacles moved along the path,0.0,162,173,165,166,163,169,183
+Obstacles moved along the path,0.1,163,158,163,157,162,167,62
+Obstacles moved along the path,0.2,147,147,153,142,148,150,21
+Obstacles moved along the path,0.4,135,133,151,122,140,152,18
+Obstacle height,0.8,132,140,137,140,149,149,118
+Obstacle height,0.9,158,153,163,160,162,173,168
+Obstacle height,1.0,162,173,165,166,163,169,183
+Obstacle height,1.1,123,123,124,121,130,141,76
+Obstacle height,1.2,89,88,86,102,109,113,44

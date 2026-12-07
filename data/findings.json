@@ -1,0 +1,95 @@
+{
+  "fig1_ablation": {
+    "headline": "The depth policy crosses 165 of 185 obstacle clips after 7.6 hours on one GPU.",
+    "panels": [
+      {"value": "164.8 / 185", "label": "Mean clips crossed at the final checkpoint across three seeds, with clock and route commands weighted equally."},
+      {"value": "3 of 3 seeds", "label": "All three jointly trained policies learned the 1.34 m wall and roll. One of three learned it with vision alone at full batch."}
+    ]
+  },
+  "fig2_methods": {
+    "headline": "The depth policy crosses 140 clips before a distillation student starts training.",
+    "panels": [
+      {"value": "3.94 h", "label": "All three SuperVisualMimic seeds scored at least 140 of 185 by this time. The distillation teacher alone took 4.1 h."}
+    ]
+  },
+  "fig3_php": {
+    "headline": "All three runs match PHP’s released policy in under two GPU-hours.",
+    "panels": [
+      {"value": "40 / 40", "label": "Each seed first matched the released PHP policy after 1.26–1.58 GPU-hours. The reduced-scale PHP port finished at 30 after 40.8 GPU-hours."},
+      {"value": "21.6 h", "label": "Elapsed time to the PHP port’s final checkpoint with five teachers in parallel. The teachers account for the first 5.7 h."},
+      {"value": "1.39–1.91 h", "label": "Time for each of the three runs trained without the tracker to first cross all 40 clip variants."}
+    ]
+  },
+  "fig3_php_5090_batches": {
+    "headline": "One RTX 5090 crosses all 40 clip variants in 71 minutes.",
+    "panels": [
+      {"value": "1.18 h", "label": "The 2,048-rollout run first crossed 40 of 40 on one RTX 5090. This configuration was tested with one seed."},
+      {"value": "5.7 h", "label": "Time for the PHP port’s slowest teacher on five GPUs. The 5090 policy had already reached 40 of 40 before student training could begin."},
+      {"value": "1.15 h", "label": "Time to first reach 40 of 40 with 1,024 imagined rollouts on the 5090, compared with 1.18 h at 2,048 rollouts. One seed per batch size."}
+    ]
+  },
+  "fig4_iteration_time": {
+    "headline": "Sharing training with the tracker saves 100 milliseconds per iteration.",
+    "panels": [
+      {"value": "267 ms", "label": "Time for a joint training iteration, compared with 368 ms when every rollout uses vision. Both use 4,096 imagined rollouts."}
+    ]
+  },
+  "fig5_samples": {
+    "headline": "The depth policy crosses 165 clips on the teacher’s simulator-step budget.",
+    "panels": [
+      {"value": "410M steps", "label": "SuperVisualMimic’s three seeds averaged 164.8 of 185 clips at this sample budget. The distillation teachers alone used the same number of simulator steps."}
+    ]
+  },
+  "fig6_state_tracker": {
+    "headline": "A visual policy comes within 21 clips of a tracker that sees the reference motion.",
+    "panels": [
+      {"value": "163.3 / 185", "label": "Final depth-policy mean across three seeds with clock commands. The state-based tracker crossed 184 of 185 in one run."}
+    ]
+  },
+  "fig7_displaced_obstacles": {
+    "headline": "Move the obstacles 40 cm, and the depth policy still crosses about 140 clips.",
+    "panels": [
+      {"value": "140 vs. 18", "label": "Clips crossed out of 185 when obstacles move 40 cm farther along the route. The first score is the three-seed depth-policy mean with clock commands, the second the reference tracker."},
+      {"value": "108 / 185", "label": "Mean clips crossed with route commands when obstacles are 20% taller, down from 166 at their original height."}
+    ]
+  },
+  "fig8_training_variants": {
+    "headline": "Giving the world model terrain geometry more than doubles its final crossing score.",
+    "panels": [
+      {"value": "171 vs. 75", "label": "Mean clips crossed out of 185 at the final checkpoint, rounded across three seeds. The world model receives body-mounted terrain probes in the first condition and no terrain input in the second."},
+      {"value": "167.8 / 185", "label": "Final three-seed mean with pushes and randomized motor gains during training, compared with 170.7 under nominal training conditions."}
+    ]
+  },
+  "fig9_gradient": {
+    "headline": "The world model tracks the simulator’s gradient through eight steps of contact.",
+    "panels": [
+      {"value": "0.87–0.98", "label": "Eight-step gradient cosine similarity by contact type, from hand or body contact to no box contact. Foot contact scores 0.95."},
+      {"value": "0.80", "label": "Eight-step cosine similarity between the model gradient and the simulator’s response to a 0.1 action change during box contact. The simulator’s local gradient scores 0.87."},
+      {"value": "0.061", "label": "Mean model gradient norm at 32 steps during box contact. Simulator estimates range from 0.147 to 0.720 as the action perturbation changes."}
+    ]
+  },
+  "fig10_command_following": {
+    "headline": "The robot accelerates, brakes and turns on command.",
+    "panels": [
+      {"value": "1.22 s", "label": "Time for mean forward speed to reach 2 m/s after switching from walk to run, compared with 1.60 s for the released PHP policy."},
+      {"value": "1.36 s", "label": "Time for mean forward speed to drop below 0.1 m/s after the stand command. The released PHP policy crossed that threshold at 1.50 s."},
+      {"value": "0.56 s", "label": "Time for the three-seed mean turn rate to reach 80°/s after the left-turn command. The reference turn rate is 83.6°/s."}
+    ]
+  },
+  "fig11_novel_courses": {
+    "headline": "Familiar skills still work in new obstacle pairs.",
+    "panels": [
+      {"value": "92%", "label": "Mean obstacle crossing rate on courses with previously unseen pairs, weighting obstacle kinds equally. With new pairs, spacing and length together, the rate is 72%."},
+      {"value": "85.1%", "label": "Crossing rate at the fifth obstacle when the robot reaches it on course. At the first obstacle it is 96.1%."},
+      {"value": "84–91%", "label": "Mean crossing rates for obstacles reached after straight approaches of 0.4 to 3.0 seconds, weighted equally across obstacle kinds."}
+    ]
+  },
+  "fig12_cross_sim": {
+    "headline": "One frozen policy crosses obstacles in three new simulators.",
+    "panels": [
+      {"value": "165.7 / 185", "label": "Mean clips crossed in MuJoCo across three repeats using analytic depth. The same policy scored 157.3 in Genesis and 138.3 in Isaac Sim."},
+      {"value": "94.8%", "label": "Mean crossing rate on the 83 single-obstacle clips in Genesis with its native depth camera. Isaac Sim’s camera yielded 83.9%."},
+      {"value": "74.2%", "label": "Mean completion rate on the 102 multi-obstacle courses in Genesis with its native camera. The same policy completed 64.1% in Isaac Sim."}
+    ]
+  }
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Self-test</title></head>
+<body style="font: 14px monospace; white-space: pre-wrap"><div id="out">running…</div>
+<script type="module">
+import { Downloads } from './src/load.js';
+import { Sim } from './src/sim.js';
+import { DepthCamera } from './src/depth.js';
+import { Policy } from './src/policy.js';
+import { Robot } from './src/robot.js';
+import { Commander, withRoutes } from './src/commander.js';
+import { report, parity, playthrough, steering, builderTrials } from './src/selftest.js';
+
+const out = document.getElementById('out');
+const log = console.log;
+console.log = (...args) => { out.textContent += '\n' + args.join(' '); log(...args); };
+try {
+  await report(`self-test in ${navigator.userAgent}`);
+  const downloads = new Downloads();
+  const meta = await downloads.json('assets/meta.json');
+  const sim = await Sim.load(await downloads.bytes('assets/model.mjb.gz'), meta,
+    await downloads.bytes('vendor/mujoco/mujoco.wasm.gz'));
+  await report(`model loaded: MuJoCo ${sim.mujoco.mj_versionString()}`);
+  const camera = new DepthCamera(meta);
+  const policy = await Policy.load({
+    graph: await downloads.bytes('assets/policy.onnx'),
+    halves: await downloads.bytes('assets/policy.f16.gz'),
+    wasm: await downloads.bytes('vendor/ort/ort-wasm-simd-threaded.wasm.gz'),
+  }, meta);
+  await report('policy loaded');
+  const robot = new Robot(sim, camera, policy, meta);
+  const parts = { sim, camera, policy, robot };
+  const checks = await downloads.json('assets/parity.json');
+  await parity(parts, checks.cases);
+  const tables = withRoutes(await downloads.json('assets/courses.json.gz'));
+  const courses = tables.courses;
+  await steering(courses, tables, meta, checks.steering);
+  const commander = new Commander(tables, meta.command_turn_rate, meta.control_dt);
+  const names = new URLSearchParams(location.search).get('clips')?.split(',') ?? [
+    'low_step__forward_walk0.8s_step0s', 'dash_vault__run_forward_1.0s', 'cat_vault__run_forward_1.0s',
+    'high_roll_134__run_forward_0.8s_step1.0s', 'course__203_dashvault-hurdle-speedvault'];
+  const passed = { clock: 0, commander: 0 };
+  let played = 0;
+  for (const name of names) {
+    const course = courses.find((c) => c.name === name);
+    if (!course) { await report(`no clip named ${name}`); continue; }
+    played++;
+    if (await playthrough(parts, course)) passed.clock++;
+    if (await playthrough(parts, course, commander)) passed.commander++;
+  }
+  if (new URLSearchParams(location.search).has('builder')) await builderTrials(parts, courses, commander);
+  await report(`self-test done: of ${played} clips, ${passed.clock} by the clock and ` +
+    `${passed.commander} with the commander end where the reference does`);
+} catch (error) {
+  await report(`self-test FAILED: ${error?.stack ?? error}`);
+}
+</script>
+</body>
+</html>
