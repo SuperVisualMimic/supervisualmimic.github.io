@@ -141,7 +141,7 @@ async function main() {
 
   // The terrains, grouped by what they hold.
   const select = $('course');
-  const initialTerrain = params.get('terrain') ?? params.get('clip') ?? 'course__203_dashvault-hurdle-speedvault';
+  const initialTerrain = params.get('terrain') ?? params.get('clip') ?? 'course__239_lowroll90-dashvault-lowclimb';
   const groups = { 'One obstacle': [], 'Courses of several obstacles': [] };
   for (const course of courses) {
     if (course.name.startsWith('locomotion__')) {
