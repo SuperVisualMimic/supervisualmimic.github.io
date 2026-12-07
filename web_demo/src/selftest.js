@@ -1,9 +1,10 @@
 // Checks the page's simulator, camera, policy and commander against plain
 // MuJoCo and the training code (assets/parity.json), then plays a few clips.
 // Results appear in the browser console and on the self-test page.
-import { Commander, commandsOf, headingOf, RUN, WALK, STAND } from './commander.js';
+import { Commander, commandsOf, RUN, WALK, STAND } from './commander.js';
 import { appendPlacement, compileCourse, exampleLayout, obstacleLibrary } from './course-builder.js';
-import { CourseRun } from './course-run.js';
+import { CourseRun, recordedCourseCommands } from './course-run.js';
+import { Crossings, ROLL_CLIMB_COURSE } from './crossing.js';
 import { Robot } from './robot.js';
 
 export async function report(line) {
@@ -68,27 +69,41 @@ export async function playthrough({ sim, robot }, course, commander = null) {
   sim.setState(course.qpos, course.qvel);
   robot.reset();
   const commands = commandsOf(course);
+  const crossings = new Crossings(course);
+  const checkRoll = commander && course.name === ROLL_CLIMB_COURSE;
+  let inverted = false, recovered = false;
+  let routeCommand;
   let steps = course.frames - 1, lowest = Infinity, taken = 0;
   if (commander) {
     commander.reset(course);
+    routeCommand = recordedCourseCommands(course, commander, crossings);
     steps = Math.ceil(commander.cfg.time_limit * course.frames);
   }
   const start = performance.now();
   for (let step = 0; step < steps; step++) {
     const qpos = sim.data.qpos;
-    const command = commander
-      ? commander.step(qpos[0], qpos[1], headingOf(qpos.subarray(3, 7)))
-      : commands[step];
+    const command = routeCommand ? routeCommand(qpos) : commands[step];
     if (commander && commander.done) break;
     await robot.step(command);
+    const pose = sim.data.qpos;
+    if (commander) crossings.update(pose[0], pose[1]);
+    if (checkRoll && crossings.entered[0] && !crossings.entered[1]) {
+      const upright = 1 - 2 * (pose[4] ** 2 + pose[5] ** 2);
+      if (command === 11 && upright < 0 && pose[2] < 0.7) inverted = true;
+      if (inverted && upright > 0.78 && pose[2] > 0.6) recovered = true;
+    }
     taken++;
-    lowest = Math.min(lowest, sim.data.qpos[2]);
+    lowest = Math.min(lowest, pose[2]);
   }
   const elapsed = performance.now() - start;
   const qpos = sim.data.qpos;
   const distance = Math.hypot(qpos[0] - course.end[0], qpos[1] - course.end[1]);
   const height = Math.abs(qpos[2] - course.end[2]);
-  const ok = distance < 1.0 && height < 0.25;
+  const cleared = crossings.count === course.obstacles.length;
+  const ok = distance < 1.0 && height < 0.25 && (!checkRoll || (recovered && cleared));
+  if (checkRoll) {
+    await report(`course 269 roll recovered: ${recovered}, ${crossings.count} of ${course.obstacles.length} crossed`);
+  }
   await report(`${ok ? 'ok  ' : 'MISS'} ${commander ? 'commander' : 'clock    '} ${course.name}: ` +
     `ends ${distance.toFixed(2)} m from the reference's end after ${(taken * sim.meta.control_dt).toFixed(1)} s ` +
     `of ${(course.frames * sim.meta.control_dt).toFixed(1)} s, pelvis ${qpos[2].toFixed(2)} m ` +

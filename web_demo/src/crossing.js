@@ -12,11 +12,15 @@ const KINDS = {
   catvault: 'cat vault', jump35: 'gap jump',
 };
 
+export const ROLL_CLIMB_COURSE = 'course__269_lowroll90-highclimb-lowclimb58';
+
 // A name for each obstacle of a terrain, from the name of its clip.
 export function obstacleNames(course) {
   const [group, rest] = course.name.split('__');
   const keys = group === 'course' ? rest.replace(/^\d+_/, '').split('-') : [group.replaceAll('_', '')];
   const count = course.obstacles.length;
+  // The live commander walks the middle climb on this course.
+  if (course.name === ROLL_CLIMB_COURSE) return [KINDS.lowroll90, KINDS.lowclimb76, KINDS.lowclimb58];
   if (keys.length === count) return keys.map((key) => KINDS[key] ?? key);
   if (keys.length === 1) return course.obstacles.map(() => KINDS[keys[0]] ?? keys[0]);
   return course.obstacles.map((_, index) => `obstacle ${index + 1}`);

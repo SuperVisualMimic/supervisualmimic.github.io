@@ -4,11 +4,11 @@ import { DepthCamera } from './depth.js';
 import { Policy } from './policy.js';
 import { Robot } from './robot.js';
 import { Viewer, depthColor } from './viewer.js';
-import { Commander, commandsOf, headingOf, withRoutes, RUN, WALK } from './commander.js';
-import { Crossings, obstacleNames } from './crossing.js';
+import { Commander, commandsOf, withRoutes, RUN, WALK } from './commander.js';
+import { Crossings, obstacleNames, ROLL_CLIMB_COURSE } from './crossing.js';
 import { exampleLayout, obstacleLibrary } from './course-builder.js';
 import { setupCourseEditor } from './course-editor.js';
-import { CourseRun } from './course-run.js';
+import { CourseRun, recordedCourseCommands } from './course-run.js';
 import { report } from './selftest.js';
 import { showPanel } from '../mobile.js';
 
@@ -141,7 +141,7 @@ async function main() {
 
   // The terrains, grouped by what they hold.
   const select = $('course');
-  const initialTerrain = params.get('terrain') ?? params.get('clip') ?? 'course__239_lowroll90-dashvault-lowclimb';
+  const initialTerrain = params.get('terrain') ?? params.get('clip') ?? ROLL_CLIMB_COURSE;
   const groups = { 'One obstacle': [], 'Courses of several obstacles': [] };
   for (const course of courses) {
     if (course.name.startsWith('locomotion__')) {
@@ -172,6 +172,7 @@ async function main() {
     select.appendChild(group);
   }
 
+  let routeCommand;
   let customCourse = null, customRun = null, wasPaused = false;
   const customOption = new Option('Your scene', 'custom');
   const library = obstacleLibrary(courses);
@@ -226,6 +227,7 @@ async function main() {
     // What the camera sees from where the clip begins, for the panel and the scene.
     robot.image = camera.render(sim, new Float32Array(camera.numPixels));
     commander.reset(course);
+    routeCommand = recordedCourseCommands(course, commander, state.crossings);
     const names = customRun ? course.obstacles.map(o => o.label) : obstacleNames(course);
     viewer.showCourse(course, names);
     $('chips').replaceChildren(...names.map((text, index) => {
@@ -413,8 +415,7 @@ async function main() {
     if (customRun) {
       state.command = customRun.command(sim.data.qpos);
     } else if (state.source === 'commander') {
-      const qpos = sim.data.qpos;
-      state.command = commander.step(qpos[0], qpos[1], headingOf(qpos.subarray(3, 7)));
+      state.command = routeCommand(sim.data.qpos);
       // At the end of the route, or out of time, the keyboard takes over.
       if (commander.done || state.step >= commander.cfg.time_limit * state.commands.length) finish();
     } else if (state.source === 'clip') {

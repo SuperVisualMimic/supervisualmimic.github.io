@@ -1,6 +1,6 @@
 // Runs until the robot has physically crossed each obstacle in order and
 // settled at the finish. The reference frame alone cannot establish either.
-import { Crossings } from './crossing.js';
+import { Crossings, ROLL_CLIMB_COURSE } from './crossing.js';
 import { headingOf, RUN, WALK, STAND } from './commander.js';
 
 function steerToward(target, qpos, yaw, gait) {
@@ -9,6 +9,69 @@ function steerToward(target, qpos, yaw, gait) {
   if (Math.abs(turn) > 0.65) return gait + (turn > 0 ? 2 : 4);
   if (Math.abs(turn) > 0.14) return gait + (turn > 0 ? 1 : 3);
   return gait;
+}
+
+// Course 269 joins a roll and two climbs. The recorded pelvis path passes the
+// edge before the policy has landed, so use the live pose to time the roll cue.
+function rollClimbCommands(course, commander, crossings) {
+  const BACKWARD = 11;  // The cue used for the dive roll in the source clip.
+  const [ledge, firstClimb] = course.obstacles;
+  const top = Math.max(...ledge.boxes.map(i => course.boxes[i][2] + course.boxes[i][9] / 2));
+  const maxRollSteps = course.commands.find(([command]) => command === BACKWARD)[1];
+  let approachStart = ledge.first;
+  while (approachStart > 0 && commander.commands[approachStart - 1] === WALK) approachStart--;
+
+  let rollSteps = 0, inverted = false, leavingRoll = false;
+  return (base, qpos, yaw) => {
+    const [x, y, height] = qpos;
+    const upright = 1 - 2 * (qpos[4] ** 2 + qpos[5] ** 2);
+    if (!rollSteps) {
+      const toEdge = (ledge.exit[0] - x) * ledge.heading[0] + (ledge.exit[1] - y) * ledge.heading[1];
+      const ready = crossings.on[0] && height > top + 0.58 && upright > 0.75 && toEdge < 0.4;
+      if (!ready) {
+        // After the recorded approach turn, line up with the platform entrance.
+        if (!crossings.on[0] && commander.frame > approachStart && commander.frame < ledge.first) {
+          return steerToward(course.path[ledge.first], qpos, yaw, WALK);
+        }
+        return base;
+      }
+    }
+    if (!leavingRoll) {
+      if (upright < 0 && height < 0.7) inverted = true;
+      const recovered = inverted && upright > 0.78 && height > 0.6;
+      if (!recovered && rollSteps < maxRollSteps) {
+        rollSteps++;
+        return BACKWARD;
+      }
+      leavingRoll = true;
+    }
+
+    // Walk the turn out of the roll. Hold a straight gait while mounting each
+    // climb, then steer to the next one as soon as its predecessor is cleared.
+    const next = crossings.crossed.indexOf(false);
+    if (next === 0) return steerToward(firstClimb.exit, qpos, yaw, WALK);
+    if (next === -1) {
+      if (Math.hypot(course.end[0] - x, course.end[1] - y) < 0.35) return STAND;
+      return steerToward(course.end, qpos, yaw, WALK);
+    }
+    const obstacle = course.obstacles[next], entry = course.path[obstacle.first];
+    const [dx, dy] = obstacle.heading;
+    const toEntry = (entry[0] - x) * dx + (entry[1] - y) * dy;
+    if (crossings.on[next] || (toEntry < 0.6 && !crossings.entered[next])) return WALK;
+    const target = toEntry > 0.8 ? entry : [obstacle.exit[0] + 0.8 * dx, obstacle.exit[1] + 0.8 * dy];
+    return steerToward(target, qpos, yaw, WALK);
+  };
+}
+
+// Create fresh command state on every replay of a recorded course.
+export function recordedCourseCommands(course, commander, crossings) {
+  const guide = course.name === ROLL_CLIMB_COURSE
+    ? rollClimbCommands(course, commander, crossings) : null;
+  return qpos => {
+    const yaw = headingOf(qpos.subarray(3, 7));
+    const base = commander.step(qpos[0], qpos[1], yaw);
+    return guide ? guide(base, qpos, yaw) : base;
+  };
 }
 
 export class CourseRun {
