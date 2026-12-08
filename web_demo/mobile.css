@@ -61,7 +61,7 @@
     height: 15px;
     font-size: 10px;
   }
-  #pad {
+  #run-hud {
     bottom: 8px;
     left: 50%;
     max-width: 95vw;
@@ -149,6 +149,9 @@ html[data-theme='dark'][data-embedded] {
 html[data-embedded] #compact-menu .embed-drive {
   display: block;
 }
+html[data-embedded] #run-hud {
+  min-width: min(300px, 95vw);
+}
 html[data-embedded] #pad {
   display: none;
 }
@@ -160,6 +163,7 @@ html[data-embedded] #pad .hint {
 }
 html[data-embedded] #pad .keys {
   gap: 5px;
+  justify-content: center;
 }
 @media (max-width: 830px) {
   html[data-embedded] #chips {

@@ -9,6 +9,7 @@ import { Crossings, obstacleNames, ROLL_CLIMB_COURSE } from './crossing.js';
 import { exampleLayout, obstacleLibrary } from './course-builder.js';
 import { setupCourseEditor } from './course-editor.js';
 import { CourseRun, recordedCourseCommands } from './course-run.js';
+import { ObstacleReplay } from './obstacle-replay.js';
 import { report } from './selftest.js';
 import { showPanel } from '../mobile.js';
 
@@ -20,7 +21,7 @@ if (embedded) document.documentElement.dataset.embedded = 'true';
 
 // The commands that light each key of the pad: at a walk and at a run.
 const PAD = { KeyW: [1, 6], KeyA: [2, 7], KeyQ: [3, 8], KeyD: [4, 9], KeyE: [5, 10], KeyS: [11] };
-const CAMERAS = ['follow', 'chase', 'side', 'free'];
+const CAMERAS = ['follow', 'chase', 'side', 'free', 'director'];
 const SPEEDS = [1, 0.5, 0.25];
 
 const state = {
@@ -76,8 +77,8 @@ function keyCommand(gait) {
 
 const DEPTH_COLORS = Array.from({ length: 256 }, (_, i) => depthColor(i / 255).map((v) => Math.round(255 * v)));
 
-function drawDepth(image, camera) {
-  const context = $('depth').getContext('2d');
+function drawDepth(image, camera, canvas = $('depth')) {
+  const context = canvas.getContext('2d');
   const pixels = context.createImageData(camera.width, camera.height);
   for (let i = 0; i < image.length; i++) {
     const [r, g, b] = DEPTH_COLORS[Math.round(255 * Math.min(Math.max(image[i] + 0.5, 0), 1))];
@@ -134,10 +135,26 @@ async function main() {
   ]);
   const camera = new DepthCamera(meta);
   const robot = new Robot(sim, camera, null, meta);
-  const viewer = new Viewer($('view'), sim, camera, theme, robotMesh);
+  const viewer = new Viewer($('view'), sim, camera, theme, robotMesh, $('run-hud'));
   const courses = withRoutes(tables).courses;
   const dt = meta.control_dt;
   const commander = new Commander(tables, meta.command_turn_rate, dt);
+  const replay = new ObstacleReplay(dt);
+  const replayDialog = $('replay');
+  let replayTime = 0, playingClip = null;
+  $('replay-last').onclick = () => {
+    if (!replay.clip) return;
+    playingClip = replay.clip;
+    replayTime = 0;
+    last = performance.now();
+    state.keys.clear();
+    $('replay-title').textContent = viewer.names[playingClip.obstacle];
+    replayDialog.showModal();
+  };
+  $('back-to-run').onclick = () => replayDialog.close();
+  replayDialog.addEventListener('close', () => {
+    if (!replayDialog.open) playingClip = null;
+  });
 
   // The terrains, grouped by what they hold.
   const select = $('course');
@@ -191,6 +208,7 @@ async function main() {
   $('build-course').disabled = !openEditor;
   function openScene() {
     if (!openEditor || $('builder').open) return;
+    if (replayDialog.open) replayDialog.close();
     showPanel(null);
     if (embedded) parent.postMessage({channel:'svm-demo', state:'editing'}, location.origin);
     wasPaused = state.paused;
@@ -206,6 +224,9 @@ async function main() {
   }
 
   function reset(name) {
+    if (replayDialog.open) replayDialog.close();
+    replay.reset();
+    $('replay-last').hidden = true;
     const course = (name === 'custom' ? customCourse : courses.find((c) => c.name === name)) ?? state.course ?? courses[0];
     customRun = course === customCourse ? new CourseRun(course, commander) : null;
     if (customRun || $('run-result').textContent) state.paused = false;
@@ -230,6 +251,13 @@ async function main() {
     routeCommand = recordedCourseCommands(course, commander, state.crossings);
     const names = customRun ? course.obstacles.map(o => o.label) : obstacleNames(course);
     viewer.showCourse(course, names);
+    const totalDistance = commander.travelled.at(-1);
+    $('route-markers').replaceChildren(...course.obstacles.map((obstacle, index) => {
+      const marker = document.createElement('span');
+      marker.style.left = `${totalDistance ? 100 * commander.travelled[obstacle.last] / totalDistance : 0}%`;
+      marker.title = `${index + 1} · ${names[index]}`;
+      return marker;
+    }));
     $('chips').replaceChildren(...names.map((text, index) => {
       const chip = document.createElement('div');
       chip.className = 'chip';
@@ -237,6 +265,7 @@ async function main() {
       chip.append(text);
       return chip;
     }));
+    showRouteProgress();
     $('toast').classList.remove('shown');
     clearTimeout(film.closing);
     select.value = course.name;
@@ -325,8 +354,12 @@ async function main() {
   }
 
   function setCamera(mode) {
-    viewer.setCameraMode(mode);
-    for (const button of $('cameras').children) button.classList.toggle('active', button.dataset.camera === mode);
+    viewer.setCameraMode(CAMERAS.includes(mode) ? mode : 'follow');
+    for (const button of $('cameras').children) {
+      const selected = button.dataset.camera === viewer.mode;
+      button.classList.toggle('active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    }
   }
 
   function setSpeed(speed) {
@@ -384,7 +417,7 @@ async function main() {
     button.addEventListener('pointercancel', release);
   }
   window.addEventListener('keydown', (event) => {
-    if ($('builder').open || event.target.tagName === 'SELECT' || event.metaKey || event.ctrlKey) return;
+    if ($('builder').open || replayDialog.open || event.target.tagName === 'SELECT' || event.metaKey || event.ctrlKey) return;
     if (event.code in PAD) {
       state.keys.add(event.code);
       setSource('keys');
@@ -434,19 +467,43 @@ async function main() {
         if (film.recorder) stopRecording();
       }
     } else state.crossings.update(sim.data.qpos[0], sim.data.qpos[1]);
+    state.crossings.updateProgress(sim.data.qpos[0], sim.data.qpos[1], commander.travelled,
+      customRun ? customRun.result === 'Course complete' : undefined);
+    replay.capture(sim.data, robot.image, state.crossings.crossed, Boolean(customRun?.result));
+    if (replay.clip && $('replay-last').hidden) $('replay-last').hidden = false;
     state.step++;
     state.clock += dt;
     state.stepMs += 0.1 * (performance.now() - started - state.stepMs);
   }
 
+  function showRouteProgress() {
+    const { percent, crossed, on } = state.crossings;
+    const bar = $('route-progress');
+    if (bar.value !== percent) {
+      bar.value = percent;
+      $('route-percent').textContent = percent + '%';
+    }
+    const chips = $('chips').children, markers = $('route-markers').children;
+    crossed.forEach((done, i) => {
+      markers[i].classList.toggle('crossed', done);
+      chips[i].classList.toggle('crossed', done);
+      chips[i].classList.toggle('on', on[i] && !done);
+    });
+    let summary = percent + '%';
+    if (crossed.length) {
+      const noun = crossed.length === 1 ? 'obstacle' : 'obstacles';
+      summary += `, ${state.crossings.count} of ${crossed.length} ${noun} cleared`;
+    }
+    if (bar.getAttribute('aria-valuetext') !== summary) bar.setAttribute('aria-valuetext', summary);
+    viewer.updateRoute(state.crossings, state.clock);
+  }
+
   function readout() {
     const qpos = sim.data.qpos;
-    const { course, crossings, command } = state;
+    const { course, command } = state;
     const toEnd = Math.hypot(qpos[0] - course.end[0], qpos[1] - course.end[1]);
     $('time').textContent = `${state.clock.toFixed(1)} s` +
       (state.source === 'clip' ? ` of ${(dt * state.commands.length).toFixed(1)} s` : '');
-    const progress = customRun?.result === 'Course complete' ? 100 : Math.round(100 * commander.frame / commander.last);
-    $('route').textContent = state.source === 'commander' ? progress + '% reached' : '–';
     $('distance').textContent = `${toEnd.toFixed(1)} m`;
     $('speed').textContent = `${state.stepMs.toFixed(1)} ms`;
     $('pause').textContent = customRun?.result ? 'Stopped' : state.paused ? 'Resume' : 'Pause';
@@ -462,28 +519,38 @@ async function main() {
       pill.classList.toggle('active', moving && run === (command >= RUN));
       pill.classList.toggle('armed', (customRun || state.source === 'keys') && run === (selectedGait() === RUN));
     }
-    viewer.markCrossed(crossings.crossed);
-    [...$('chips').children].forEach((chip, index) => {
-      chip.classList.toggle('crossed', crossings.crossed[index]);
-      chip.classList.toggle('on', crossings.on[index] && !crossings.crossed[index]);
-    });
+    showRouteProgress();
   }
 
   let last = performance.now(), drawAgain = 0;
+  document.addEventListener('visibilitychange', () => { last = performance.now(); });
   async function frame(now) {
     requestAnimationFrame(frame);
     if (state.busy) return;
-    if (!embedVisible || $('builder').open) {
+    if (!embedVisible || $('builder').open || (replayDialog.open && document.hidden)) {
       state.debt = 0;
       last = now;
       return;
     }
     state.busy = true;
     try {
+      if (replayDialog.open && playingClip) {
+        state.debt = 0;
+        replayTime += 0.5 * Math.max(0, (now - last) / 1000);
+        last = now;
+        const sample = playingClip.frames[Math.floor(replayTime / dt)];
+        if (!sample) {
+          replayDialog.close();
+        } else {
+          viewer.renderReplay(sample, state.course.obstacles[playingClip.obstacle]);
+          if ($('replay-depth-panel').open) drawDepth(sample.image, camera, $('replay-depth'));
+        }
+        return;
+      }
       state.debt = Math.min(state.debt + state.speed * (now - last) / 1000, 3 * dt);
       last = now;
       // Until its network has come the robot stands where the clip begins.
-      while (!state.paused && !customRun?.result && robot.policy && state.debt >= dt) {
+      while (!state.paused && !replayDialog.open && !customRun?.result && robot.policy && state.debt >= dt) {
         await controlStep();
         state.debt -= dt;
       }
@@ -521,6 +588,7 @@ async function main() {
       if (event.origin !== location.origin || event.source !== parent || event.data?.channel !== 'svm-host') return;
       const { visible, terrain, builder } = event.data;
       if (typeof visible === 'boolean') {
+        if (embedVisible !== visible) last = performance.now();
         embedVisible = visible;
         if (!visible) state.keys.clear();
       }

@@ -12,6 +12,8 @@ uv run --no-project --with rangehttpserver python -m RangeHTTPServer 8055 --bind
 
 The simulator loads inside the homepage as its section approaches the viewport. Leaving that section suspends the simulation while preserving its state. The standalone demo is available at `/web_demo/`, and the scene builder at `/web_demo/?mode=builder`. The demo’s numerical parity check is available at `/web_demo/test.html`.
 
+Select **Director** in the camera controls, or open `/web_demo/?camera=director`, to follow G1 through each landing. After a crossing, **Replay last obstacle** plays that attempt from the side at half speed. Open **Policy depth** during replay to see the depth image used for each action.
+
 ## Research assets
 
 - The opening sequence uses 64 frames of the seed-2 policy clearing a held-out 76 cm box. The first view shows the full G1 running toward the box. Scrolling carries it through takeoff and landing, reveals **SuperMimic**, and opens the blue **Visual** between the two words. Wide and portrait camera framings keep the full robot in view. The play button replays the full approach and the timeline supports direct control.

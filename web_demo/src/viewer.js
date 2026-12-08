@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/three/OrbitControls.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
 import { headingOf } from './commander.js';
+import { RECORDED_FINISH_RADIUS } from './crossing.js';
 
 const GEOM_BOX = 6;
 
@@ -13,13 +14,13 @@ const THEMES = {
     background: 0x0a0d12, fog: [16, 58], exposure: 1.1, environment: 0.5,
     floor: ['#0e1319', '#1b2531', '#2a394b'],
     sky: 0x9db7d9, ground: 0x0a0d12, hemisphere: 0.5, key: 2.6, rim: [0x5aa2ff, 2.0],
-    route: 0x3ddc97, edge: [0xdcebff, 0.4], label: ['rgba(10, 14, 20, 0.78)', '#e8eef6'],
+    edge: [0xdcebff, 0.4], label: ['rgba(10, 14, 20, 0.78)', '#e8eef6'],
   },
   light: {
     background: 0xeef2f6, fog: [20, 70], exposure: 1.0, environment: 0.9,
     floor: ['#e3e8ee', '#d2d9e1', '#bcc6d1'],
     sky: 0xffffff, ground: 0xb0b8c4, hemisphere: 1.0, key: 2.2, rim: [0xbfd7ff, 0.5],
-    route: 0x1f8f4e, edge: [0x1c2530, 0.3], label: ['rgba(255, 255, 255, 0.86)', '#1c2530'],
+    edge: [0x1c2530, 0.3], label: ['rgba(255, 255, 255, 0.86)', '#1c2530'],
   },
 };
 
@@ -96,13 +97,34 @@ function labelSprite(text, [fill, ink]) {
   return sprite;
 }
 
+// A flat 5 cm stripe. Advancing its draw range reveals the route already covered.
+function routeStripe(points, color) {
+  const vertices = [], indices = [];
+  points.forEach((p, i) => {
+    const before = points[Math.max(0, i - 1)], after = points[Math.min(i + 1, points.length - 1)];
+    const dx = after.x - before.x, dy = after.y - before.y;
+    const scale = 0.025 / (Math.hypot(dx, dy) || 1);
+    vertices.push(p.x - dy * scale, p.y + dx * scale, p.z, p.x + dy * scale, p.y - dx * scale, p.z);
+    if (i > 0) {
+      const j = 2 * i;
+      indices.push(j - 2, j - 1, j, j, j - 1, j + 1);
+    }
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(indices);
+  geometry.setDrawRange(0, 0);
+  return new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }));
+}
+
 export class Viewer {
   // robotMesh: the robot's visual meshes (assets/robot.bin.gz), laid out as
   // sim.meta.robot_mesh lists them.
-  constructor(container, sim, depthCamera, theme, robotMesh) {
+  constructor(container, sim, depthCamera, theme, robotMesh, runHud) {
     THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
     this.sim = sim;
     this.depthCamera = depthCamera;
+    this.runHud = runHud;
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
@@ -158,6 +180,7 @@ export class Viewer {
     this.setTheme(theme);
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    new ResizeObserver(() => this._frameCamera()).observe(runHud);
   }
 
   // The robot: each mesh rides on its body. The file is 16-bit words, their low
@@ -211,13 +234,12 @@ export class Viewer {
     const type = model.geom_type;
     const boxGeometry = new THREE.BoxGeometry(1, 1, 1);
     const edgeGeometry = new THREE.EdgesGeometry(boxGeometry);
-    this.edgeMaterial = new THREE.LineBasicMaterial({ transparent: true });
     this.sim.meta.boxes.geoms.forEach((g, slot) => {
       if (type[g] !== GEOM_BOX) throw new Error(`geom ${g} is not a box`);
       const mesh = new THREE.Mesh(
         boxGeometry, new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.05 }));
       mesh.receiveShadow = true;
-      mesh.add(new THREE.LineSegments(edgeGeometry, this.edgeMaterial));
+      mesh.add(new THREE.LineSegments(edgeGeometry, new THREE.LineBasicMaterial({ transparent: true })));
       this.boxes.set(slot, mesh);
       mesh.castShadow = true;
       mesh.matrixAutoUpdate = false;
@@ -303,15 +325,26 @@ export class Viewer {
     this.floor.material.map?.dispose();
     this.floor.material.map = gridTexture(theme.floor, this.renderer.capabilities.getMaxAnisotropy());
     this.floor.material.needsUpdate = true;
-    this.edgeMaterial.color.setHex(theme.edge[0]);
-    this.edgeMaterial.opacity = theme.edge[1];
-    if (this.course) this.showCourse(this.course, this.names);
+    this.edgeColor = new THREE.Color(theme.edge[0]);
+    this.routeColor = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+    for (const mesh of this.boxes.values()) {
+      mesh.children[0].material.color.copy(this.edgeColor);
+      mesh.children[0].material.opacity = theme.edge[1];
+    }
+    if (this.course) this._buildCourseOverlay();
   }
 
   // The boxes in their colours, the route over them and a label per obstacle.
   showCourse(course, names) {
     this.course = course;
     this.names = names;
+    this.crossedAt = course.obstacles.map(() => -Infinity);
+    this._first = true;
+    this._buildCourseOverlay();
+  }
+
+  _buildCourseOverlay() {
+    const { course, names } = this;
     course.boxes.forEach((box, slot) => {
       this.boxes.get(slot)?.material.color.copy(heightColor(box[2] + 0.5 * box[9]));
     });
@@ -325,15 +358,17 @@ export class Viewer {
     }
     const overlay = this.overlay = new THREE.Group();
     const points = course.path.map(([x, y]) => new THREE.Vector3(x, y, 0.02));
-    const route = new THREE.Line(
+    const route = this.remainingRoute = new THREE.Line(
       new THREE.BufferGeometry().setFromPoints(points),
-      new THREE.LineDashedMaterial({ color: this.theme.route, dashSize: 0.22, gapSize: 0.14 }));
+      new THREE.LineDashedMaterial({ color: this.routeColor, dashSize: 0.22, gapSize: 0.14, transparent: true, opacity: 0.7 }));
     route.computeLineDistances();
+    this.coveredRoute = routeStripe(points, this.routeColor);
+    const radius = course.finishRadius ?? RECORDED_FINISH_RADIUS;
     const end = new THREE.Mesh(
-      new THREE.RingGeometry((course.finishRadius ?? 0.4) - 0.04, (course.finishRadius ?? 0.4) + 0.04, 64),
-      new THREE.MeshBasicMaterial({ color: this.theme.route, side: THREE.DoubleSide }));
+      new THREE.RingGeometry(radius - 0.04, radius + 0.04, 64),
+      new THREE.MeshBasicMaterial({ color: this.routeColor, side: THREE.DoubleSide }));
     end.position.set(course.end[0], course.end[1], 0.021);
-    overlay.add(route, end);
+    overlay.add(route, this.coveredRoute, end);
     this.labels = [];
     course.obstacles.forEach((obstacle, index) => {
       const boxes = obstacle.boxes.map((k) => course.boxes[k]);
@@ -347,12 +382,29 @@ export class Viewer {
       overlay.add(sprite);
     });
     this.scene.add(overlay);
-    this._first = true;
   }
 
-  // The labels of the obstacles the robot has crossed fade.
-  markCrossed(crossed) {
+  updateRoute({ crossed, entered, percent, routeFrame }, clock) {
+    const count = this.course.path.length;
+    const reached = percent === 100 ? count - 1 : routeFrame;
+    this.remainingRoute.geometry.setDrawRange(reached, count - reached);
+    this.coveredRoute.geometry.setDrawRange(0, 6 * reached);
+    this.directorObstacle = crossed.indexOf(false);
+    this.directorCrossing = entered[this.directorObstacle] ?? false;
     crossed.forEach((done, index) => {
+      if (done && this.crossedAt[index] === -Infinity) this.crossedAt[index] = clock;
+      const age = clock - this.crossedAt[index];
+      const pulse = Math.max(0, 1 - age / 0.8);
+      for (const slot of this.course.obstacles[index].boxes) {
+        const edge = this.boxes.get(slot).children[0].material;
+        edge.color.copy(this.edgeColor).lerp(this.routeColor, pulse);
+        edge.opacity = THREE.MathUtils.lerp(this.theme.edge[1], 1, pulse);
+      }
+      // Keep the side shot through touchdown before framing the next approach.
+      if (age < 0.9) {
+        this.directorObstacle = index;
+        this.directorCrossing = true;
+      }
       if (this.labels[index]) this.labels[index].material.opacity = done ? 0.3 : 1;
     });
   }
@@ -363,14 +415,64 @@ export class Viewer {
     this.mode = mode;
     this.controls.enabled = mode === 'follow' || mode === 'free';
     this._first = true;
+    this._frameCamera();
   }
 
   resize() {
     const element = this.renderer.domElement.parentElement;
     const width = element.clientWidth || 1280, height = element.clientHeight || 720;
     this.renderer.setSize(width, height);
+    this._frameCamera();
+  }
+
+  _frameCamera() {
+    const { clientWidth: width, clientHeight: height } = this.renderer.domElement;
+    if (!width || !height) return;
     this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+    this.camera.zoom = 1;
+    if (this.mode === 'director') {
+      // Compose in the visible area above the pad, including when Drive is opened in the embed.
+      const bottom = Math.min(height * 0.45, height - this.runHud.getBoundingClientRect().top + 10);
+      const top = Math.min(36, height * 0.08);
+      this.camera.zoom = (height - bottom - top) / height;
+      this.camera.setViewOffset(width, height, 0, (bottom - top) / 2, width, height);
+    } else {
+      this.camera.clearViewOffset();
+    }
+  }
+
+  _aimDirector(pelvis, yaw) {
+    const obstacle = this.course.obstacles[this.directorObstacle];
+    const entry = obstacle ? this.course.path[obstacle.first] : this.course.end;
+    const dx = entry[0] - pelvis.x, dy = entry[1] - pelvis.y;
+    const distance = Math.hypot(dx, dy);
+    const side = this.directorCrossing ? 1 : obstacle ? 1 - THREE.MathUtils.smoothstep(distance, 0.45, 1.9) : 0;
+    // Use the crossing direction here so a roll of the pelvis cannot swing the camera.
+    const approach = distance > 0.35 ? Math.atan2(dy, dx) : yaw;
+    let bearing = approach;
+    if (obstacle) {
+      const turn = Math.atan2(obstacle.heading[1], obstacle.heading[0]) - approach;
+      bearing += side * Math.atan2(Math.sin(turn), Math.cos(turn));
+    }
+    const shotAngle = bearing - Math.PI * (0.74 - 0.24 * side);
+    const now = performance.now() / 1000;
+    const elapsed = Math.min(0.1, now - (this.directorTime ?? now));
+    this.directorTime = now;
+    const ease = this._first ? 1 : 1 - Math.exp(-5 * elapsed);
+    if (this._first) this.directorAngle = shotAngle;
+    const turn = shotAngle - this.directorAngle;
+    this.directorAngle += ease * Math.atan2(Math.sin(turn), Math.cos(turn));
+
+    const aspect = this.camera.aspect;
+    const lead = Math.min(distance, aspect < 0.8 ? 0.85 : 1.55) * (0.52 - 0.34 * side);
+    const target = new THREE.Vector3(pelvis.x + lead * Math.cos(bearing), pelvis.y + lead * Math.sin(bearing),
+      Math.max(0.65, pelvis.z * 0.87));
+    this.controls.target.lerp(target, ease);
+    const range = (4.7 - 0.9 * side) * Math.max(1, 0.78 / aspect);
+    const eye = target.clone().add(new THREE.Vector3(range * Math.cos(this.directorAngle),
+      range * Math.sin(this.directorAngle), 1.35 - 0.45 * side));
+    this.camera.position.lerp(eye, ease);
+    this.camera.lookAt(this.controls.target);
   }
 
   _aim() {
@@ -392,6 +494,8 @@ export class Viewer {
         this.camera.position.add(delta);
       }
       this.controls.update();
+    } else if (this.mode === 'director') {
+      this._aimDirector(pelvis, this._yaw);
     } else if (this.mode === 'free') {
       this.controls.update();
     } else {
@@ -407,6 +511,10 @@ export class Viewer {
     }
     this._first = false;
     this._last.copy(pelvis);
+    this._aimLights(pelvis, ahead);
+  }
+
+  _aimLights(pelvis, ahead) {
     this.key.position.copy(pelvis).add(new THREE.Vector3(-4, -6, 12));
     this.key.target.position.copy(pelvis);
     this.rim.position.copy(pelvis).addScaledVector(ahead, 6).add(new THREE.Vector3(0, 0, 4));
@@ -427,7 +535,13 @@ export class Viewer {
         0, 0, 0, 1);
       mesh.matrixWorldNeedsUpdate = true;
     }
-    const pos = sim.data.xpos, mat = sim.data.xmat;
+    this._poseRobot(sim.data.xpos, sim.data.xmat);
+    if (this.cameraView.visible) this._updateCameraView();
+    this._aim();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  _poseRobot(pos, mat) {
     for (const { body, mesh } of this.parts) {
       const p = 3 * body, r = 9 * body;
       mesh.matrix.set(
@@ -437,9 +551,26 @@ export class Viewer {
         0, 0, 0, 1);
       mesh.matrixWorldNeedsUpdate = true;
     }
-    if (this.cameraView.visible) this._updateCameraView();
-    this._aim();
-    this.renderer.render(this.scene, this.camera);
+  }
+
+  renderReplay(frame, obstacle) {
+    this._poseRobot(frame.pos, frame.mat);
+    const target = new THREE.Vector3().fromArray(frame.pos, 3 * this.sim.meta.root_body);
+    target.z = Math.max(0.65, target.z * 0.9);
+    const [dx, dy] = obstacle.heading;
+    const range = 3.9 * Math.max(1, 0.78 / this.camera.aspect);
+    const camera = this.replayCamera ??= new THREE.PerspectiveCamera();
+    camera.copy(this.camera, false);
+    camera.zoom = 1;
+    camera.clearViewOffset();
+    camera.position.set(target.x + dy * range, target.y - dx * range, target.z + 1.05);
+    camera.lookAt(target);
+    this._aimLights(target, new THREE.Vector3(dx, dy, 0));
+    const sight = this.cameraView.visible;
+    this.cameraView.visible = this.overlay.visible = false;
+    this.renderer.render(this.scene, camera);
+    this.cameraView.visible = sight;
+    this.overlay.visible = true;
   }
 
   snapshot() {

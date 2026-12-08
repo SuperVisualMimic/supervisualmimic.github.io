@@ -89,6 +89,7 @@ export class Commander {
     this.turn = this.commands.map((command, f) => (this.timed[f] ? 0 : this.turnSign[command]));
 
     const travelled = new Array(count).fill(0);
+    this.travelled = travelled;
     for (let f = 1; f < count; f++) {
       travelled[f] = travelled[f - 1] +
         Math.hypot(path[f][0] - path[f - 1][0], path[f][1] - path[f - 1][1]);

@@ -13,6 +13,7 @@ const KINDS = {
 };
 
 export const ROLL_CLIMB_COURSE = 'course__269_lowroll90-highclimb-lowclimb58';
+export const RECORDED_FINISH_RADIUS = 0.4;
 
 // A name for each obstacle of a terrain, from the name of its clip.
 export function obstacleNames(course) {
@@ -41,6 +42,8 @@ export class Crossings {
     this.on = course.obstacles.map(() => false);
     this.entered = course.obstacles.map(() => false);
     this.crossed = course.obstacles.map(() => false);
+    this.routeFrame = 0;
+    this.percent = 0;
   }
 
   update(x, y, ordered = false) {
@@ -59,5 +62,27 @@ export class Crossings {
 
   get count() {
     return this.crossed.filter(Boolean).length;
+  }
+
+  // Follow the measured position along the path, whichever input drives the robot.
+  updateProgress(x, y, travelled, customComplete) {
+    if (this.percent === 100) return;
+    const { path, end, obstacles } = this.course;
+    const next = this.crossed.indexOf(false);
+    const last = next < 0 ? path.length - 1 : obstacles[next].last;
+    // Search locally so a bend passing near a later leg cannot skip that leg.
+    const lookAhead = travelled[this.routeFrame] + 1;
+    let best = Infinity;
+    for (let i = this.routeFrame; i <= last && travelled[i] <= lookAhead; i++) {
+      const distance = (path[i][0] - x) ** 2 + (path[i][1] - y) ** 2;
+      if (distance < best) {
+        best = distance;
+        this.routeFrame = i;
+      }
+    }
+    const reached = travelled[this.routeFrame], total = travelled.at(-1);
+    const atFinish = next < 0 && total - reached <= RECORDED_FINISH_RADIUS &&
+      Math.hypot(x - end[0], y - end[1]) <= RECORDED_FINISH_RADIUS;
+    this.percent = (customComplete ?? atFinish) ? 100 : Math.min(99, Math.floor(100 * reached / (total || 1)));
   }
 }

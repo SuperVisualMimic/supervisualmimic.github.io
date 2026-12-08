@@ -105,6 +105,8 @@
   .segment button:first-child { border-radius: 9px 0 0 9px; margin-left: 0; }
   .segment button:last-child { border-radius: 0 9px 9px 0; }
   #controls .line { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  #controls .camera-line { flex-direction: column; align-items: stretch; gap: 4px; }
+  #cameras button { flex: 1; }
 
   #record { display: flex; align-items: center; gap: 7px; font-variant-numeric: tabular-nums; }
   #record i { width: 9px; height: 9px; border-radius: 50%; background: #ef4444; }
@@ -112,7 +114,33 @@
   #record.recording i { animation: pulse 1s ease-in-out infinite; }
   @keyframes pulse { 50% { opacity: 0.25; } }
 
-  #pad { bottom: 16px; left: 50%; transform: translateX(-50%); padding: 12px 14px 10px; }
+  #run-hud { bottom: 16px; left: 50%; transform: translateX(-50%); padding: 10px 14px; }
+  .route-progress { display: grid; grid-template-columns: 1fr auto; align-items: center;
+    gap: 5px 10px; min-width: 205px; font-size: 12px; }
+  .route-progress label { margin: 0; white-space: nowrap; }
+  .route-track { position: relative; grid-column: 1 / -1; margin: 0 4px 2px; }
+  #route-progress { display: block; width: 100%; height: 5px; border: 0; border-radius: 8px; overflow: hidden;
+    appearance: none; background: var(--line); color: var(--accent); }
+  #route-progress::-webkit-progress-bar { background: var(--line); }
+  #route-progress::-webkit-progress-value { background: var(--accent); }
+  #route-progress::-moz-progress-bar { background: var(--accent); }
+  #route-percent { min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums; }
+  #route-markers span { position: absolute; top: 50%; transform: translate(-50%, -50%);
+    width: 9px; height: 9px; border: 2px solid var(--muted); border-radius: 50%; background: var(--bg); }
+  #route-markers .crossed { border-color: var(--bg); background: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  #replay-last { grid-column: 1 / -1; justify-self: start; padding: 2px 7px; font-size: 12px; }
+  #replay { inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0;
+    border: 0; background: transparent; color: var(--ink); }
+  #replay::backdrop { background: transparent; }
+  body:has(#replay[open]) > :is(.panel, #compact-menu, #build-course) { visibility: hidden; }
+  .replay-toolbar { bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center;
+    gap: 12px; max-width: 96vw; width: max-content; padding: 8px 12px; }
+  .replay-toolbar button { white-space: nowrap; }
+  .replay-toolbar h2 { margin: 0; font-size: 14px; }
+  #replay-depth-panel { top: 10px; right: 10px; padding: 8px 12px; font-size: 13px; }
+  #replay-depth-panel summary { cursor: pointer; }
+  #replay-depth { display: block; margin-top: 6px; width: min(180px, 36vw); image-rendering: pixelated; }
+  #pad { margin-top: 8px; }
   #pad .keys { display: grid; grid-template-columns: repeat(5, 56px); gap: 8px; }
   .key { height: 56px; padding: 0; display: grid; place-items: center; position: relative; border-radius: 12px; }
   .key svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.4;
@@ -177,7 +205,6 @@
   <div class="row"><button id="reset">Restart</button><button id="pause">Pause</button></div>
   <dl>
     <dt>Time</dt><dd id="time">0.0 s</dd>
-    <dt>Route</dt><dd id="route">–</dd>
     <dt>To the route's end</dt><dd id="distance">–</dd>
     <dt>Compute per 20 ms step</dt><dd id="speed">–</dd>
   </dl>
@@ -197,9 +224,9 @@
 </div>
 
 <div id="controls" class="panel">
-  <div class="line"><span class="eyebrow">Camera</span>
+  <div class="line camera-line"><span class="eyebrow">Camera</span>
     <div class="segment" id="cameras">
-      <button data-camera="follow">Orbit</button><button data-camera="chase">Chase</button><button data-camera="side">Side</button><button data-camera="free">Free</button>
+      <button data-camera="follow">Orbit</button><button data-camera="chase">Chase</button><button data-camera="side">Side</button><button data-camera="free">Free</button><button data-camera="director" title="Frame the approach and landing at each obstacle">Director</button>
     </div></div>
   <div class="line"><span class="eyebrow">Speed</span>
     <div class="segment" id="speeds">
@@ -210,19 +237,40 @@
     <button id="record" title="Record this tab, panels included, from the start of the run"><i></i><span>Record</span></button></div>
 </div>
 
-<div id="pad" class="panel">
-  <div class="keys">
-    <button class="key" data-key="KeyQ" title="turn sharply left"><svg viewBox="0 0 24 24" style="transform: rotate(-90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>Q</small></button>
-    <button class="key" data-key="KeyA" title="turn left"><svg viewBox="0 0 24 24" style="transform: rotate(-45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>A</small></button>
-    <button class="key" data-key="KeyW" title="forward"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>W</small></button>
-    <button class="key" data-key="KeyD" title="turn right"><svg viewBox="0 0 24 24" style="transform: rotate(45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>D</small></button>
-    <button class="key" data-key="KeyE" title="turn sharply right"><svg viewBox="0 0 24 24" style="transform: rotate(90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>E</small></button>
-    <button class="key wide" id="gait" title="walk or run (R)"><span class="gait" data-gait="walk">WALK</span><span class="gait" data-gait="run">RUN</span><small>R</small></button>
-    <button class="key" id="stand" title="stand"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
-    <button class="key wide" data-key="KeyS" title="backward"><svg viewBox="0 0 24 24" style="transform: rotate(180deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>S</small></button>
+<div id="run-hud" class="panel">
+  <div class="route-progress">
+    <label for="route-progress">Route completion</label>
+    <span id="route-percent" aria-hidden="true">0%</span>
+    <div class="route-track">
+      <progress id="route-progress" max="100" value="0"></progress>
+      <div id="route-markers" aria-hidden="true"></div>
+    </div>
+    <button id="replay-last" aria-haspopup="dialog" aria-controls="replay" hidden>Replay last obstacle</button>
   </div>
-  <div class="hint">the lit key is the command the policy is given · <kbd>Space</kbd> pause · <kbd>⌫</kbd> restart · <kbd>C</kbd> camera · <kbd>T</kbd> slow motion</div>
+  <div id="pad">
+    <div class="keys">
+      <button class="key" data-key="KeyQ" title="turn sharply left"><svg viewBox="0 0 24 24" style="transform: rotate(-90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>Q</small></button>
+      <button class="key" data-key="KeyA" title="turn left"><svg viewBox="0 0 24 24" style="transform: rotate(-45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>A</small></button>
+      <button class="key" data-key="KeyW" title="forward"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>W</small></button>
+      <button class="key" data-key="KeyD" title="turn right"><svg viewBox="0 0 24 24" style="transform: rotate(45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>D</small></button>
+      <button class="key" data-key="KeyE" title="turn sharply right"><svg viewBox="0 0 24 24" style="transform: rotate(90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>E</small></button>
+      <button class="key wide" id="gait" title="walk or run (R)"><span class="gait" data-gait="walk">WALK</span><span class="gait" data-gait="run">RUN</span><small>R</small></button>
+      <button class="key" id="stand" title="stand"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
+      <button class="key wide" data-key="KeyS" title="backward"><svg viewBox="0 0 24 24" style="transform: rotate(180deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>S</small></button>
+    </div>
+    <div class="hint">the lit key is the command the policy is given · <kbd>Space</kbd> pause · <kbd>⌫</kbd> restart · <kbd>C</kbd> camera · <kbd>T</kbd> slow motion</div>
+  </div>
 </div>
+
+<dialog id="replay" aria-labelledby="replay-title">
+  <details class="panel" id="replay-depth-panel"><summary>Policy depth</summary>
+    <canvas id="replay-depth" width="87" height="58" aria-label="Recorded policy depth image"></canvas>
+  </details>
+  <div class="replay-toolbar panel">
+    <div><span class="eyebrow">Replay · ½×</span><h2 id="replay-title"></h2></div>
+    <button id="back-to-run" autofocus>Back to run</button>
+  </div>
+</dialog>
 
 <dialog id="builder" aria-labelledby="builder-title">
   <header class="builder-head">
