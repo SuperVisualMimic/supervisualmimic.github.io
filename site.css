@@ -1181,9 +1181,9 @@ body:has(dialog[open]) {
   margin: 0;
 }
 
-/* Course sequence. Scrolling lines the obstacles up and assembles the course;
-   the rollout then plays in real time. The frames fade to the page's black, so
-   the picture has no edge. */
+/* Course sequence. The scroll position is its timeline: scrolling lines the
+   obstacles up, assembles the course and carries the rollout through. The
+   frames fade to the page's black, so the picture has no edge. */
 #unseen-courses {
   width: 100%;
   max-width: none;
@@ -1199,7 +1199,8 @@ body:has(dialog[open]) {
 }
 .course-track {
   position: relative;
-  height: calc(300svh - var(--nav));
+  /* One screen for the pinned scene plus the scroll that drives it (see course.js). */
+  height: calc(580svh - var(--nav));
 }
 .course-pin {
   position: sticky;

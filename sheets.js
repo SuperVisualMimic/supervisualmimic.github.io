@@ -62,17 +62,23 @@ export function createSheets(
         setTimeout(() => spec === current && wanted.includes(index) && load(index), 500 * count);
       });
   }
-  // Paints the frame if its sheet is decoded, and reports whether it did.
-  function draw(frame, direction = 1) {
+  // Paints the frame if its sheet is decoded, and reports whether it did. With
+  // `request` off nothing is loaded: a fast scrub passes sheets it will not show.
+  function draw(frame, direction = 1, request = true) {
     const index = sheetOf(frame);
-    const keep = [index];
-    for (let k = 1; k <= ahead; k++) keep.push(index + direction * k);
-    for (const key of cache.keys()) if (!keep.includes(key)) cache.delete(key);
-    wanted = keep;
-    for (const key of keep) if (!failures.has(key)) load(key);
-    if (warm && direction > 0) {
-      for (const key of fetched.keys()) if (key < index || key > index + 40) fetched.delete(key);
-      fetchAhead(index + ahead + 1, index + ahead + warm);
+    if (request) {
+      const keep = [index];
+      for (let k = 1; k <= ahead; k++) keep.push(index + direction * k);
+      for (const key of cache.keys()) if (!keep.includes(key)) cache.delete(key);
+      wanted = keep;
+      for (const key of keep) if (!failures.has(key)) load(key);
+      if (warm) {
+        const first = direction > 0 ? index + ahead + 1 : index - ahead - warm;
+        const last = direction > 0 ? index + ahead + warm : index - ahead - 1;
+        for (const key of fetched.keys())
+          if (key < Math.min(first, index) - 16 || key > Math.max(last, index) + 16) fetched.delete(key);
+        fetchAhead(first, last);
+      }
     }
     const entry = cache.get(index);
     if (!entry?.ready) return false;
