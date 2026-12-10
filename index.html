@@ -40,19 +40,62 @@
 <main id="main">
 <section id="overview" class="hero-track" aria-labelledby="hero-title">
   <div class="hero-pin">
-    <div class="hero-scene">
-      <picture>
-        <source media="(max-aspect-ratio: 19/25)" srcset="media/parkour-tall-approach.webp">
-        <img id="vault-poster" src="media/parkour-wide-approach.webp" alt="The Unitree G1 runs toward a 76 cm vault in simulation." width="1440" height="810" fetchpriority="high">
-      </picture>
-      <canvas id="vault-canvas" aria-hidden="true" hidden></canvas>
-    </div>
-    <div class="hero-copy">
-      <h1 id="hero-title" aria-label="SuperVisualMimic"><span aria-hidden="true">Super</span><span class="name-slot" aria-hidden="true"><span class="name-letters">Visual</span></span><span aria-hidden="true">Mimic</span></h1>
-      <div class="hero-details">
-        <p class="hero-lab">Yale University</p>
-        <p class="paper-title">Learning perceptive humanoid control in hours.</p>
-        <div class="hero-actions"><a class="action primary" href="#demo"><svg class="icon"><use href="#play"/></svg>Try the policy</a><a class="hero-result" href="#results">Explore results</a></div>
+    <div class="hero-stack">
+      <!-- One graphics card. Its window is the scene: the opening fills the
+           screen with that window, and the scroll pulls back to the card. -->
+      <div class="gpu">
+        <svg class="gpu-art gpu-wide" viewBox="0 0 1040 400" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="gpu-shell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2b2f"/><stop offset=".5" stop-color="#17181b"/><stop offset="1" stop-color="#0d0e10"/></linearGradient>
+            <linearGradient id="gpu-steel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9a9da3"/><stop offset=".45" stop-color="#e2e4e8"/><stop offset="1" stop-color="#84878d"/></linearGradient>
+            <linearGradient id="gpu-light" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff9a3d"/><stop offset=".4" stop-color="#ff5f7e"/><stop offset=".72" stop-color="#b56cff"/><stop offset="1" stop-color="#4aa3ff"/></linearGradient>
+          </defs>
+          <rect x="134" y="366" width="416" height="30" rx="3" fill="#0b2a22"/>
+          <g fill="#d6b45f"><rect x="142" y="379" width="4" height="17" rx="1"/><rect x="150" y="379" width="4" height="17" rx="1"/><rect x="158" y="379" width="4" height="17" rx="1"/><rect x="166" y="379" width="4" height="17" rx="1"/><rect x="174" y="379" width="4" height="17" rx="1"/><rect x="182" y="379" width="4" height="17" rx="1"/><rect x="190" y="379" width="4" height="17" rx="1"/><rect x="198" y="379" width="4" height="17" rx="1"/><rect x="224" y="379" width="4" height="17" rx="1"/><rect x="232" y="379" width="4" height="17" rx="1"/><rect x="240" y="379" width="4" height="17" rx="1"/><rect x="248" y="379" width="4" height="17" rx="1"/><rect x="256" y="379" width="4" height="17" rx="1"/><rect x="264" y="379" width="4" height="17" rx="1"/><rect x="272" y="379" width="4" height="17" rx="1"/><rect x="280" y="379" width="4" height="17" rx="1"/><rect x="288" y="379" width="4" height="17" rx="1"/><rect x="296" y="379" width="4" height="17" rx="1"/><rect x="304" y="379" width="4" height="17" rx="1"/><rect x="312" y="379" width="4" height="17" rx="1"/><rect x="320" y="379" width="4" height="17" rx="1"/><rect x="328" y="379" width="4" height="17" rx="1"/><rect x="336" y="379" width="4" height="17" rx="1"/><rect x="344" y="379" width="4" height="17" rx="1"/><rect x="352" y="379" width="4" height="17" rx="1"/><rect x="360" y="379" width="4" height="17" rx="1"/><rect x="368" y="379" width="4" height="17" rx="1"/><rect x="376" y="379" width="4" height="17" rx="1"/><rect x="384" y="379" width="4" height="17" rx="1"/><rect x="392" y="379" width="4" height="17" rx="1"/><rect x="400" y="379" width="4" height="17" rx="1"/><rect x="408" y="379" width="4" height="17" rx="1"/><rect x="416" y="379" width="4" height="17" rx="1"/><rect x="424" y="379" width="4" height="17" rx="1"/><rect x="432" y="379" width="4" height="17" rx="1"/><rect x="440" y="379" width="4" height="17" rx="1"/><rect x="448" y="379" width="4" height="17" rx="1"/><rect x="456" y="379" width="4" height="17" rx="1"/><rect x="464" y="379" width="4" height="17" rx="1"/><rect x="472" y="379" width="4" height="17" rx="1"/><rect x="480" y="379" width="4" height="17" rx="1"/><rect x="488" y="379" width="4" height="17" rx="1"/><rect x="496" y="379" width="4" height="17" rx="1"/><rect x="504" y="379" width="4" height="17" rx="1"/><rect x="512" y="379" width="4" height="17" rx="1"/><rect x="520" y="379" width="4" height="17" rx="1"/><rect x="528" y="379" width="4" height="17" rx="1"/><rect x="536" y="379" width="4" height="17" rx="1"/></g>
+          <rect x="28" y="16" width="1010" height="358" rx="28" fill="url(#gpu-shell)"/>
+          <rect x="28.75" y="16.75" width="1008.5" height="356.5" rx="27.25" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="1.5"/>
+          <rect x="74" y="27" width="924" height="3.2" rx="1.6" fill="url(#gpu-light)"/>
+          <rect x="56" y="42" width="580" height="331" rx="20" fill="#050506"/>
+          <rect x="652" y="50" width="364" height="315" rx="16" fill="#0c0d0f"/>
+          <g stroke="#fff" stroke-opacity=".06" stroke-width="2.4" stroke-linecap="round"><path d="M672 62V354"/><path d="M681 62V354"/><path d="M690 62V354"/><path d="M699 62V354"/><path d="M708 62V354"/><path d="M717 62V354"/><path d="M726 62V354"/><path d="M735 62V354"/><path d="M744 62V354"/><path d="M753 62V354"/><path d="M762 62V354"/><path d="M771 62V354"/><path d="M780 62V354"/><path d="M789 62V354"/><path d="M798 62V354"/><path d="M807 62V354"/><path d="M816 62V354"/><path d="M825 62V354"/><path d="M834 62V354"/><path d="M843 62V354"/><path d="M852 62V354"/><path d="M861 62V354"/><path d="M870 62V354"/><path d="M879 62V354"/><path d="M888 62V354"/><path d="M897 62V354"/><path d="M906 62V354"/><path d="M915 62V354"/><path d="M924 62V354"/><path d="M933 62V354"/><path d="M942 62V354"/><path d="M951 62V354"/><path d="M960 62V354"/><path d="M969 62V354"/><path d="M978 62V354"/><path d="M987 62V354"/><path d="M996 62V354"/></g>
+          <rect x="0" y="0" width="30" height="400" rx="4" fill="url(#gpu-steel)"/>
+          <g fill="#1b1c1f"><rect x="8" y="64" width="14" height="7" rx="3.5"/><rect x="8" y="83" width="14" height="7" rx="3.5"/><rect x="8" y="102" width="14" height="7" rx="3.5"/><rect x="8" y="121" width="14" height="7" rx="3.5"/><rect x="8" y="140" width="14" height="7" rx="3.5"/><rect x="8" y="159" width="14" height="7" rx="3.5"/><rect x="8" y="178" width="14" height="7" rx="3.5"/><rect x="8" y="197" width="14" height="7" rx="3.5"/><rect x="8" y="216" width="14" height="7" rx="3.5"/><rect x="8" y="235" width="14" height="7" rx="3.5"/><rect x="8" y="254" width="14" height="7" rx="3.5"/><rect x="8" y="273" width="14" height="7" rx="3.5"/><rect x="8" y="292" width="14" height="7" rx="3.5"/><rect x="6" y="318" width="18" height="46" rx="3"/></g>
+        </svg>
+        <svg class="gpu-art gpu-tall" viewBox="0 0 400 760" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="gpu-shell-tall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#232427"/><stop offset=".5" stop-color="#17181b"/><stop offset="1" stop-color="#0d0e10"/></linearGradient>
+            <linearGradient id="gpu-steel-tall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a9da3"/><stop offset=".45" stop-color="#e2e4e8"/><stop offset="1" stop-color="#84878d"/></linearGradient>
+            <linearGradient id="gpu-light-tall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a3d"/><stop offset=".4" stop-color="#ff5f7e"/><stop offset=".72" stop-color="#b56cff"/><stop offset="1" stop-color="#4aa3ff"/></linearGradient>
+          </defs>
+          <rect x="0" y="332" width="26" height="268" rx="3" fill="#0b2a22"/>
+          <g fill="#d6b45f"><rect x="1" y="340" width="9" height="4" rx="1"/><rect x="1" y="348" width="9" height="4" rx="1"/><rect x="1" y="356" width="9" height="4" rx="1"/><rect x="1" y="364" width="9" height="4" rx="1"/><rect x="1" y="372" width="9" height="4" rx="1"/><rect x="1" y="380" width="9" height="4" rx="1"/><rect x="1" y="388" width="9" height="4" rx="1"/><rect x="1" y="412" width="9" height="4" rx="1"/><rect x="1" y="420" width="9" height="4" rx="1"/><rect x="1" y="428" width="9" height="4" rx="1"/><rect x="1" y="436" width="9" height="4" rx="1"/><rect x="1" y="444" width="9" height="4" rx="1"/><rect x="1" y="452" width="9" height="4" rx="1"/><rect x="1" y="460" width="9" height="4" rx="1"/><rect x="1" y="468" width="9" height="4" rx="1"/><rect x="1" y="476" width="9" height="4" rx="1"/><rect x="1" y="484" width="9" height="4" rx="1"/><rect x="1" y="492" width="9" height="4" rx="1"/><rect x="1" y="500" width="9" height="4" rx="1"/><rect x="1" y="508" width="9" height="4" rx="1"/><rect x="1" y="516" width="9" height="4" rx="1"/><rect x="1" y="524" width="9" height="4" rx="1"/><rect x="1" y="532" width="9" height="4" rx="1"/><rect x="1" y="540" width="9" height="4" rx="1"/><rect x="1" y="548" width="9" height="4" rx="1"/><rect x="1" y="556" width="9" height="4" rx="1"/><rect x="1" y="564" width="9" height="4" rx="1"/><rect x="1" y="572" width="9" height="4" rx="1"/><rect x="1" y="580" width="9" height="4" rx="1"/><rect x="1" y="588" width="9" height="4" rx="1"/></g>
+          <rect x="12" y="20" width="376" height="738" rx="26" fill="url(#gpu-shell-tall)"/>
+          <rect x="12.75" y="20.75" width="374.5" height="736.5" rx="25.25" fill="none" stroke="#fff" stroke-opacity=".11" stroke-width="1.5"/>
+          <rect x="376" y="60" width="3.2" height="660" rx="1.6" fill="url(#gpu-light-tall)"/>
+          <rect x="32" y="44" width="336" height="549" rx="18" fill="#050506"/>
+          <rect x="32" y="606" width="336" height="134" rx="14" fill="#0c0d0f"/>
+          <g stroke="#fff" stroke-opacity=".06" stroke-width="2.4" stroke-linecap="round"><path d="M48 616H352"/><path d="M48 625H352"/><path d="M48 634H352"/><path d="M48 643H352"/><path d="M48 652H352"/><path d="M48 661H352"/><path d="M48 670H352"/><path d="M48 679H352"/><path d="M48 688H352"/><path d="M48 697H352"/><path d="M48 706H352"/><path d="M48 715H352"/><path d="M48 724H352"/></g>
+          <rect x="0" y="0" width="400" height="24" rx="4" fill="url(#gpu-steel-tall)"/>
+          <g fill="#1b1c1f"><rect x="60" y="7" width="7" height="9" rx="3.5"/><rect x="79" y="7" width="7" height="9" rx="3.5"/><rect x="98" y="7" width="7" height="9" rx="3.5"/><rect x="117" y="7" width="7" height="9" rx="3.5"/><rect x="136" y="7" width="7" height="9" rx="3.5"/><rect x="155" y="7" width="7" height="9" rx="3.5"/><rect x="174" y="7" width="7" height="9" rx="3.5"/><rect x="193" y="7" width="7" height="9" rx="3.5"/><rect x="212" y="7" width="7" height="9" rx="3.5"/><rect x="231" y="7" width="7" height="9" rx="3.5"/><rect x="300" y="5" width="46" height="14" rx="3"/></g>
+        </svg>
+        <div class="gpu-window">
+          <div class="hero-scene">
+            <picture>
+              <source media="(max-aspect-ratio: 19/25)" srcset="media/parkour-tall-approach.webp">
+              <img id="vault-poster" src="media/parkour-wide-approach.webp" alt="The Unitree G1 runs toward a 76 cm vault in simulation." width="1440" height="810" fetchpriority="high">
+            </picture>
+            <canvas id="vault-canvas" aria-hidden="true" hidden></canvas>
+          </div>
+        </div>
+        <p class="gpu-stat"><span>Trained on a single GPU in</span><strong>7.5<small>hours</small></strong></p>
+      </div>
+      <div class="hero-copy">
+        <h1 id="hero-title" aria-label="SuperVisualMimic"><span aria-hidden="true">Super</span><span class="name-slot" aria-hidden="true"><span class="name-letters">Visual</span></span><span aria-hidden="true">Mimic</span></h1>
+        <div class="hero-details">
+          <p class="hero-lab">Yale University</p>
+          <p class="paper-title">Learning perceptive humanoid control in hours.</p>
+          <div class="hero-actions"><a class="action primary" href="#demo"><svg class="icon"><use href="#play"/></svg>Try the policy</a><a class="hero-result" href="#results">Explore results</a></div>
+        </div>
       </div>
     </div>
     <div class="wide vault-controls">

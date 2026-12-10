@@ -9,8 +9,22 @@ export function initializeVault() {
   const details = track.querySelector('.hero-details');
   const controls = track.querySelector('.vault-controls');
   const letters = track.querySelector('.name-letters');
+  const gpu = track.querySelector('.gpu');
+  const pane = track.querySelector('.gpu-window');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const portrait = matchMedia('(max-aspect-ratio: 19/25)');
+  // On a very wide or very tall screen the opening shows the whole frame, not a crop of it.
+  const extreme = matchMedia('(min-aspect-ratio: 13/5), (max-aspect-ratio: 2/5)');
+  // The scroll, as fractions of the track: the vault, the pull back to the
+  // card, what the card did, then the name and the lines around it.
+  const VAULT = 0.44;
+  const PULL = [0.22, 0.47];
+  const CARD = [0.27, 0.43];
+  const STAT = [0.45, 0.54];
+  const TITLE = [0.54, 0.64];
+  const NAME = [0.67, 0.8];
+  const DETAIL = [0.8, 0.9];
+  const CHROME = [0.17, 0.26];
   const canvas = document.querySelector('#vault-canvas');
   const playback = track.querySelector('.vault-playback');
   const button = document.querySelector('#vault-play');
@@ -31,6 +45,35 @@ export function initializeVault() {
     lastTime = 0,
     playPosition = 0,
     manual = false;
+  // How much larger than its place in the card the window is when it fills
+  // the screen, and how far its centre then lies from where it rests.
+  let fill = 1,
+    shiftX = 0,
+    shiftY = 0;
+
+  // The card and its window where they rest, read with the card's transform taken off.
+  function measureCard() {
+    pin.classList.add('framed');
+    gpu.style.transform = 'none';
+    const frame = pin.getBoundingClientRect();
+    const card = gpu.getBoundingClientRect();
+    const glass = pane.getBoundingClientRect();
+    const across = frame.width / glass.width;
+    const down = frame.height / glass.height;
+    // A hair over, so that no edge of the card shows beside a full screen.
+    fill = extreme.matches ? Math.min(across, down) : Math.max(across, down) * 1.002;
+    shiftX = frame.left + frame.width / 2 - (glass.left + glass.width / 2);
+    shiftY = frame.top + frame.height / 2 - (glass.top + glass.height / 2);
+    gpu.style.transformOrigin = `${glass.left + glass.width / 2 - card.left}px ${glass.top + glass.height / 2 - card.top}px`;
+  }
+  // The camera pulls back toward one fixed point, so the window shrinks and
+  // drifts to its place in the card at one rate.
+  function frameCard(pull) {
+    const scale = Math.pow(fill, 1 - pull);
+    const away = fill > 1.001 ? (scale - 1) / (fill - 1) : 1 - pull;
+    gpu.style.transform =
+      pull >= 1 ? 'none' : `translate(${(shiftX * away).toFixed(2)}px, ${(shiftY * away).toFixed(2)}px) scale(${scale.toFixed(5)})`;
+  }
 
   function measureName() {
     track.style.setProperty('--visual-width', letters.getBoundingClientRect().width + 'px');
@@ -97,7 +140,7 @@ export function initializeVault() {
   }
   function syncScene(force = false) {
     if (!spec) return;
-    const travel = reduced.matches ? 0 : clamp(progress / 0.46);
+    const travel = reduced.matches ? 0 : clamp(progress / VAULT);
     setFrame((spec.frameCount - 1) * travel, force);
   }
   function update(force = false) {
@@ -106,21 +149,20 @@ export function initializeVault() {
     const p = clamp(-rect.top / Math.max(1, rect.height - pin.offsetHeight));
     if (p === progress && !force) return;
     progress = p;
-    const title = stage(p, 0.33, 0.47);
-    const detail = stage(p, 0.81, 0.92);
-    const chrome = 1 - stage(p, 0.3, 0.45);
-    track.style.setProperty(
-      '--scene-shade',
-      (0.75 * stage(p, 0.29, 0.48) + 0.1 * stage(p, 0.64, 0.84)).toFixed(4),
-    );
+    const title = stage(p, ...TITLE);
+    const detail = stage(p, ...DETAIL);
+    const chrome = 1 - stage(p, ...CHROME);
+    frameCard(stage(p, ...PULL));
+    track.style.setProperty('--gpu-opacity', stage(p, ...CARD).toFixed(4));
+    track.style.setProperty('--stat-opacity', stage(p, ...STAT).toFixed(4));
     track.style.setProperty('--title-opacity', title.toFixed(4));
-    track.style.setProperty('--name-open', stage(p, 0.62, 0.82).toFixed(4));
+    track.style.setProperty('--name-open', stage(p, ...NAME).toFixed(4));
     track.style.setProperty('--detail-opacity', detail.toFixed(4));
     track.style.setProperty('--controls-opacity', chrome.toFixed(4));
     details.classList.toggle('ready', detail > 0);
     details.inert = detail < 0.2;
     controls.inert = chrome < 0.1;
-    mast.classList.toggle('past-intro', p >= 0.91);
+    mast.classList.toggle('past-intro', p >= DETAIL[1]);
     if (playing) stop();
     manual = false;
     // A deep link below the introduction only needs the static poster.
@@ -193,10 +235,18 @@ export function initializeVault() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && playing) stop();
   });
+  // The card's place and size follow the window's, so both are measured again with it.
+  function reframe() {
+    measureCard();
+    update(true);
+  }
   window.addEventListener('scroll', scheduleScroll, { passive: true });
-  window.addEventListener('resize', scheduleScroll);
+  window.addEventListener('resize', reframe);
+  new ResizeObserver(reframe).observe(pin);
   portrait.addEventListener('change', selectLayout);
+  extreme.addEventListener('change', reframe);
   reduced.addEventListener('change', () => update(true));
+  measureCard();
   update();
   selectLayout();
 }
