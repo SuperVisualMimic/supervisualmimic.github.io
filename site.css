@@ -1080,14 +1080,63 @@ body:has(dialog[open]) {
   margin-top: 0.45rem;
   color: var(--muted);
 }
-/* The ablation's results, centred under the probe sequence. */
-.contact-table {
+/* A study's results as a table, centred on its own. */
+.result-table {
   max-width: 680px;
   margin-inline: auto;
 }
-.contact-table .evidence-table caption,
-.contact-table .evidence-note {
+.result-table .evidence-table caption,
+.result-table .evidence-note {
   text-align: center;
+}
+.result-table .evidence-note a {
+  color: var(--blue);
+  white-space: nowrap;
+}
+/* Ablations by the numbers: one tile for each. */
+.stat-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.8rem, 1.6vw, 1.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stat-tiles li {
+  padding: clamp(1.5rem, 3.2vw, 2.6rem);
+  border-radius: var(--r);
+  background: var(--band);
+}
+.stat-tiles strong {
+  display: block;
+  font-size: clamp(2.6rem, 5.2vw, 4.4rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.02;
+  font-variant-numeric: tabular-nums;
+}
+.stat-tiles strong span {
+  font-size: 0.5em;
+  letter-spacing: -0.01em;
+  color: var(--soft);
+}
+.stat-tiles p {
+  margin-top: 0.8rem;
+  max-width: 34em;
+  color: var(--muted);
+  font-size: 1.06rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+/* The same policy in three simulators. */
+.transfer-figure {
+  margin: 0 0 clamp(1.8rem, 3.5vw, 2.8rem);
+}
+.transfer-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--r);
 }
 .evidence-table {
   width: 100%;
@@ -1130,8 +1179,7 @@ body:has(dialog[open]) {
 .ablation-table tbody tr:not(:first-child) {
   color: var(--soft);
 }
-.evidence-note,
-.transfer-more p {
+.evidence-note {
   margin-top: 0.9rem;
   color: var(--muted);
   font-size: 0.94rem;
@@ -1451,38 +1499,10 @@ body:has(dialog[open]) {
 .stage-rest {
   margin-top: clamp(1rem, 3vw, 2.6rem);
 }
-.stage-note {
-  max-width: 62ch;
-  margin: clamp(2.2rem, 4vw, 3.4rem) auto 0;
-  color: var(--muted);
-  font-size: 0.94rem;
-  line-height: 1.45;
-  text-align: center;
-  text-wrap: pretty;
-}
-.stage-note strong {
-  display: block;
-  color: var(--fg);
-  margin-bottom: 0.3rem;
-  font-size: 1.31rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.stage-links {
+.stage-rest > .scene-launch {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.3rem 1.6rem;
-  margin-top: 0.8rem;
-}
-.stage-note a {
-  color: var(--blue);
-}
-.stage-note a::after {
-  content: ' \203A';
-}
-.stage-note a:hover {
-  text-decoration: underline;
+  width: fit-content;
+  margin: clamp(2rem, 4vw, 3rem) auto 0;
 }
 @media (max-aspect-ratio: 19/25) {
   .stage {
@@ -1492,48 +1512,6 @@ body:has(dialog[open]) {
     width: min(100%, calc((100svh - var(--nav) - 10.4rem) * 3 / 4));
     aspect-ratio: 3 / 4;
   }
-}
-.transfer-more {
-  margin: 3rem 0 2rem;
-  border-block: 1px solid var(--line);
-}
-.transfer-more > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.15rem 0;
-  list-style: none;
-  font-size: 1.31rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-.transfer-more > summary::-webkit-details-marker {
-  display: none;
-}
-.transfer-more > summary::after {
-  content: '';
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--raised)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f7' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")
-    center / 14px no-repeat;
-  transition: transform 0.25s;
-}
-.transfer-more[open] > summary::after {
-  transform: rotate(45deg);
-}
-.transfer-more p {
-  margin: 0 0 1rem;
-  max-width: 68ch;
-}
-.transfer-more table {
-  max-width: 640px;
-}
-.transfer-more .study-source {
-  margin: 1.1rem 0 1.4rem;
 }
 .ablation-table tr:nth-child(2).reveal-in {
   animation-delay: 0.12s;
@@ -1591,6 +1569,9 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 760px) {
+  .stat-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .course-scores {
     gap: 1.2rem;
   }
@@ -1823,9 +1804,6 @@ body:has(dialog[open]) {
   }
   .course-scores div p {
     font-size: 0.95rem;
-  }
-  .transfer-more > summary {
-    font-size: 1.12rem;
   }
 }
 @media (max-height: 480px) {

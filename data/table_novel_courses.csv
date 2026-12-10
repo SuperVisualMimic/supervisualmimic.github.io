@@ -1,6 +1,0 @@
-courses,number,ours completed % (mean),low,high,tracker completed %,ours obstacles % (mean),low,high,"ours obstacles %, kinds weighted equally (mean)",low,high,tracker obstacles %
-as in training,106,75.2,67.5,80.2,98.1,85.6,81.0,89.7,85.2,80.3,89.5,98.2
-unseen pairs,99,82.0,73.7,87.9,97.0,91.5,87.8,94.5,92.0,89.2,93.9,99.3
-new spacing,102,72.1,65.7,78.4,94.1,84.6,80.1,89.4,85.1,80.2,90.6,97.0
-4 or 5 obstacles,92,58.0,45.7,67.9,91.3,79.6,70.1,86.4,79.1,69.2,86.7,95.2
-all three,98,48.3,38.8,53.1,96.9,71.1,63.5,76.4,72.0,63.3,77.0,99.2

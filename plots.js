@@ -125,7 +125,13 @@ function renderChart(panel, area, id, story) {
   const marks = svgNode('g', {}, clipped);
   const annotations = svgNode('g', { class: 'chart-annotations', 'pointer-events': 'none' }, svg);
   let teacherLine, teacherCap, cursor;
-  if (story) {
+  if (panel.vline) {
+    // An event on the x axis, such as the moment a command changes.
+    const x = px(panel.vline.x);
+    svgNode('line', { x1: x, x2: x, y1: top, y2: bottom, stroke: tone.axis }, annotations);
+    svgNode('text', { x: x + 6, y: top + 11, class: 'phase-label' }, annotations, panel.vline.label);
+  }
+  if (story?.teacherLabel) {
     teacherLine = svgNode(
       'line',
       { x1: left, y1: 41, y2: 41, stroke: tone.note, 'stroke-dasharray': '4 3' },
@@ -133,19 +139,32 @@ function renderChart(panel, area, id, story) {
     );
     teacherCap = svgNode('path', { stroke: tone.note }, annotations);
     svgNode('text', { x: left, y: 34, class: 'phase-label' }, annotations, story.teacherLabel);
+  }
+  if (story) {
     cursor = svgNode(
       'line',
       { y1: top, y2: bottom, stroke: tone.fg, 'stroke-dasharray': '2 4', opacity: 0.38 },
       annotations,
     );
   }
-  const firstHits = (panel.firstPerfect || []).map(({ seed, hours }) => {
+  // Open circles on the curves: each seed's first perfect score, or where a mean first reaches a target.
+  const hits = [
+    ...(panel.firstPerfect || []).map(({ seed, hours }) => ({
+      hours,
+      score: 40,
+      series: panel.series[0].name,
+      title: `Seed ${seed} first scored 40/40 at ${hours} GPU-hours`,
+    })),
+    ...(panel.marks || []),
+  ];
+  const firstHits = hits.map(({ hours, score, series, title }) => {
+    const color = colors[panel.series.findIndex((s) => s.name === series)];
     const dot = svgNode(
       'circle',
-      { r: 3.2, cy: py(40), fill: tone.surface, stroke: colors[0], 'stroke-width': 1.6 },
+      { r: 3.2, cy: py(score), fill: tone.surface, stroke: color, 'stroke-width': 1.6 },
       annotations,
     );
-    svgNode('title', {}, dot, `Seed ${seed} first scored 40/40 at ${hours} GPU-hours`);
+    svgNode('title', {}, dot, title);
     return { dot, hours };
   });
   const tip = document.createElement('div');
@@ -161,7 +180,8 @@ function renderChart(panel, area, id, story) {
 
   if (panel.type === 'line') {
     for (const [i, series] of panel.series.entries()) {
-      const color = colors[i % colors.length],
+      // A muted series is context, such as a command's nominal value, and takes no series colour.
+      const color = series.muted ? tone.note : colors[i % colors.length],
         points = scalePoints(series.points, 1);
       const clipId = id + '-series-' + i;
       const clip = svgNode('clipPath', { id: clipId }, defs);
@@ -178,7 +198,7 @@ function renderChart(panel, area, id, story) {
           points: coordinates(points),
           fill: 'none',
           stroke: color,
-          'stroke-width': i === 0 ? 2.9 : 2.15,
+          'stroke-width': series.muted ? 1.4 : i === 0 ? 2.9 : 2.15,
           'stroke-linejoin': 'round',
           'vector-effect': 'non-scaling-stroke',
           'stroke-linecap': 'round',
@@ -266,9 +286,11 @@ function renderChart(panel, area, id, story) {
         hit.dot.setAttribute('cx', displayX(px(hit.hours)));
         hit.dot.setAttribute('visibility', hour >= hit.hours ? 'visible' : 'hidden');
       }
-      const teacherEnd = Math.min(right, displayX(px(panel.phases[0].end)));
-      teacherLine.setAttribute('x2', teacherEnd);
-      teacherCap.setAttribute('d', panel.phases[0].end <= max ? `M${teacherEnd},38v6` : '');
+      if (teacherLine) {
+        const teacherEnd = Math.min(right, displayX(px(panel.phases[0].end)));
+        teacherLine.setAttribute('x2', teacherEnd);
+        teacherCap.setAttribute('d', panel.phases[0].end <= max ? `M${teacherEnd},38v6` : '');
+      }
       const frontier = displayX(px(hour));
       cursor.setAttribute('x1', frontier);
       cursor.setAttribute('x2', frontier);
@@ -474,10 +496,10 @@ const stories = {
         'Each of three seeds first clears every trial between 1.3 and 1.6 GPU-hours.',
       ],
       [
-        40.832,
+        40.725,
         'PHP port',
-        '27 / 40',
-        'The PHP port averages 27 over its last five checkpoints. The final checkpoint scores 30 after 40.8 GPU-hours, including 16.0 for the student.',
+        '25 / 40',
+        'Across three seeds, the PHP port averages 25 over its last five checkpoints. It ends after 40.7 GPU-hours, including 15.9 for the student.',
       ],
     ],
   },
@@ -504,6 +526,69 @@ const stories = {
       ],
     ],
   },
+  'joint-training': {
+    timeline: [
+      [0, 0, 11],
+      [0.4, 5.01, 11],
+      [0.5, 5.01, 11],
+      [0.66, 7.382, 11],
+      [0.82, 8.33, 11],
+      [1, 11, 11],
+    ],
+    steps: [
+      [
+        5.01,
+        'SuperVisualMimic',
+        '5.0 h',
+        'With the tracker trained alongside, the mean first reaches 150 of 185 after 5.0 GPU-hours.',
+      ],
+      [
+        7.382,
+        'No latent alignment',
+        '92 / 185',
+        'Without the alignment loss, all three seeds fall away late in training.',
+      ],
+      [
+        8.33,
+        'Visual policy only',
+        '8.3 h',
+        'The visual policy alone needs 8.3 GPU-hours to reach 150, 1.7 times as long.',
+      ],
+    ],
+  },
+  // One story per panel. Their x axis is seconds around a command change, not GPU-hours.
+  'command-following': [
+    {
+      travel: 95,
+      timeline: [
+        [0, -1, 3.4],
+        [1, 3.4, 3.4],
+      ],
+      steps: [
+        [
+          2.6,
+          'SuperVisualMimic',
+          '5%',
+          'Steady-state speed error is about 5% across three seeds, with no velocity-tracking reward.',
+        ],
+      ],
+    },
+    {
+      travel: 95,
+      timeline: [
+        [0, -1, 3.4],
+        [1, 3.4, 3.4],
+      ],
+      steps: [
+        [
+          1.2,
+          'SuperVisualMimic',
+          '0.85 s',
+          'The policy settles about 0.85 s after a command change, comparable to the reference motions.',
+        ],
+      ],
+    },
+  ],
 };
 
 function timeAt(story, progress) {
@@ -515,12 +600,12 @@ function timeAt(story, progress) {
   return [hourA + t * (hourB - hourA), maxA + t * (maxB - maxA)];
 }
 
-function makePanel(panel, finding, id, observe, feature) {
-  const story = feature && stories[feature.id];
+function makePanel(panel, finding, id, observe, feature, index = 0) {
+  const story = feature && [].concat(stories[feature.id])[index];
   const track = element('div', 'plot-track');
   track.style.setProperty(
     '--plot-travel',
-    (story ? 130 : Math.min(100, 30 + 14 * panel.series.length)) + 'svh',
+    (story ? (story.travel ?? 130) : Math.min(100, 30 + 14 * panel.series.length)) + 'svh',
   );
   const block = element('section', 'study-panel');
   block.innerHTML = `<div class="plot-main">
@@ -568,7 +653,7 @@ function makePanel(panel, finding, id, observe, feature) {
   for (const [i, series] of panel.series.entries()) {
     const item = element('span', 'pending'),
       swatch = element('i', 'swatch');
-    swatch.style.color = colors[i % colors.length];
+    swatch.style.color = series.muted ? tone.note : colors[i % colors.length];
     if (series.dashed) swatch.style.borderTopStyle = 'dashed';
     item.append(swatch, series.name);
     legend.append(item);
@@ -701,10 +786,14 @@ export async function initializeFigures() {
   const { figures } = await readData('data/featured.json');
   for (const feature of figures) {
     const slot = byId(feature.id).querySelector('.featured-slot');
-    slot.append(makePanel(feature.panels[0], null, feature.id + '-chart', observe, feature));
+    feature.panels.forEach((panel, index) =>
+      slot.append(
+        makePanel(panel, null, feature.id + '-chart' + (index || ''), observe, feature, index),
+      ),
+    );
   }
   byId('study-sequence').setAttribute('aria-busy', 'false');
-  // Resolve a direct link after the two scroll tracks have taken up their full height.
+  // Resolve a direct link after the scroll tracks have taken up their full height.
   const target = document.getElementById(location.hash.slice(1));
   if (target && target.closest('#study-sequence, .result-case'))
     target.scrollIntoView();

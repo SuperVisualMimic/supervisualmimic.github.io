@@ -1,7 +1,13 @@
-"""Rebuild the two headline curves and optionally verify them against the paper.
+"""Rebuild the featured charts and optionally verify the two headline ones against the paper.
 
-python3 tools/build_featured.py /path/to/results/efficiency --verify /path/to/paper/figures
-The optional PDF check uses mutool. The data export needs only Python 3.
+python3 tools/build_featured.py /path/to/results/efficiency \
+    --figure-data /path/to/figure_raw_data/data --verify /path/to/paper/figures
+
+The four charts are the PHP benchmark, the learning paradigms, joint training
+and command following. ``--figure-data`` holds ``latent_alignment.csv``, the
+runs without latent alignment, which were trained in another workspace. The
+optional PDF check covers the two headline charts and uses mutool. The data
+export needs only Python 3.
 """
 
 import argparse
@@ -79,7 +85,65 @@ def export_csv(path, data):
                                  round(low, 6) if seeds > 1 else "", round(high, 6) if seeds > 1 else ""])
 
 
-def build(src):
+def joint_training(src, figure_data):
+    """Joint training against the visual policy alone and against no latent alignment."""
+    ablation = [row for row in read_csv(src, "fig1_ablation.csv") if row["panel"].startswith("All held-out clips")]
+    alone = ("a-ours-full-batch-100k-s1", "r1-ours-full-batch-100k-s2", "a-ours-full-batch-100k-s3")
+    data = [
+        ("SuperVisualMimic", averages(ablation, lambda name: name.startswith("a-ours-joint-tracker-100k-s"))),
+        ("Visual policy only", averages(ablation, lambda name: name in alone)),
+        ("No latent alignment", averages(read_csv(figure_data, "latent_alignment.csv"),
+                                         lambda name: name.startswith("f-nobc-s"))),
+    ]
+    plot = figure(
+        "joint-training", "Effect of joint policy training", 185, 11, list(range(0, 11, 2)), [0, 50, 100, 150],
+        data, [],
+        "Lines show checkpoint means and shading spans three seeds. Circles mark where a mean first reaches 150.",
+    )
+    # When each mean first reaches the target, as the paper's figure marks it.
+    target = 150
+    marks = []
+    for name, (_, checkpoints) in data[:2]:
+        hours, score = next((row[1], row[2]) for row in checkpoints if row[2] >= target)
+        marks.append({"series": name, "hours": round(hours, 3), "score": round(score, 3),
+                      "title": f"{name} first reaches {target} of 185 at {hours:.1f} GPU-hours"})
+    plot["panels"][0]["marks"] = marks
+    return plot, data
+
+
+def command_following(src):
+    """The response to a command change at time zero, on flat ground."""
+    rows = read_csv(src, "fig10_command_following.csv")
+    panels, table = [], []
+    for key, title, label, domain, ticks in (
+        ("a", "Forward speed when “walk” changes to “run”", "Forward speed (m/s)", [0, 2.6], [0, 1, 2]),
+        ("c", "Turn rate when “walk” changes to “walk, turning left”", "Turn rate (°/s)", [-8, 112], [0, 50, 100]),
+    ):
+        part = [row for row in rows if row["panel"] == key]
+        ours = [[round(float(row[column]), 4) for column in ("seconds", "ours mean", "ours low", "ours high")]
+                for row in part]
+        nominal = [[round(float(row["seconds"]), 4), round(float(row["nominal"]), 4)] for row in part]
+        panels.append({
+            "type": "line", "title": title,
+            "x": {"label": "Seconds since the command change", "domain": [-1, 3.4], "ticks": [-1, 0, 1, 2, 3]},
+            "y": {"label": label, "domain": domain, "ticks": ticks},
+            "series": [
+                {"name": "SuperVisualMimic", "seeds": 3, "points": ours},
+                {"name": "Command’s nominal value", "seeds": 1, "muted": True, "dashed": True, "points": nominal},
+            ],
+            "vline": {"x": 0, "label": "command changes"},
+            "note": "The line is the mean of three seeds’ final checkpoints and the shading spans them. "
+                    "Speed and turn rate are averaged over one stride, so a curve starts to move just before the change.",
+        })
+        for row in part:
+            table.append([label, row["seconds"], *(round(float(row[column]), 6) for column in
+                                                   ("ours mean", "ours low", "ours high", "nominal"))])
+    plot = {"id": "command-following", "title": "Command following", "csv": "data/command-following.csv",
+            "provenance": "data/featured-provenance.md", "panels": panels}
+    return plot, table
+
+
+def build(src, figure_data=None):
     php = read_csv(src, "fig3_php.csv")
     methods = read_csv(src, "fig2_methods.csv")
     variants = read_csv(src, "fig8_training_variants.csv")
@@ -87,7 +151,8 @@ def build(src):
     php_data = [
         ("SuperVisualMimic", averages(php, lambda name: name.startswith("b-ours-php-bundles-tracker-"),
                                      clock_only=True)),
-        ("PHP port", averages(php, lambda name: name == "b-php-s1-student", clock_only=True, offset=wait)),
+        ("PHP port", averages(php, lambda name: name.startswith("b-php-s") and name.endswith("-student"),
+                             clock_only=True, offset=wait)),
     ]
     php_end = php_data[1][1][1][-1][1]
     php_plot = figure(
@@ -95,7 +160,7 @@ def build(src):
         php_data,
         [{"name": "Teacher training", "start": 0, "end": round(wait, 3), "value": 0},
          {"name": "Student training", "start": round(wait, 3), "end": round(php_end, 3)}],
-        "Circles mark each seed’s first 40/40. Shading spans three SuperVisualMimic seeds. The PHP port has one run.",
+        "Circles mark each seed’s first 40/40. Lines show checkpoint means and shading spans three seeds for both methods.",
     )
     first_hits = {}
     for row in php:
@@ -122,7 +187,10 @@ def build(src):
         [{"name": "Teacher training", "start": 0, "end": round(teacher_marker, 6), "value": 0}],
         "Lines show checkpoint means and shading spans three seeds. The figure displays the first 14 GPU-hours.",
     )
-    return [(php_plot, php_data), (main_plot, main_data)]
+    charts = [(php_plot, php_data), (main_plot, main_data)]
+    if figure_data is None:
+        raise SystemExit("--figure-data is needed for the joint-training chart (latent_alignment.csv)")
+    return charts, joint_training(src, figure_data), command_following(src)
 
 
 def pdf_paths(path):
@@ -177,16 +245,23 @@ def verify(pdf_dir, plot, data):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("efficiency", type=Path)
+    parser.add_argument("--figure-data", metavar="DATA_DIR", type=Path)
     parser.add_argument("--verify", metavar="FIGURES_DIR", type=Path)
     parser.add_argument("--output", type=Path, default=SITE / "data")
     args = parser.parse_args()
-    charts = build(args.efficiency)
+    charts, (joint, joint_data), (commands, command_table) = build(args.efficiency, args.figure_data)
     if args.verify:
         for chart, chart_data in charts:
             verify(args.verify, chart, chart_data)
     args.output.mkdir(parents=True, exist_ok=True)
-    for chart, chart_data in charts:
+    for chart, chart_data in [*charts, (joint, joint_data)]:
         export_csv(args.output / (chart["id"] + ".csv"), chart_data)
+    with (args.output / "command-following.csv").open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream, lineterminator="\n")
+        writer.writerow(["quantity", "seconds_since_command_change", "mean_of_three_seeds", "min_across_seeds",
+                         "max_across_seeds", "command_nominal_value"])
+        writer.writerows(command_table)
     with (args.output / "featured.json").open("w", encoding="utf-8") as stream:
-        json.dump({"figures": [chart for chart, _ in charts]}, stream, ensure_ascii=False, separators=(",", ":"))
+        figures = [chart for chart, _ in charts] + [joint, commands]
+        json.dump({"figures": figures}, stream, ensure_ascii=False, separators=(",", ":"))
         stream.write("\n")

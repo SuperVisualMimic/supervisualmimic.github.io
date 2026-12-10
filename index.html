@@ -88,7 +88,7 @@
   <p class="eyebrow">Experimental results</p>
   <h2 id="results-title">How fast can the G1<br><em>learn parkour?</em></h2>
   <p class="lede">Start with five public motion datasets. Then follow the same learning approach across sixteen obstacle skills and into courses the policy has never seen.</p>
-  <nav class="results-links" aria-label="Explore the results"><a href="#php-benchmark">Training time</a><a href="#learning-paradigms">Full benchmark</a><a href="#terrain-contact">Obstacle contact</a><a href="#unseen-courses">New courses</a></nav>
+  <nav class="results-links" aria-label="Explore the results"><a href="#php-benchmark">Training time</a><a href="#learning-paradigms">Full benchmark</a><a href="#terrain-contact">Obstacle contact</a><a href="#joint-training">Joint training</a><a href="#command-following">Commands</a><a href="#simulator-transfer">Simulators</a><a href="#unseen-courses">New courses</a></nav>
 </section>
 <div id="study-sequence" class="studies" aria-busy="true">
   <article class="study featured" id="php-benchmark" aria-labelledby="php-title">
@@ -127,11 +127,39 @@
     </div>
   </div>
   <div class="stage-rest">
-    <div class="contact-table"><table class="evidence-table ablation-table"><caption>Terrain input to the world model</caption><thead><tr><th scope="col">Terrain input</th><th scope="col">Score<br><small>out of 185</small></th><th scope="col">Contact error<br><small>centimeters</small></th></tr></thead>
+    <div class="result-table"><table class="evidence-table ablation-table"><caption>Terrain input to the world model</caption><thead><tr><th scope="col">Terrain input</th><th scope="col">Score<br><small>out of 185</small></th><th scope="col">Contact error<br><small>centimeters</small></th></tr></thead>
         <tbody><tr><th scope="row">Body-centric probes</th><td>166.7</td><td>0.37</td></tr><tr><th scope="row">Height map</th><td>155.8</td><td>0.58</td></tr><tr><th scope="row">No terrain input</th><td>67.0</td><td>1.10</td></tr></tbody></table>
       <p class="evidence-note">Contact error measures how far the predicted root position drifts after eight steps during obstacle contact. Both columns are means across three seeds.</p></div>
     <p id="probes-description" class="sr-only">An animation of how a body-centric probe reads the terrain. The G1 runs at a 1.34 m wall and the picture stops as it jumps. 48 probes appear on its body. The close view of one knee probe names three quantities: ρ, the reach of 25 cm within which a probe senses a surface; d, the clearance from the probe’s collision sphere to the nearest surface, 8.3 cm here; and n, the normal of that surface. The run then continues up the wall, across its top, off the far side and through a roll, with every probe reading as it goes.</p>
   </div>
+</article>
+<article class="study featured result-case" id="joint-training" aria-labelledby="joint-title">
+  <header class="study-head"><p class="eyebrow">Ablation · Joint training</p><h3 id="joint-title">Why train a tracker alongside the visual policy?</h3>
+    <p class="lede">A privileged motion tracker trains together with the visual policy and shares its motor decoder. We take the tracker away, then keep it and take away the loss that aligns the two encoders.</p></header>
+  <div class="featured-slot"></div>
+  <p class="study-extra">Joint training also secures the hardest skill. By the end, all three seeds clear at least 15 of the 19 trials with the 1.34 m wall and roll. Without the tracker, one seed clears 15 and the other two clear none.</p>
+</article>
+<article class="study result-case" id="more-ablations" aria-labelledby="ablations-title">
+  <header class="study-head"><p class="eyebrow">Ablations · By the numbers</p><h3 id="ablations-title">What else keeps training fast?</h3></header>
+  <ul class="stat-tiles">
+    <li><strong>2.2<span>×</span></strong><p>faster training iterations when the policy gradient stops at the rendered depth image. The gradient given up changes its direction by less than 8°.</p></li>
+    <li><strong>1.6–2.2<span>×</span></strong><p>as many iterations for Adam to reach the imagined reward that Muon reaches.</p></li>
+    <li><strong>1.9<span>×</span></strong><p>the iteration time of state-based tracking. Vision adds 127 ms for depth rendering, image processing and visual encoding.</p></li>
+    <li><strong>998<span> of 1,110</span></strong><p>held-out trials completed across 13 obstacle types and multi-obstacle courses, over three seeds and two unseen terrain variants.</p></li>
+  </ul>
+</article>
+<article class="study featured result-case" id="command-following" aria-labelledby="commands-title">
+  <header class="study-head"><p class="eyebrow">Capability · Command following</p><h3 id="commands-title">Does it go where it is told?</h3>
+    <p class="lede">On flat ground and with no reference motion, we change the direction command and watch the response. Nothing in training rewards the policy for tracking a velocity.</p></header>
+  <div class="featured-slot"></div>
+</article>
+<article class="study result-case" id="simulator-transfer" aria-labelledby="transfer-title">
+  <header class="study-head"><p class="eyebrow">Capability · Zero-shot transfer</p><h3 id="transfer-title">Does the same policy run in other simulators?</h3>
+    <p class="lede">We freeze one trained checkpoint and run the same 185 trials, without fine-tuning, in three simulators it never trained in.</p></header>
+  <figure class="transfer-figure"><img src="media/cross-sim.webp" alt="The same policy clearing a box in MuJoCo, Isaac Sim and Genesis." width="1625" height="622" loading="lazy" decoding="async"></figure>
+  <div class="result-table"><table class="evidence-table"><caption>Successful trials of the same exported policy</caption><thead><tr><th scope="col">Simulator</th><th scope="col">All<br><small>of 185</small></th><th scope="col">Single obstacle<br><small>of 83</small></th><th scope="col">Courses<br><small>of 102</small></th></tr></thead>
+      <tbody><tr><th scope="row">MuJoCo Warp (training)</th><td>173</td><td>83</td><td>90</td></tr><tr><th scope="row">MuJoCo</th><td>165.7</td><td>80.3</td><td>85.3</td></tr><tr><th scope="row">Genesis</th><td>157.3</td><td>80.0</td><td>77.3</td></tr><tr><th scope="row">Isaac Sim</th><td>138.3</td><td>72.3</td><td>66.0</td></tr></tbody></table>
+    <p class="evidence-note">The checkpoint is seed 2 and every simulator uses the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats. <a href="data/fig12_cross_sim.csv" download>Download transfer results</a></p></div>
 </article>
 <article class="study staged result-case" id="unseen-courses" aria-labelledby="courses-title">
   <header class="study-head"><p class="eyebrow">Generalization · Project evaluation</p><h3 id="courses-title">What happens on a new course?</h3>
@@ -157,13 +185,8 @@
     </div>
   </div>
   <div class="stage-rest">
-    <div class="course-scores"><div><strong>82.0<span>%</span></strong><p>of 99 courses completed with previously unseen obstacle pairs.</p></div><p class="evidence-note">Mean full-course completion across three training seeds. <a href="data/table_novel_courses.csv" download>Download course results</a></p></div>
-    <p id="course-description" class="stage-note"><strong>Dash vault, speed vault, low climb</strong>Three obstacles from training are chained into course 065 of the unseen-pair set, then the seed-2 policy runs it once, start to finish. Neither transition appears in the 406 training courses. The G1 clears all three obstacles and finishes upright. The obstacles’ flight into place is drawn for illustration. Their final positions and every robot pose are recorded. <span class="stage-links"><a href="media/course-rollout.json">Rollout record</a><a href="media/unseen-course.mp4">Narrated video of an earlier run</a></span></p>
-    <details class="transfer-more"><summary>How does the same policy transfer between simulators?</summary>
-      <p>We freeze one trained checkpoint (seed 2) and run the same 185 trials using the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats.</p>
-      <table class="evidence-table"><caption class="sr-only">Completed trials with analytic depth by simulator</caption><thead><tr><th scope="col">Simulator</th><th scope="col">Completed trials / 185</th></tr></thead><tbody><tr><th scope="row">MuJoCo Warp (training)</th><td>173</td></tr><tr><th scope="row">MuJoCo</th><td>165.7</td></tr><tr><th scope="row">Genesis</th><td>157.3</td></tr><tr><th scope="row">Isaac Sim</th><td>138.3</td></tr></tbody></table>
-      <a class="study-source" href="data/fig12_cross_sim.csv" download>Download transfer results</a>
-    </details>
+    <div class="course-scores"><div><strong>82.0<span>%</span></strong><p>of 99 courses completed with previously unseen obstacle pairs.</p></div><p class="evidence-note">Mean full-course completion across three training seeds.</p></div>
+    <p id="course-description" class="sr-only">An animation of course 065 from the unseen-pair set. Three obstacles from training, a dash vault, a speed vault and a low climb, line up and are chained along a new route. Neither transition between them appears in the 406 training courses. The seed-2 policy then runs the course once: the G1 clears all three obstacles and finishes upright.</p>
     <a id="results-build" class="scene-launch" href="#demo" aria-haspopup="dialog">Build your own scene</a>
   </div>
 </article>
