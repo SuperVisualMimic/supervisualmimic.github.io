@@ -3,8 +3,9 @@
   python pack.py FRAMES_DIR RECORD.npz MEDIA_DIR --train TRAIN_CLIPS_DIR
 
 ``FRAMES_DIR`` holds ``wide/`` and ``tall/`` as ``render.py`` wrote them. Each
-frame is laid over the page's black, its edges are faded so the picture has no
-border, and four frames go on one sheet. Needs NumPy and Pillow with WebP.
+frame is laid over the studio's dark backdrop, the one behind the motion
+library's renders, and four frames go on one sheet. Needs NumPy and Pillow
+with WebP.
 
 Writes into ``MEDIA_DIR``:
   course-<framing>-<n>.webp       sheets of frames
@@ -28,13 +29,13 @@ parser.add_argument("frames", type=Path)
 parser.add_argument("record", type=Path)
 parser.add_argument("media", type=Path)
 parser.add_argument("--train", type=Path, required=True)
-parser.add_argument("--quality", type=int, default=78)
+parser.add_argument("--quality", type=int, default=76)
 parser.add_argument("--metadata-only", action="store_true", help="rewrite the JSON, keep the sheets")
 args = parser.parse_args()
 
 SIZES = {"wide": (1440, 810), "tall": (720, 960)}
 COLUMNS = ROWS = 2
-EDGE = 0.085  # share of each side over which the picture fades to black
+BACKDROP = (15, 18, 17)  # behind the floor, as in the motion library's renders
 KINDS = (
     ("Dash vault", "dashvault", "dash_vault"),
     ("Speed vault", "speedvault", "speed_vault"),
@@ -74,19 +75,12 @@ transitions = [
 ]
 
 
-def ramp(n, edge):
-    x = (np.arange(n) + 0.5) / n
-    t = np.clip(np.minimum(x, 1 - x) / edge, 0, 1)
-    return t * t * (3 - 2 * t)
-
-
 def finished(path, size):
-    """A frame over black with faded edges, at the size it is served at."""
+    """A frame over the backdrop, at the size it is served at."""
     image = Image.open(path).convert("RGBA")
-    rgba = np.asarray(image, dtype=np.float32) / 255
-    rgb = rgba[..., :3] * rgba[..., 3:]
-    fade = ramp(rgb.shape[0], EDGE)[:, None] * ramp(rgb.shape[1], EDGE)[None, :]
-    out = Image.fromarray(np.uint8(np.clip(rgb * fade[..., None], 0, 1) * 255 + 0.5))
+    out = Image.new("RGBA", image.size, (*BACKDROP, 255))
+    out.alpha_composite(image)
+    out = out.convert("RGB")
     return out if out.size == size else out.resize(size, Image.LANCZOS)
 
 
@@ -163,7 +157,7 @@ for framing, size in SIZES.items():
         "rows": ROWS,
         "framesPerSheet": per_sheet,
         "order": "row-major",
-        "background": "#000000",
+        "background": "#%02x%02x%02x" % BACKDROP,
         "sheets": sheets,
         "lineup": f"course-{framing}-lineup.webp",
         "poster": f"course-{framing}-poster.webp",

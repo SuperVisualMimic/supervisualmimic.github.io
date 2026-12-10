@@ -1183,7 +1183,7 @@ body:has(dialog[open]) {
 
 /* Course sequence. The scroll position is its timeline: scrolling lines the
    obstacles up, assembles the course and carries the rollout through. The
-   frames fade to the page's black, so the picture has no edge. */
+   picture is a card on the studio backdrop of the motion library's renders. */
 #unseen-courses {
   width: 100%;
   max-width: none;
@@ -1219,8 +1219,11 @@ body:has(dialog[open]) {
 .course-frame {
   position: relative;
   /* The largest 16:9 picture that leaves room for the line and the controls. */
-  width: min(100%, calc((100svh - var(--nav) - 9.6rem) * 16 / 9));
+  width: min(100%, calc((100svh - var(--nav) - 10.6rem) * 16 / 9));
   aspect-ratio: 16 / 9;
+  overflow: clip;
+  border-radius: var(--r);
+  background: #0f1211;
 }
 .course-frame img,
 .course-frame canvas {
@@ -1323,7 +1326,7 @@ body:has(dialog[open]) {
 }
 .course-line {
   min-height: 2.5em;
-  margin-top: 0.2rem;
+  margin-top: 1.1rem;
   max-width: 34em;
   color: var(--fg);
   font-size: clamp(1.06rem, 1.75vw, 1.5rem);
@@ -1442,7 +1445,7 @@ body:has(dialog[open]) {
     width: calc(100% - 12px);
   }
   .course-frame {
-    width: min(100%, calc((100svh - var(--nav) - 9.4rem) * 3 / 4));
+    width: min(100%, calc((100svh - var(--nav) - 10.4rem) * 3 / 4));
     aspect-ratio: 3 / 4;
   }
 }

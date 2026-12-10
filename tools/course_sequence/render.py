@@ -107,22 +107,15 @@ for ob in robot_parts:
     ob.hide_render = False
 
 
-def linear(hex_color):
-    """sRGB hex to the linear values Blender's shaders take."""
-    out = []
-    for i in (1, 3, 5):
-        c = int(hex_color[i : i + 2], 16) / 255
-        out.append(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4)
-    return tuple(out)
-
-
-def material(name, color, metal=0.0, rough=0.45, emission=None, strength=0.0):
+def material(name, color, metal=0.0, rough=0.45, emission=None, strength=0.0, coat=0.0):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     node = mat.node_tree.nodes["Principled BSDF"]
     node.inputs["Base Color"].default_value = (*color, 1)
     node.inputs["Metallic"].default_value = metal
     node.inputs["Roughness"].default_value = rough
+    node.inputs["Coat Weight"].default_value = coat
+    node.inputs["Coat Roughness"].default_value = 0.08
     if emission is not None:
         node.inputs["Emission Color"].default_value = (*emission, 1)
         node.inputs["Emission Strength"].default_value = strength
@@ -160,7 +153,11 @@ def finish_actuators(mat):
         bm.free()
 
 
-shell = material("G1 shell", (0.62, 0.63, 0.66), 0.61, 0.31)
+# The stage follows the motion library's renders: a glossy white G1 on a
+# charcoal floor with a fine grid, dark obstacles whose top edges carry a lime
+# inlay, and a lime light low on one side.
+LIME = "#c6d660"
+shell = material("G1 shell", (0.86, 0.87, 0.88), 0.42, 0.17, coat=0.6)
 joints = material("G1 joints", (0.009, 0.011, 0.014), 0.18, 0.37)
 for ob in robot_parts:
     name = ob.name
@@ -171,7 +168,7 @@ for ob in robot_parts:
     ob.data.materials.append(joints if dark else shell)
 finish_actuators(material("G1 motor housings", (0.035, 0.038, 0.042), 0.48, 0.29))
 glass = material("G1 visor", (0.005, 0.009, 0.018), 0.18, 0.22)
-led = material("G1 face light", (0.004, 0.08, 0.7), 0.05, 0.24, (0.002, 0.085, 1.0), 2.4)
+led = material("G1 face light", (0.01, 0.3, 0.6), 0.05, 0.24, (0.02, 0.5, 1.0), 2.6)
 head = bpy.data.objects["head_link"]
 for detail in visor_parts(head.data, glass, led):
     trim = bpy.data.objects.new(detail.name, detail)
@@ -189,8 +186,62 @@ def pose_robot(step):
 
 
 # Obstacles: one mesh per obstacle, in the frame of its first box.
-PALETTE = ("#2f7bf6", "#9a63f2", "#ff8a3c")
+PALETTE = (LIME, LIME, LIME)
 NAMES = ("Dash vault", "Speed vault", "Low climb")
+stone = material("Obstacle", (0.05, 0.058, 0.05), 0.2, 0.42)
+inlay_mat = material("Inlay", (0.02, 0.025, 0.01), 0, 0.5, (0.52, 0.72, 0.1), 3.4)
+
+
+def top_outline(mesh):
+    """The outline of the mesh's top face, counter-clockwise from above."""
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(1), verts=bm.verts, edges=bm.edges)
+    top = max(v.co.z for v in bm.verts)
+    faces = [f for f in bm.faces if f.normal.z > 0.99 and abs(f.calc_center_median().z - top) < 1e-4]
+    assert len(faces) == 1, len(faces)
+    points = [v.co.copy() for v in faces[0].verts]
+    bm.free()
+    area = sum(a.x * b.y - b.x * a.y for a, b in zip(points, points[1:] + points[:1]))
+    return points if area > 0 else points[::-1]
+
+
+def inlay(parent):
+    """A lit line set in from the top edge, and short ticks down each side."""
+    points = top_outline(parent.data)
+    count = len(points)
+    edges = [(points[i], points[(i + 1) % count]) for i in range(count)]
+    inward = [Vector((-(b - a).y, (b - a).x, 0)).normalized() for a, b in edges]
+    data = bpy.data.curves.new(parent.name + " inlay", "CURVE")
+    data.dimensions = "3D"
+    data.bevel_depth, data.bevel_resolution = 0.003, 2
+    data.use_fill_caps = True
+
+    def line(coords, closed):
+        spline = data.splines.new("POLY")
+        spline.points.add(len(coords) - 1)
+        for point, co in zip(spline.points, coords):
+            point.co = (*co, 1)
+        spline.use_cyclic_u = closed
+
+    ring = []
+    for i, point in enumerate(points):
+        before, after = inward[i - 1], inward[i]
+        ring.append(point + (before + after) / (1 + before.dot(after)) * 0.02 + Vector((0, 0, 0.0015)))
+    line(ring, True)
+    for (a, b), normal in zip(edges, inward):
+        along = b - a
+        if along.length < 0.35:
+            continue
+        for at in (a + along.normalized() * 0.09, b - along.normalized() * 0.09):
+            face = at - normal * 0.0025
+            line([face - Vector((0, 0, 0.035)), face - Vector((0, 0, 0.125))], False)
+    data.materials.append(inlay_mat)
+    ob = bpy.data.objects.new(data.name, data)
+    scene.collection.objects.link(ob)
+    ob.parent = parent
+    ob.visible_shadow = False
+    return ob
 
 
 def cube(box):
@@ -214,16 +265,18 @@ for k, group in enumerate(groups):
         bpy.context.view_layer.objects.active = first
         bpy.ops.object.modifier_apply(modifier=mod.name)
         bpy.data.objects.remove(other, do_unlink=True)
-    bevel = first.modifiers.new("Edges", "BEVEL")
-    bevel.width, bevel.segments = 0.012, 3
-    first.modifiers.new("Normals", "WEIGHTED_NORMAL")
-    first.data.materials.append(material(NAMES[k], linear(PALETTE[k]), 0.0, 0.52))
     first.name = NAMES[k]
+    trim = inlay(first)
+    bevel = first.modifiers.new("Edges", "BEVEL")
+    bevel.width, bevel.segments = 0.006, 3
+    first.modifiers.new("Normals", "WEIGHTED_NORMAL")
+    first.data.materials.append(stone)
     bpy.context.view_layer.update()
     corners = [first.matrix_world @ Vector(c) for c in first.bound_box]
     obstacles.append(
         {
             "object": first,
+            "inlay": trim,
             "final": first.matrix_world.copy(),
             "top": max(c.z for c in corners),
             "middle": sum((Vector((c.x, c.y, 0)) for c in corners), Vector()) / 8,
@@ -240,22 +293,22 @@ if args.framing == "wide":
     lineup_axis = Vector((0, 1, 0))
     lineup_yaw = math.radians(118)
     shots = {
-        "lineup": dict(target=lineup_at + Vector((0, 0, 0.38)), az=-9, el=14, dist=13.4, pool=(6.6, 6.0)),
-        "overview": dict(target=Vector((centre[0], centre[1], 0)), az=-4, el=41, dist=32.5, pool=(15.0, 11.0)),
+        "lineup": dict(target=lineup_at + Vector((0, 0, 0.3)), az=-12, el=22, dist=11.6, pool=(9.5, 9.0)),
+        "overview": dict(target=Vector((centre[0], centre[1], 0)), az=-4, el=41, dist=32.5, pool=(17.5, 13.0)),
     }
-    follow = dict(az=0, el=13, dist=7.4, pool=(5.0, 8.0))
-    follow_turn, follow_height = 0.35, 0.8
+    follow = dict(az=6, el=23, dist=6.7, pool=(7.5, 10.0))
+    follow_turn, follow_height = 0.35, 0.52
 else:
     LENS = 50
     lineup_at = Vector((centre[0], centre[1] - 0.5, 0))
     lineup_axis = Vector((0, 1, 0))
     lineup_yaw = math.radians(14)
     shots = {
-        "lineup": dict(target=lineup_at + Vector((0, 0, 0.3)), az=-90, el=37, dist=10.4, pool=(4.6, 7.0)),
-        "overview": dict(target=Vector((centre[0], centre[1], 0)), az=-95, el=54, dist=31.0, pool=(8.5, 15.0)),
+        "lineup": dict(target=lineup_at + Vector((0, 0, 0.3)), az=-90, el=37, dist=10.4, pool=(6.5, 9.0)),
+        "overview": dict(target=Vector((centre[0], centre[1], 0)), az=-95, el=54, dist=31.0, pool=(11.0, 17.0)),
     }
-    follow = dict(az=-44, el=19, dist=7.4, pool=(4.2, 8.0))
-    follow_turn, follow_height = 0.5, 0.7
+    follow = dict(az=-44, el=26, dist=6.8, pool=(6.0, 10.0))
+    follow_turn, follow_height = 0.5, 0.56
 
 # Line the obstacles up along ``lineup_axis`` with equal gaps between them.
 GAP = 0.95
@@ -372,7 +425,8 @@ def curve(name, xy, z, radius, mat):
     data.materials.append(mat)
     ob = bpy.data.objects.new(name, data)
     scene.collection.objects.link(ob)
-    ob.visible_shadow = False
+    # A drawn line: it casts no shadow and no light of its own on the stage.
+    ob.visible_shadow = ob.visible_diffuse = ob.visible_glossy = False
     return ob
 
 
@@ -390,14 +444,14 @@ def decimate(points, spacing=0.04):
     return points[keep]
 
 
-route_mat = material("Route", (0.02, 0.025, 0.03), 0, 0.6, (0.62, 0.74, 1.0), 0.55)
+route_mat = material("Route", (0.02, 0.025, 0.01), 0, 0.6, (0.52, 0.72, 0.1), 1.1)
 route = curve("Route", decimate(route_xy), 0.003, 0.01, route_mat)
 start_ring = curve("Start", circle(0.3) + route_xy[0], 0.003, 0.01, route_mat)
 start_ring.data.splines[0].use_cyclic_u = True
 # A clip is complete when the robot ends within 0.5 m of the reference's end.
 finish_ring = curve("Finish", circle(0.5) + route_xy[-1], 0.003, 0.01, route_mat)
 finish_ring.data.splines[0].use_cyclic_u = True
-LINE = 0.00105  # half-width of the drawn lines, per metre from the camera
+LINE = 0.00072  # half-width of the drawn lines, per metre from the camera
 
 bpy.ops.mesh.primitive_plane_add(size=600, location=(centre[0], centre[1], 0))
 floor = bpy.context.object
@@ -410,9 +464,9 @@ floor_mat.use_nodes = True
 tree = floor_mat.node_tree
 nodes, links = tree.nodes, tree.links
 bsdf = nodes["Principled BSDF"]
-bsdf.inputs["Roughness"].default_value = 0.5
+bsdf.inputs["Roughness"].default_value = 0.44
 bsdf.inputs["Metallic"].default_value = 0.0
-bsdf.inputs["Specular IOR Level"].default_value = 0.22
+bsdf.inputs["Specular IOR Level"].default_value = 0.3
 world_xyz = nodes.new("ShaderNodeNewGeometry")
 split = nodes.new("ShaderNodeSeparateXYZ")
 links.new(world_xyz.outputs["Position"], split.inputs[0])
@@ -431,18 +485,30 @@ def math_node(op, a, b=None, clamp=False):
     return node.outputs[0]
 
 
-def grid_lines(axis, period, half_width):
+# Both are set for every frame: the grid's line width, which follows the
+# camera's distance, and how far the half-metre grid has given way to metres.
+line_width = nodes.new("ShaderNodeValue")
+grid_coarse = nodes.new("ShaderNodeValue")
+
+
+def grid_lines(axis, period):
     """1 on a line every ``period`` metres along ``axis``."""
     scaled = math_node("DIVIDE", split.outputs[axis], period)
     fract = math_node("FRACT", scaled)
     centred = math_node("ABSOLUTE", math_node("SUBTRACT", fract, 0.5))
-    return math_node("GREATER_THAN", centred, 0.5 - half_width / period)
+    edge = math_node("SUBTRACT", 0.5, math_node("DIVIDE", line_width.outputs[0], period))
+    return math_node("GREATER_THAN", centred, edge)
 
 
-lines = math_node("MAXIMUM", grid_lines("X", 1.0, 0.006), grid_lines("Y", 1.0, 0.006))
+def grid(period):
+    return math_node("MAXIMUM", grid_lines("X", period), grid_lines("Y", period))
+
+
+fine = math_node("MULTIPLY", grid(0.5), math_node("SUBTRACT", 1.0, grid_coarse.outputs[0]))
+lines = math_node("MAXIMUM", fine, grid(1.0), clamp=True)
 base = nodes.new("ShaderNodeMixRGB")
-base.inputs[1].default_value = (0.019, 0.023, 0.032, 1)
-base.inputs[2].default_value = (0.055, 0.067, 0.092, 1)
+base.inputs[1].default_value = (0.058, 0.064, 0.061, 1)
+base.inputs[2].default_value = (0.12, 0.132, 0.126, 1)
 links.new(lines, base.inputs[0])
 links.new(base.outputs[0], bsdf.inputs["Base Color"])
 # The floor is lit inside an ellipse that follows the camera and is clear
@@ -478,12 +544,12 @@ sky_split = wn.new("ShaderNodeSeparateXYZ")
 wl.new(sky_coord.outputs["Generated"], sky_split.inputs[0])
 ramp = wn.new("ShaderNodeValToRGB")
 ramp.color_ramp.elements[0].position = 0.08
-ramp.color_ramp.elements[0].color = (0.006, 0.008, 0.012, 1)
+ramp.color_ramp.elements[0].color = (0.01, 0.012, 0.011, 1)
 ramp.color_ramp.elements[1].position = 0.92
-ramp.color_ramp.elements[1].color = (0.62, 0.72, 0.9, 1)
+ramp.color_ramp.elements[1].color = (0.78, 0.82, 0.8, 1)
 wl.new(sky_split.outputs["Z"], ramp.inputs[0])
 background = wn.new("ShaderNodeBackground")
-background.inputs["Strength"].default_value = 0.85
+background.inputs["Strength"].default_value = 0.8
 wl.new(ramp.outputs[0], background.inputs["Color"])
 wl.new(background.outputs[0], wn.new("ShaderNodeOutputWorld").inputs["Surface"])
 
@@ -503,8 +569,16 @@ camera_data.clip_start, camera_data.clip_end = 0.5, 400
 camera = bpy.data.objects.new("Camera", camera_data)
 scene.collection.objects.link(camera)
 scene.camera = camera
-key = sun("Key", (0.5, -0.55, 1.0), 2.7, (1.0, 0.97, 0.93), 7)
-rim = sun("Rim", (-0.9, 0.5, 0.55), 1.5, (0.62, 0.76, 1.0), 12)
+# A broad key keeps the shadows soft, as a studio softbox would. The lights
+# keep their places relative to the camera, so the look holds as it turns.
+key = sun("Key", (0.5, -0.55, 1.0), 1.9, (1.0, 0.99, 0.96), 38)
+rim = sun("Rim", (-0.9, 0.5, 0.55), 1.2, (0.85, 0.92, 1.0), 14)
+accent_data = bpy.data.lights.new("Lime accent", "AREA")
+accent_data.shape, accent_data.color = "DISK", (0.6, 0.86, 0.16)
+accent_data.specular_factor = 0.0  # a glow on the surfaces, without its own reflection in them
+accent = bpy.data.objects.new("Lime accent", accent_data)
+scene.collection.objects.link(accent)
+ACCENT = 60.0  # watts in the follow shot; scaled with the square of the shot's size
 # The rim outlines the robot and the obstacles; on the floor it would only glare.
 lit = bpy.data.collections.new("Rim receivers")
 for ob in [*robot_parts, *(o["object"] for o in obstacles)]:
@@ -512,6 +586,11 @@ for ob in [*robot_parts, *(o["object"] for o in obstacles)]:
 for ob in head.children:
     lit.objects.link(ob)
 rim.light_linking.receiver_collection = lit
+# The lime light colours the floor and the obstacles, and leaves the robot white.
+tinted = bpy.data.collections.new("Accent receivers")
+for ob in [floor, *(o["object"] for o in obstacles)]:
+    tinted.objects.link(ob)
+accent.light_linking.receiver_collection = tinted
 
 scene.render.engine = "CYCLES"
 scene.cycles.use_denoising = True
@@ -539,7 +618,7 @@ scene.render.image_settings.color_mode = "RGBA"
 scene.render.image_settings.compression = 20
 scene.render.use_persistent_data = True
 scene.view_settings.view_transform = "AgX"
-scene.view_settings.look = "AgX - Medium High Contrast"
+scene.view_settings.look = "AgX - Base Contrast"
 scene.view_settings.exposure = 0.0
 
 
@@ -555,6 +634,20 @@ def apply(frame):
     focus.location = (shot["target"].x, shot["target"].y, 0)
     focus.rotation_euler = (0, 0, az + math.pi / 2)
     focus.scale = (shot["pool"][0], shot["pool"][1], 1)
+    # The light rig turns and grows with the shot.
+    right = Vector((-math.sin(az), math.cos(az), 0))
+    toward = Vector((math.cos(az), math.sin(az), 0))
+    up = Vector((0, 0, 1))
+    size = shot["dist"] / follow["dist"]
+    ground = Vector(focus.location)
+    key.rotation_euler = (-(right * 0.45 + toward * 0.6 + up)).to_track_quat("-Z", "Y").to_euler()
+    rim.rotation_euler = (-(-toward * 0.8 - right * 0.35 + up * 0.5)).to_track_quat("-Z", "Y").to_euler()
+    accent.location = ground + (-right * 2.9 + toward * 1.2 + up * 1.7) * size
+    accent.rotation_euler = (accent.location - (ground - right * 2.4 * size)).to_track_quat("Z", "Y").to_euler()
+    accent.data.size = 1.8 * size
+    accent.data.energy = ACCENT * size * size
+    line_width.outputs[0].default_value = 0.00042 * shot["dist"]
+    grid_coarse.outputs[0].default_value = smooth((shot["dist"] - 12) / 10)
     for ob, flight in zip(obstacles, s["flights"]):
         a, b = ob["lineup"], ob["final"]
         location = a.translation.lerp(b.translation, flight)
@@ -567,6 +660,8 @@ def apply(frame):
     finish_ring.hide_render = s["route"] < 1.0
     for line in (route, start_ring, finish_ring):
         line.data.bevel_depth = LINE * shot["dist"]
+    for ob in obstacles:
+        ob["inlay"].data.bevel_depth = max(0.003, 0.00055 * shot["dist"])
     bpy.context.view_layer.update()
     return s
 
