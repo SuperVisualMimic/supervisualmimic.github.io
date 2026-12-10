@@ -1140,8 +1140,7 @@ body:has(dialog[open]) {
 }
 .course-scores {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.2rem clamp(1.5rem, 5vw, 4.5rem);
+  gap: 2.2rem;
   max-width: 860px;
   margin-inline: auto;
   text-align: center;
@@ -1536,8 +1535,7 @@ body:has(dialog[open]) {
 .transfer-more .study-source {
   margin: 1.1rem 0 1.4rem;
 }
-.ablation-table tr:nth-child(2).reveal-in,
-.course-scores > div:nth-child(2).reveal-in {
+.ablation-table tr:nth-child(2).reveal-in {
   animation-delay: 0.12s;
 }
 .ablation-table tr:nth-child(3).reveal-in {
