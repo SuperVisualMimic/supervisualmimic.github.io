@@ -1080,11 +1080,14 @@ body:has(dialog[open]) {
   margin-top: 0.45rem;
   color: var(--muted);
 }
-.contact-grid {
-  display: grid;
-  gap: clamp(1.8rem, 4.4vw, 4rem);
-  align-items: start;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+/* The ablation's results, centred under the probe sequence. */
+.contact-table {
+  max-width: 680px;
+  margin-inline: auto;
+}
+.contact-table .evidence-table caption,
+.contact-table .evidence-note {
+  text-align: center;
 }
 .evidence-table {
   width: 100%;
@@ -1128,31 +1131,12 @@ body:has(dialog[open]) {
   color: var(--soft);
 }
 .evidence-note,
-.evidence-film figcaption,
 .transfer-more p {
   margin-top: 0.9rem;
   color: var(--muted);
   font-size: 0.94rem;
   line-height: 1.45;
   text-wrap: pretty;
-}
-.evidence-film video {
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  background: var(--band);
-  border-radius: var(--r);
-}
-.evidence-film figcaption {
-  margin-top: 1.2rem;
-}
-.evidence-film figcaption strong {
-  display: block;
-  color: var(--fg);
-  margin-bottom: 0.3rem;
-  font-size: 1.31rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
 }
 .course-scores {
   display: grid;
@@ -1450,9 +1434,6 @@ body:has(dialog[open]) {
 .stage-rest {
   margin-top: clamp(1rem, 3vw, 2.6rem);
 }
-.stage-rest > .contact-grid {
-  margin-top: clamp(2.6rem, 5vw, 4.2rem);
-}
 .stage-note {
   max-width: 62ch;
   margin: clamp(2.2rem, 4vw, 3.4rem) auto 0;
@@ -1594,9 +1575,6 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 760px) {
-  .contact-grid {
-    grid-template-columns: 1fr;
-  }
   .course-scores {
     gap: 1.2rem;
   }

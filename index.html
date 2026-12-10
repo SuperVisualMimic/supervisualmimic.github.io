@@ -127,14 +127,10 @@
     </div>
   </div>
   <div class="stage-rest">
-    <p id="probes-description" class="stage-note"><strong>How a body-centric probe reads the terrain</strong>The seed-2 policy runs at a 1.34 m wall from the held-out clips and the picture stops as it jumps. 48 probes sit on the robot’s collision geometry: the centres of its collision spheres and the end centres of its capsules. Each reports the signed clearance from its sphere to the nearest surface and that surface’s normal, which fades out beyond a reach of 25 cm. The world model reads all of them, 192 numbers, at every step. Positions, clearances and normals in the picture are the values the project’s probe module computes for the recorded run.<span class="stage-links"><a href="media/probes-rollout.json">Probe record</a></span></p>
-    <div class="contact-grid">
-      <div><table class="evidence-table ablation-table"><caption>Terrain input to the world model</caption><thead><tr><th scope="col">Terrain input</th><th scope="col">Score<br><small>out of 185</small></th><th scope="col">Contact error<br><small>centimeters</small></th></tr></thead>
+    <div class="contact-table"><table class="evidence-table ablation-table"><caption>Terrain input to the world model</caption><thead><tr><th scope="col">Terrain input</th><th scope="col">Score<br><small>out of 185</small></th><th scope="col">Contact error<br><small>centimeters</small></th></tr></thead>
         <tbody><tr><th scope="row">Body-centric probes</th><td>166.7</td><td>0.37</td></tr><tr><th scope="row">Height map</th><td>155.8</td><td>0.58</td></tr><tr><th scope="row">No terrain input</th><td>67.0</td><td>1.10</td></tr></tbody></table>
-        <p class="evidence-note">Contact error measures how far the predicted root position drifts after eight steps during obstacle contact. Both columns are means across three seeds.</p></div>
-      <figure class="evidence-film"><video id="wall-film" controls muted playsinline preload="none" poster="media/motions/wall.webp" width="800" height="450" aria-label="Policy rollout of the 1.34-meter wall climb and roll"><source src="media/motions/wall.mp4" type="video/mp4"></video>
-        <figcaption><strong>Learning the 1.34 m wall and roll</strong>All three training seeds learned this skill with a jointly trained motion tracker. One of three learned it when the visual policy trained alone.</figcaption></figure>
-    </div>
+      <p class="evidence-note">Contact error measures how far the predicted root position drifts after eight steps during obstacle contact. Both columns are means across three seeds.</p></div>
+    <p id="probes-description" class="stage-note"><strong>How a body-centric probe reads the terrain</strong>Each probe rides on a part of the robot’s body. It measures how far that part is from the nearest surface and which way that surface faces. The world model reads all 48 probes at every step.</p>
   </div>
 </article>
 <article class="study staged result-case" id="unseen-courses" aria-labelledby="courses-title">
