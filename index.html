@@ -106,7 +106,7 @@
 <article class="study staged result-case" id="terrain-contact" aria-labelledby="contact-title">
   <header class="study-head"><p class="eyebrow">Ablation · Obstacle contact</p><h3 id="contact-title">What helps the G1 handle obstacle contact?</h3>
     <p class="lede">During training, body-centric probes tell the world model where nearby surfaces are. We change that input and measure both the model’s prediction error and the policy’s course completions.</p></header>
-  <div class="stage-track" data-stage="probes" style="--scroll: 465">
+  <div class="stage-track" data-stage="probes" style="--scroll: 556">
     <div class="stage-pin">
       <div class="stage" role="group" aria-labelledby="contact-title" aria-describedby="probes-description">
         <div class="stage-frame">
@@ -120,7 +120,7 @@
         <p class="stage-line" aria-hidden="true"></p>
         <div class="stage-controls" hidden>
           <button class="stage-play square" type="button" aria-label="Play"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
-          <input class="stage-scrub" type="range" min="0" max="255" value="0" aria-label="Scrub through the probe sequence">
+          <input class="stage-scrub" type="range" min="0" max="385" value="0" aria-label="Scrub through the probe sequence">
           <div class="film-chapters" aria-label="Jump to a moment in the probe sequence" role="group"></div>
         </div>
       </div>
@@ -130,7 +130,7 @@
     <div class="contact-table"><table class="evidence-table ablation-table"><caption>Terrain input to the world model</caption><thead><tr><th scope="col">Terrain input</th><th scope="col">Score<br><small>out of 185</small></th><th scope="col">Contact error<br><small>centimeters</small></th></tr></thead>
         <tbody><tr><th scope="row">Body-centric probes</th><td>166.7</td><td>0.37</td></tr><tr><th scope="row">Height map</th><td>155.8</td><td>0.58</td></tr><tr><th scope="row">No terrain input</th><td>67.0</td><td>1.10</td></tr></tbody></table>
       <p class="evidence-note">Contact error measures how far the predicted root position drifts after eight steps during obstacle contact. Both columns are means across three seeds.</p></div>
-    <p id="probes-description" class="stage-note"><strong>How a body-centric probe reads the terrain</strong>Each probe rides on a part of the robot’s body. It measures how far that part is from the nearest surface and which way that surface faces. The world model reads all 48 probes at every step.</p>
+    <p id="probes-description" class="sr-only">An animation of how a body-centric probe reads the terrain. The G1 runs at a 1.34 m wall and the picture stops as it jumps. 48 probes appear on its body. The close view of one knee probe names three quantities: ρ, the reach of 25 cm within which a probe senses a surface; d, the clearance from the probe’s collision sphere to the nearest surface, 8.3 cm here; and n, the normal of that surface. The run then continues up the wall, across its top, off the far side and through a roll, with every probe reading as it goes.</p>
   </div>
 </article>
 <article class="study staged result-case" id="unseen-courses" aria-labelledby="courses-title">

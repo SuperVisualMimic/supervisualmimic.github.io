@@ -30,8 +30,8 @@ parser.add_argument("--metadata-only", action="store_true", help="rewrite the JS
 args = parser.parse_args()
 
 # Screens of scrolling given to each part, in the order ``render_probes.py`` renders them.
-SCROLL = {"approach": 45, "appear": 40, "reach": 36, "zoom": 40, "build": 112, "back": 40, "climb": 122}
-REST = 30  # and to the last frame at rest
+SCROLL = {"approach": 40, "appear": 36, "reach": 32, "zoom": 36, "build": 100, "back": 36, "climb": 250}
+REST = 26  # and to the last frame at rest
 
 record = np.load(args.record, allow_pickle=True)
 scores = json.loads(str(record["scores"]))
@@ -41,6 +41,14 @@ boxes = record["boxes"][record["groups"].astype(bool).any(axis=0)]
 wall_height = round(float((boxes[:, 2] + boxes[:, 9] / 2).max()), 2)
 clearance = record["probe_distance"] - record["probe_radius"][None]
 reach = float(record["probe_reach"])
+root = record["qpos"][:, :3] - record["origin"]
+# Where each probe's nearest surface lies, to tell the floor, the wall's top and its faces apart.
+nearest = record["probe_points"] - record["origin"] - record["probe_normal"] * record["probe_distance"][..., None]
+within = clearance < reach
+level = record["probe_normal"][..., 2] > 0.9
+on_floor = within & level & (nearest[..., 2] < 0.02)
+on_top = within & level & (np.abs(nearest[..., 2] - wall_height) < 0.02)
+on_face = within & ~on_floor & ~on_top
 
 args.media.mkdir(parents=True, exist_ok=True)
 summary = {}
@@ -64,7 +72,18 @@ for framing in SIZES:
     frames = timeline["frames"]
     build = phase["build"]["frame"]
     centimetres = lambda metres: f"{metres * 100:.1f}".rstrip("0").rstrip(".")  # noqa: E731
-    at_stop = int((clearance[timeline["steps"]["freeze"]] < reach).sum())
+    freeze = timeline["steps"]["freeze"]
+    at_stop = int(within[freeze].sum())
+
+    def frame_of(step):
+        return phase["climb"]["frame"] + (int(step) - freeze) // timeline["stride"] - 1
+
+    # The moments of the run after the stop, found in the record.
+    steps = np.arange(len(root))
+    up = int(np.flatnonzero((steps > freeze) & (root[:, 2] > wall_height + 0.62))[0])
+    off = int(np.flatnonzero((steps > up) & (on_face.sum(1) >= 6))[0])
+    down = int(np.flatnonzero((steps > off) & (on_floor & (clearance < 0.01)).any(1))[0])
+    risen = int(np.flatnonzero((steps > down + 20) & (root[:, 2] > 0.66))[0])
     captions = [
         [0, f"The G1 runs at a {wall_height} m wall."],
         [phase["appear"]["frame"], f"{timeline['probes']} probes ride on its collision geometry."],
@@ -76,14 +95,19 @@ for framing in SIZES:
         [build + 34, "The normal n says which way that surface faces: straight out of the wall."],
         [phase["back"]["frame"] + 8, f"Every probe reports a clearance and a normal. Here {at_stop} of {timeline['probes']} have a surface in reach."],
         [phase["climb"]["frame"] + 4, "Through the climb they follow the wall’s face, its edge and its top."],
-        [count - 22, "On top, the feet read the platform."],
+        [frame_of(up), "On top, the feet read the platform."],
+        [frame_of(off), "Stepping off, the legs read the wall’s far face."],
+        [frame_of(down) - 2, "It lands and rolls. Knees, arms and pelvis read the ground in turn."],
+        [frame_of(risen), "Back on its feet, the G1 runs on."],
     ]
     chapters = [
         {"name": "Run-up", "frame": 0},
         {"name": "Probes", "frame": phase["appear"]["frame"]},
         {"name": "One probe", "frame": phase["zoom"]["frame"]},
         {"name": "Climb", "frame": phase["climb"]["frame"]},
+        {"name": "Roll", "frame": frame_of(off)},
     ]
+    moments = {"onTopStep": up, "steppingOffStep": off, "landingStep": down, "standingStep": risen}
     scroll, last = [], -1
     for part in timeline["phases"]:
         last = part["frame"] + part["frames"] - 1
@@ -135,7 +159,8 @@ rollout = {
     },
     "recording": {
         "method": "Fresh simulator rollout with the evaluated checkpoint. Blender renders every second recorded "
-        "robot pose from the run-up to the top of the wall. While the picture stands still at one control step, "
+        "robot pose from the run-up, up the wall, across its top and through the roll off its far side. "
+        "While the picture stands still at one control step, "
         "the camera moves and the drawing of the probes builds up. Probe positions, clearances and normals are "
         "read at every recorded step from the project's TerrainProbe, the module the world model is trained with.",
         "controlHz": fps,
@@ -147,6 +172,10 @@ rollout = {
         "obstacles": int(scores["obstacles"]),
         "finished": bool(scores["finished"]),
         "overWallFromSeconds": seconds(events[0]["enter"]),
+        "onTopFromSeconds": seconds(moments["onTopStep"]),
+        "steppingOffFromSeconds": seconds(moments["steppingOffStep"]),
+        "landingSeconds": seconds(moments["landingStep"]),
+        "standingAgainSeconds": seconds(moments["standingStep"]),
     },
     "probes": {
         "count": int(timeline["probes"]),

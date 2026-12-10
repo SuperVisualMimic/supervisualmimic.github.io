@@ -1,7 +1,8 @@
 """Render the probe sequence: the G1 runs at a 1.34 m wall, time stops as it
 jumps, the world model's 48 terrain probes appear on its collision geometry and
 reach for the nearest surfaces, the camera closes in on one probe to show what
-it measures, and the climb then runs on with every probe reading live.
+it measures, and the run then goes on with every probe reading live: up the
+wall, across its top, off the far side, through the roll and out.
 
   blender -b G1_SCENE.blend --python render_probes.py -- RECORD.npz OUT_DIR \
       --framing wide --visor DIR_WITH_VISOR_PY [--draft] [--frames 0:256:8]
@@ -56,7 +57,8 @@ boxes = record["boxes"][record["groups"].astype(bool).any(axis=0)]
 
 # ------------------------------------------------------------------ timeline
 STRIDE = 2  # control steps per frame while time runs: 25 fps at 50 Hz
-FIRST, FREEZE, LAST = 91, 153, 301  # control steps: opening, the stop, the end
+FIRST, FREEZE, LAST = 91, 153, 561  # control steps: opening, the stop, the end
+SWING = (301, 420)  # steps over which the camera comes round for the roll-off
 SELECTED = 5  # the probe the camera closes in on: a sphere of the left knee
 PHASES = (  # frames of each part, in order
     ("approach", (FREEZE - FIRST) // STRIDE + 1),
@@ -98,12 +100,14 @@ wall, trim = stage.obstacle(boxes, "Wall")
 if args.framing == "wide":
     LENS = 55
     follow = dict(az=-114, el=17, dist=6.6, pool=(8.0, 10.0))
+    swung = -76
     orbit = dict(az=-102, el=15, dist=5.4)
     close = dict(az=-110, el=7, dist=1.9)
     follow_height = 0.62
 else:
     LENS = 50
     follow = dict(az=-128, el=21, dist=7.4, pool=(6.5, 10.0))
+    swung = -98
     orbit = dict(az=-116, el=19, dist=6.2)
     close = dict(az=-112, el=7, dist=1.55)
     follow_height = 0.55
@@ -125,6 +129,8 @@ follow_z = blur(root[:, 2], 0.7 * fps) - root[0, 2] + follow_height
 
 def follow_shot(step, more=None):
     shot = dict(follow, target=Vector((*follow_xy[step], follow_z[step])))
+    # Behind the robot for the climb, then round to its side for the roll and the landing.
+    shot["az"] += (swung - follow["az"]) * smooth((step - SWING[0]) / (SWING[1] - SWING[0]))
     if more:
         shot.update(more)
     return shot

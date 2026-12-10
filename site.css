@@ -1241,7 +1241,7 @@ body:has(dialog[open]) {
   font-weight: 600;
   letter-spacing: -0.005em;
 }
-.stage-tag span {
+.stage-tag.obstacle span {
   color: var(--soft);
   font-size: 0.88em;
   max-height: 0;
@@ -1251,7 +1251,7 @@ body:has(dialog[open]) {
     opacity 0.3s,
     max-height 0.3s;
 }
-.stage-tag.detail span {
+.stage-tag.obstacle.detail span {
   max-height: 1.4em;
   opacity: 1;
 }
@@ -1313,24 +1313,42 @@ body:has(dialog[open]) {
    of their drawing, and the count of probes that read a surface. */
 .stage-tag.measure {
   transform: translate(-50%, -50%);
-  display: block;
-  padding: 0.16rem 0.55rem 0.2rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.42em;
+  padding: 0.2rem 0.7rem 0.26rem;
   border-radius: 980px;
-  background: #0f1211cc;
-  font-size: clamp(0.82rem, 1.25vw, 1.19rem);
-  font-weight: 600;
+  background: #0f1211d9;
+  font-size: clamp(0.8rem, 1.12vw, 1.06rem);
   letter-spacing: 0;
 }
+/* The symbol as the paper sets it, its name in plain words, then its value. */
 .stage-tag.measure i {
   font-family: 'Times New Roman', Times, serif;
-  font-size: 1.16em;
+  font-size: 1.22em;
   font-weight: 400;
 }
-.stage-tag.measure b i {
+.stage-tag.measure i.vector {
   font-weight: 700;
+}
+.stage-tag.measure sub {
+  font-size: 0.68em;
+  font-weight: 400;
+}
+.stage-tag.measure span {
+  color: var(--fg);
+  font-weight: 600;
+}
+.stage-tag.measure b {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 .stage-tag.reach {
   color: #9af0dc;
+}
+/* In the tall picture the three tags stand closer, so the reach moves up its line. */
+.stage-labels.beside .stage-tag.reach {
+  transform: translate(-62%, -135%);
 }
 .stage-tag.gap {
   color: #ff9d57;

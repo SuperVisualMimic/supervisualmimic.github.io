@@ -47,9 +47,14 @@ const labelers = {
   // The probes: what the close view measures, and how many probes read a surface.
   probes(spec, layout, labels) {
     const cm = (metres) => String(Math.round(metres * 1000) / 10);
-    const reach = tag(labels, 'measure reach', `<i>ρ</i> = ${cm(spec.reachMeters)} cm`);
-    const gap = tag(labels, 'measure gap', `<i>d<sub>p</sub></i> = ${cm(spec.selected.clearanceMeters)} cm`);
-    const normal = tag(labels, 'measure normal', '<b><i>n</i></b><sub><i>p</i></sub>');
+    // Each symbol of the paper's figure, with what it stands for.
+    const reach = tag(labels, 'measure reach', `<i>ρ</i><span>reach</span><b>${cm(spec.reachMeters)} cm</b>`);
+    const gap = tag(
+      labels,
+      'measure gap',
+      `<i>d<sub>p</sub></i><span>clearance</span><b>${cm(spec.selected.clearanceMeters)} cm</b>`,
+    );
+    const normal = tag(labels, 'measure normal', '<i class="vector">n<sub>p</sub></i><span>surface normal</span>');
     const count = tag(labels, 'count', '');
     const anchors = spec.anchors;
     return (f) => {
