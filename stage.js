@@ -67,6 +67,16 @@ const labelers = {
       place(count, anchors.head[f], counting);
     };
   },
+  // The simulators: each render's name over its part of the picture, and
+  // which of them carries the robot.
+  transfer(spec, layout, labels) {
+    const names = spec.simulators.map((name) => tag(labels, 'sim', `<b>${name}</b>`));
+    return (f) =>
+      names.forEach((element, k) => {
+        element.classList.toggle('now', spec.band[f] === k);
+        place(element, spec.anchors.bands[f][k], true);
+      });
+  },
 };
 
 export function initializeStages() {

@@ -1,0 +1,72 @@
+{
+  "clip": "course__597_dashvault-catvault-highclimb94",
+  "split": "held-out test clips",
+  "terrainVariant": 8,
+  "repeat": 0,
+  "policy": {
+    "export": "deploy/with-tracker-s2/policy.onnx",
+    "trainingSeed": 2,
+    "interface": "vision",
+    "fineTuning": "none"
+  },
+  "recording": {
+    "method": "Three recorded trials of the same exported policy on the same course, one in each simulator, from the cross-simulator benchmark. Each simulator's own renderer draws its own trial's recorded poses from one shared camera. The picture shows the first trial left of the first hand-off line, the second between the lines and the third right of the second line. A line stands where the two trials beside it place the robot alike, and a trial is shifted by whole control steps so that both cross the line together. No pose is interpolated or retimed.",
+    "controlHz": 50,
+    "playedAt": "half the recorded rate when Play is pressed",
+    "shownFromSeconds": 2.66,
+    "shownThroughSeconds": 5.92,
+    "obstacle": "first of three: a dash vault over a 0.76 m box",
+    "depthCamera": "each simulator's own, as in the paper's figure"
+  },
+  "simulators": [
+    {
+      "name": "Isaac Sim",
+      "part": "run-up and jump",
+      "condition": "isaac_native",
+      "obstaclesCleared": 3,
+      "obstacles": 3,
+      "trialSucceeded": true,
+      "shiftSteps": 1,
+      "renderer": "Isaac Sim RTX path tracing"
+    },
+    {
+      "name": "MuJoCo",
+      "part": "over the box and landing",
+      "condition": "mujoco",
+      "obstaclesCleared": 3,
+      "obstacles": 3,
+      "trialSucceeded": true,
+      "shiftSteps": 0,
+      "renderer": "MuJoCo OpenGL"
+    },
+    {
+      "name": "Genesis",
+      "part": "running on",
+      "condition": "genesis_native",
+      "obstaclesCleared": 3,
+      "obstacles": 3,
+      "trialSucceeded": true,
+      "shiftSteps": 0,
+      "renderer": "Genesis Nyx path tracing"
+    }
+  ],
+  "handOffs": [
+    {
+      "metresPastBoxCentre": -0.6,
+      "from": "Isaac Sim",
+      "to": "MuJoCo",
+      "atSeconds": 3.87,
+      "meanGapCm": 3.4,
+      "largestGapCm": 11.6
+    },
+    {
+      "metresPastBoxCentre": 1.75,
+      "from": "MuJoCo",
+      "to": "Genesis",
+      "atSeconds": 4.96,
+      "meanGapCm": 1.8,
+      "largestGapCm": 7.4
+    }
+  ],
+  "looks": "Floors, backdrops and box materials are the observer looks of the paper's figure and differ by simulator on purpose. Photographic materials are from Poly Haven (CC0). Physics, poses and policy inputs are those of the recorded trials."
+}
