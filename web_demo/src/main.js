@@ -11,7 +11,7 @@ import { setupCourseEditor } from './course-editor.js';
 import { CourseRun, recordedCourseCommands } from './course-run.js';
 import { ObstacleReplay } from './obstacle-replay.js';
 import { report } from './selftest.js';
-import { showPanel } from '../mobile.js?v=4';
+import { showPanel } from '../mobile.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);

@@ -1,6 +1,6 @@
-/* The simulator's controls are a row of pills along the top, which wraps where
-   it has to. A pill opens its card under the row (mobile.js places it), and
-   the first pill, the invitation to take the keys, is filled. */
+/* The simulator's controls are a stack of pills down the left edge. A pill
+   opens its card under itself (mobile.js places it), and the first pill, the
+   invitation to take the keys, is filled. */
 :root {
   --pill: rgba(245, 245, 247, 0.18);
   --pill-hover: rgba(245, 245, 247, 0.3);
@@ -17,8 +17,8 @@
 }
 #compact-menu {
   display: none;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
 }
 #compact-menu button[aria-controls] {
@@ -82,6 +82,7 @@
   transform: rotate(45deg);
 }
 #compact-menu button[aria-expanded='true'] {
+  margin-bottom: var(--card-space, 0px);
   background: var(--pill-strong);
   color: var(--pill-strong-ink);
 }
@@ -107,8 +108,8 @@
 html[data-embedded] #compact-menu .scene-launch {
   display: inline-flex;
 }
-/* An open card: under the row at its pill, as wide as its content needs,
-   scrolling when the space above the route bar is short. */
+/* An open card: under its pill, as wide as its content needs, scrolling when
+   the space above the route bar is short. */
 #side.compact-open,
 #eye.compact-open,
 #controls.compact-open {
@@ -124,32 +125,26 @@ html[data-embedded] #compact-menu .scene-launch {
   #compact-menu {
     position: fixed;
     z-index: 2;
-    inset: 8px 8px auto 8px;
+    inset: 8px auto auto 8px;
     display: flex;
-    gap: 6px;
+    gap: 7px;
   }
   #compact-menu button[aria-controls] {
-    min-height: 38px;
-    padding: 0 10px 0 6px;
-    gap: 6px;
-    font-size: 13px;
+    min-height: 40px;
+    padding: 0 15px 0 7px;
+    gap: 8px;
+    font-size: 14px;
   }
   #compact-menu button[aria-controls] i {
-    width: 24px;
-    height: 24px;
-  }
-  #compact-menu button[aria-controls] i::before,
-  #compact-menu button[aria-controls] i::after {
-    width: 10px;
+    width: 26px;
+    height: 26px;
   }
   #compact-menu .scene-launch {
-    min-height: 38px;
-    gap: 6px;
-    padding-right: 10px;
-    font-size: 13px;
+    min-height: 40px;
+    font-size: 14px;
   }
   #compact-menu .scene-launch::before {
-    width: 28px;
+    width: 30px;
   }
   #side,
   #eye,
@@ -246,12 +241,8 @@ html[data-theme='dark'][data-embedded] {
   html[data-embedded] #compact-menu {
     position: fixed;
     z-index: 2;
-    inset: 16px 206px auto 16px;
+    inset: 16px auto auto 16px;
     display: flex;
-  }
-  /* The obstacles' names move under the row. */
-  html[data-embedded] #chips {
-    top: calc(var(--menu-bottom, 60px) + 10px);
   }
   html[data-embedded] :is(#side, #controls) {
     display: none;
@@ -327,7 +318,7 @@ html[data-embedded] #pad .keys {
 }
 @media (max-width: 830px) {
   html[data-embedded] #chips {
-    inset: calc(var(--menu-bottom, 96px) + 8px) 8px auto auto;
+    inset: 48px 8px auto auto;
     max-width: 45%;
     pointer-events: none;
   }
@@ -351,13 +342,8 @@ html:not([data-embedded]) #side {
   #build-course {
     inset: 8px 8px auto auto;
   }
-  /* On its own page the row stops short of the scene builder's button, and
-     the obstacles' names sit under the row. */
-  html:not([data-embedded]) #compact-menu {
-    right: 200px;
-  }
   html:not([data-embedded]) #chips {
-    top: calc(var(--menu-bottom, 52px) + 8px);
+    top: 60px;
     max-width: min(45vw, calc(100% - 312px));
   }
   html:not([data-embedded]) #side {
@@ -368,7 +354,6 @@ html:not([data-embedded]) #side {
 @media (max-width: 440px) {
   html:not([data-embedded]) #compact-menu {
     top: 60px;
-    right: 8px;
   }
   html:not([data-embedded]) :is(#side, #eye, #controls) {
     top: var(--card-top, 103px);
