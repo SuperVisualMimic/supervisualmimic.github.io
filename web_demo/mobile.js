@@ -1,6 +1,6 @@
-// The simulator's controls as a stack of pill buttons. A pill opens its card
-// right under itself and the pills below move down, one card at a time.
-// "Control it yourself" is a mode of its own: its keys stay while a card is open.
+// The simulator's controls as a row of pill buttons. A pill opens its card
+// under the row, at the pill, one card at a time. "Control it yourself" is a
+// mode of its own: its keys stay while a card is open.
 const menu = document.querySelector('#compact-menu');
 const toggles = [...menu.querySelectorAll('[aria-controls]')];
 const hud = document.querySelector('#run-hud');
@@ -12,33 +12,25 @@ function set(button, open) {
   button.setAttribute('aria-expanded', String(open));
   panelOf(button).classList.toggle('compact-open', open);
 }
-// Put the open card under its pill, make room for it in the stack, and keep
-// it short enough for the pills below it and clear of the route bar.
+// Tell the page where the row ends, and put the open card under it at its
+// pill: inside the frame, and clear of the route bar when it would reach it.
 function place() {
-  for (const button of toggles) button.style.removeProperty('--card-space');
   if (getComputedStyle(menu).display === 'none') return;
+  const gap = 8;
+  const row = menu.getBoundingClientRect();
+  document.documentElement.style.setProperty('--menu-bottom', `${Math.round(row.bottom)}px`);
   const open = toggles.find((button) => !isMode(button) && isOpen(button) && button.offsetParent);
   if (!open) return;
   const card = panelOf(open);
-  const gap = parseFloat(getComputedStyle(menu).rowGap) || 8;
-  const left = menu.getBoundingClientRect().left;
-  const top = open.getBoundingClientRect().bottom + gap;
-  const pills = [...menu.querySelectorAll('button')];
-  const below = pills
-    .slice(pills.indexOf(open) + 1)
-    .filter((button) => button.offsetParent)
-    .reduce((sum, button) => sum + button.offsetHeight + gap, 0);
+  const top = row.bottom + gap;
   card.style.setProperty('--card-top', `${top}px`);
+  card.style.setProperty('--card-max', 'none');
+  const width = card.offsetWidth;
+  const left = Math.max(gap, Math.min(open.getBoundingClientRect().left, innerWidth - width - gap));
   card.style.setProperty('--card-left', `${left}px`);
   const bar = hud.getBoundingClientRect();
-  const floor = (left + card.offsetWidth + gap > bar.left ? bar.top : innerHeight) - gap;
-  card.style.setProperty('--card-max', 'none');
-  const whole = card.offsetHeight;
-  // Where the card and the pills below it do not both fit, on a phone with the
-  // keys out, the card lies over those pills instead of pushing them down.
-  const fits = whole <= floor - top - below;
-  card.style.setProperty('--card-max', `${Math.max(120, floor - top - (fits ? below : 0))}px`);
-  if (fits) open.style.setProperty('--card-space', `${whole + gap}px`);
+  const floor = (left + width + gap > bar.left && left < bar.right + gap ? bar.top : innerHeight) - gap;
+  card.style.setProperty('--card-max', `${Math.max(120, floor - top)}px`);
 }
 
 export function showPanel(id) {
@@ -59,5 +51,6 @@ menu.addEventListener('click', (event) => {
 document.querySelector('#view').addEventListener('pointerdown', () => showPanel(null));
 window.addEventListener('resize', place);
 const watcher = new ResizeObserver(place);
-for (const button of toggles) if (!isMode(button)) watcher.observe(panelOf(button));
+watcher.observe(menu);
 watcher.observe(hud);
+place();
