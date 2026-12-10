@@ -169,15 +169,6 @@
   <div class="featured-slot"></div>
   <p class="study-extra">Joint training also secures the hardest skill. By the end, all three seeds clear at least 15 of the 19 trials with the 1.34 m wall and roll. Without the tracker, one seed clears 15 and the other two clear none.</p>
 </article>
-<article class="study result-case" id="more-ablations" aria-labelledby="ablations-title">
-  <header class="study-head"><p class="eyebrow">Ablations · By the numbers</p><h3 id="ablations-title">What else keeps training fast?</h3></header>
-  <ul class="stat-tiles">
-    <li><strong>2.2<span>×</span></strong><p>faster training iterations when the policy gradient stops at the rendered depth image. The gradient given up changes its direction by less than 8°.</p></li>
-    <li><strong>1.6–2.2<span>×</span></strong><p>as many iterations for Adam to reach the imagined reward that Muon reaches.</p></li>
-    <li><strong>1.9<span>×</span></strong><p>the iteration time of state-based tracking. Vision adds 127 ms for depth rendering, image processing and visual encoding.</p></li>
-    <li><strong>998<span> of 1,110</span></strong><p>held-out trials completed across 13 obstacle types and multi-obstacle courses, over three seeds and two unseen terrain variants.</p></li>
-  </ul>
-</article>
 <article class="study featured result-case" id="command-following" aria-labelledby="commands-title">
   <header class="study-head"><p class="eyebrow">Capability · Command following</p><h3 id="commands-title">Does it go where it is told?</h3>
     <p class="lede">On flat ground and with no reference motion, we change the direction command and watch the response. Nothing in training rewards the policy for tracking a velocity.</p></header>

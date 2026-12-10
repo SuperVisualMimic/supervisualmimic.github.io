@@ -1032,41 +1032,6 @@ body:has(dialog[open]) {
 .result-table .evidence-note {
   text-align: center;
 }
-/* Ablations by the numbers: one tile for each. */
-.stat-tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(0.8rem, 1.6vw, 1.25rem);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.stat-tiles li {
-  padding: clamp(1.5rem, 3.2vw, 2.6rem);
-  border-radius: var(--r);
-  background: var(--band);
-}
-.stat-tiles strong {
-  display: block;
-  font-size: clamp(2.6rem, 5.2vw, 4.4rem);
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.02;
-  font-variant-numeric: tabular-nums;
-}
-.stat-tiles strong span {
-  font-size: 0.5em;
-  letter-spacing: -0.01em;
-  color: var(--soft);
-}
-.stat-tiles p {
-  margin-top: 0.8rem;
-  max-width: 34em;
-  color: var(--muted);
-  font-size: 1.06rem;
-  line-height: 1.4;
-  text-wrap: pretty;
-}
 /* The same policy in three simulators. */
 .transfer-figure {
   margin: 0 0 clamp(1.8rem, 3.5vw, 2.8rem);
@@ -1564,9 +1529,6 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 760px) {
-  .stat-tiles {
-    grid-template-columns: minmax(0, 1fr);
-  }
   .course-scores {
     gap: 1.2rem;
   }
