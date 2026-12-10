@@ -1,5 +1,6 @@
 import { initializeFigures } from './plots.js';
 import { initializeVault } from './vault.js';
+import { initializeCourse } from './course.js';
 import { initializeSimulator } from './simulator.js';
 import { motionMedia } from './web_demo/src/motion-media.js';
 
@@ -10,6 +11,7 @@ const rail = byId('motion-rail');
 const motionDialog = byId('motion-dialog');
 const runInSimulator = initializeSimulator();
 initializeVault();
+initializeCourse();
 const video = byId('motion-video');
 const previewToggle = byId('toggle-previews');
 const visiblePreviews = new Set();
@@ -141,33 +143,6 @@ motionDialog.addEventListener('close', () => {
   video.removeAttribute('src');
   video.load();
   syncPreviews();
-});
-
-const courseFilm = byId('course-film');
-const chapters = [...document.querySelectorAll('.film-chapters button')];
-for (const chapter of chapters) {
-  chapter.addEventListener('click', () => {
-    const time = Number(chapter.dataset.time);
-    if (courseFilm.readyState >= HTMLMediaElement.HAVE_METADATA) courseFilm.currentTime = time;
-    else
-      courseFilm.addEventListener(
-        'loadedmetadata',
-        () => {
-          courseFilm.currentTime = time;
-        },
-        { once: true },
-      );
-    courseFilm.play().catch(() => {});
-  });
-}
-courseFilm.addEventListener('timeupdate', () => {
-  const selected = chapters.findLast(
-    (button) => courseFilm.currentTime >= Number(button.dataset.time),
-  );
-  for (const button of chapters) {
-    if (button === selected) button.setAttribute('aria-current', 'step');
-    else button.removeAttribute('aria-current');
-  }
 });
 
 byId('results-build').addEventListener('click', () => runInSimulator({ builder: true }));

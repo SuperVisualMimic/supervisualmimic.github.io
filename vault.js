@@ -1,3 +1,5 @@
+import { createSheets } from './sheets.js';
+
 const clamp = (value) => Math.max(0, Math.min(1, value));
 
 export function initializeVault() {
@@ -14,8 +16,11 @@ export function initializeVault() {
   const button = document.querySelector('#vault-play');
   const slider = document.querySelector('#vault-frame');
   const phase = document.querySelector('#vault-phase');
-  const ctx = canvas.getContext('2d', { alpha: false });
-  const cache = new Map();
+  const sheetOf = (index) => Math.floor(index / spec.framesPerSheet);
+  const sheets = createSheets(canvas, {
+    onReady: (index) => spec && sheetOf(frame) === index && paint(),
+    onError: (index) => spec && sheetOf(frame) === index && fallback(),
+  });
   let spec,
     layout,
     frame,
@@ -66,57 +71,18 @@ export function initializeVault() {
   }
   function fallback() {
     stop();
-    cache.clear();
+    sheets.clear();
     canvas.hidden = true;
     playback.hidden = true;
-  }
-  function loadSheet(index) {
-    if (index < 0 || index >= spec.sheets.length || cache.has(index)) return;
-    const image = new Image();
-    const entry = { image, ready: false };
-    cache.set(index, entry);
-    image.src = 'media/' + spec.sheets[index];
-    image
-      .decode()
-      .then(() => {
-        if (cache.get(index) !== entry) return;
-        entry.ready = true;
-        if (Math.floor(frame / spec.framesPerSheet) === index) paint();
-      })
-      .catch(() => {
-        if (cache.get(index) !== entry) return;
-        cache.delete(index);
-        if (Math.floor(frame / spec.framesPerSheet) === index) fallback();
-      });
   }
   function paint(direction = 1) {
     if (!spec || playback.hidden) return;
     if (frame === spec.posterFrame) {
       canvas.hidden = true;
-      if (!reduced.matches && track.getBoundingClientRect().bottom > 0) {
-        loadSheet(Math.floor(frame / spec.framesPerSheet));
-      }
+      if (!reduced.matches && track.getBoundingClientRect().bottom > 0) sheets.load(frame);
       return;
     }
-    const index = Math.floor(frame / spec.framesPerSheet);
-    const adjacent = index + direction;
-    for (const key of cache.keys()) if (key !== index && key !== adjacent) cache.delete(key);
-    loadSheet(index);
-    loadSheet(adjacent);
-    const entry = cache.get(index);
-    if (!entry?.ready) return;
-    const local = frame % spec.framesPerSheet;
-    ctx.drawImage(
-      entry.image,
-      (local % spec.columns) * spec.width,
-      Math.floor(local / spec.columns) * spec.height,
-      spec.width,
-      spec.height,
-      0,
-      0,
-      spec.width,
-      spec.height,
-    );
+    if (!sheets.draw(frame, direction)) return;
     canvas.hidden = false;
     canvas.dataset.frame = frame;
   }
@@ -169,19 +135,18 @@ export function initializeVault() {
     layout = width;
     const oldFrame = frame;
     spec = null;
-    cache.clear();
+    sheets.use(null);
     stop();
     canvas.hidden = true;
     playback.hidden = true;
-    if (!ctx) return;
+    if (!sheets.supported) return;
     try {
       const response = await fetch('media/parkour-' + width + '-sequence.json');
       if (!response.ok) throw new Error('Unavailable vault sequence');
       const next = await response.json();
       if (layout !== width) return;
       spec = next;
-      canvas.width = spec.width;
-      canvas.height = spec.height;
+      sheets.use(spec);
       slider.max = spec.frameCount - 1;
       playback.hidden = false;
       if (manual && Number.isFinite(oldFrame)) setFrame(oldFrame, true);
@@ -222,7 +187,7 @@ export function initializeVault() {
   new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) {
       if (playing) stop();
-      cache.clear();
+      sheets.clear();
     }
   }).observe(pin);
   document.addEventListener('visibilitychange', () => {

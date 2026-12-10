@@ -1,0 +1,90 @@
+{
+  "course": "course__065_dashvault-speedvault-lowclimb",
+  "cohort": {
+    "set": "pairs",
+    "courses": 99,
+    "generationSeed": 12,
+    "trainingComparison": "Both adjacent obstacle transitions are absent from the training courses.",
+    "trainingCourses": 406,
+    "motionFile": "data/php_novel_npz/pairs/course__065_dashvault-speedvault-lowclimb.npz"
+  },
+  "policy": {
+    "checkpoint": "ours_seed2",
+    "iteration": 100000,
+    "trainingSeed": 2,
+    "interface": "vision",
+    "commandMode": "clock",
+    "rolloutSeed": 7,
+    "terrainVariant": 8
+  },
+  "recording": {
+    "method": "Fresh simulator rollout with the evaluated checkpoint and course configuration. Blender renders every second recorded robot pose with the collision boxes at their simulated positions. The opening frames, in which the obstacles travel from a line-up to those positions, are an illustration.",
+    "controlHz": 50.0,
+    "controlSteps": 1136,
+    "durationSeconds": 22.72,
+    "framesPerSecond": 25.0,
+    "introFrames": 80,
+    "continuous": true,
+    "obstaclesCleared": 3,
+    "obstacles": 3,
+    "finished": true,
+    "finalTargetDistanceMeters": 0.0283
+  },
+  "crossings": [
+    {
+      "action": "Dash vault",
+      "obstacleHeightMeters": 0.76,
+      "overObstacleFromSeconds": 4.28,
+      "overObstacleThroughSeconds": 4.48,
+      "confirmedClearSeconds": 4.72
+    },
+    {
+      "action": "Speed vault",
+      "obstacleHeightMeters": 0.61,
+      "overObstacleFromSeconds": 8.0,
+      "overObstacleThroughSeconds": 8.24,
+      "confirmedClearSeconds": 8.48
+    },
+    {
+      "action": "Low climb",
+      "obstacleHeightMeters": 0.764,
+      "overObstacleFromSeconds": 13.16,
+      "overObstacleThroughSeconds": 18.22,
+      "confirmedClearSeconds": 19.16
+    }
+  ],
+  "training": {
+    "familiar": [
+      {
+        "name": "Dash vault",
+        "heightMeters": 0.76,
+        "trainingCourses": 42,
+        "trainingClips": 41
+      },
+      {
+        "name": "Speed vault",
+        "heightMeters": 0.61,
+        "trainingCourses": 46,
+        "trainingClips": 16
+      },
+      {
+        "name": "Low climb",
+        "heightMeters": 0.764,
+        "trainingCourses": 120,
+        "trainingClips": 36
+      }
+    ],
+    "transitions": [
+      {
+        "from": "Dash vault",
+        "to": "Speed vault",
+        "trainingCourses": 0
+      },
+      {
+        "from": "Speed vault",
+        "to": "Low climb",
+        "trainingCourses": 0
+      }
+    ]
+  }
+}

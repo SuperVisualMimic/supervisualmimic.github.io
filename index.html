@@ -117,20 +117,36 @@
 <article class="study result-case" id="unseen-courses" aria-labelledby="courses-title">
   <header class="study-head"><p class="eyebrow">Generalization · Project evaluation</p><h3 id="courses-title">What happens on a new course?</h3>
     <p class="lede">We recombine familiar obstacles into unfamiliar routes. A completion counts only when the policy clears the entire course and finishes standing.</p></header>
-  <div class="course-layout">
-    <figure class="evidence-film course-film">
-      <video id="course-film" controls playsinline preload="none" poster="media/unseen-course.webp" width="960" height="540" aria-describedby="course-description"><source src="media/unseen-course.mp4" type="video/mp4"><track kind="captions" srclang="en" label="English narration" src="media/unseen-course.vtt" default></video>
-      <figcaption id="course-description"><strong>Dash vault, speed vault, low climb</strong>A narrated, continuous rollout of the seed-2 policy on course 065 from the unseen-pair set. Both transitions are new. The G1 clears all three obstacles and finishes upright.</figcaption>
-      <div class="film-chapters" aria-label="Jump to a moment in the rollout" role="group"><button type="button" data-time="3">Dash vault</button><button type="button" data-time="7">Speed vault</button><button type="button" data-time="12">Low climb</button><button type="button" data-time="18.9">Finish</button></div>
-    </figure>
-    <div class="course-scores"><div><strong>82.0<span>%</span></strong><p>of 99 courses completed with previously unseen obstacle pairs.</p></div><div><strong>48.3<span>%</span></strong><p>of 98 courses completed when obstacle pairs and spacing change and the course grows to four or five obstacles.</p></div><p class="evidence-note">Mean full-course completion across three training seeds. <a href="data/table_novel_courses.csv" download>Download course results</a></p></div>
+  <div class="course-track">
+    <div class="course-pin">
+      <div class="course-stage" role="group" aria-labelledby="courses-title" aria-describedby="course-description">
+        <div class="course-frame">
+          <picture>
+            <source media="(max-aspect-ratio: 19/25)" srcset="media/course-tall-poster.webp" width="720" height="960">
+            <img id="course-poster" src="media/course-wide-poster.webp" alt="Course 065 seen from above: a route runs from the start through a blue dash-vault box, a violet speed-vault box and an orange low-climb platform to the finish ring." width="1440" height="810" loading="lazy" decoding="async">
+          </picture>
+          <canvas id="course-canvas" aria-hidden="true" hidden></canvas>
+          <div class="course-labels" aria-hidden="true" hidden></div>
+        </div>
+        <p id="course-line" class="course-line" aria-hidden="true"></p>
+        <div class="course-controls" hidden>
+          <button id="course-play" class="square" type="button" aria-label="Play the course"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+          <input id="course-scrub" type="range" min="0" max="647" value="0" aria-label="Scrub through the course">
+          <div class="film-chapters" aria-label="Jump to a moment in the course" role="group"></div>
+        </div>
+      </div>
+    </div>
   </div>
-  <details class="transfer-more"><summary>How does the same policy transfer between simulators?</summary>
-    <p>We freeze one trained checkpoint (seed 2) and run the same 185 trials using the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats.</p>
-    <table class="evidence-table"><caption class="sr-only">Completed trials with analytic depth by simulator</caption><thead><tr><th scope="col">Simulator</th><th scope="col">Completed trials / 185</th></tr></thead><tbody><tr><th scope="row">MuJoCo Warp (training)</th><td>173</td></tr><tr><th scope="row">MuJoCo</th><td>165.7</td></tr><tr><th scope="row">Genesis</th><td>157.3</td></tr><tr><th scope="row">Isaac Sim</th><td>138.3</td></tr></tbody></table>
-    <a class="study-source" href="data/fig12_cross_sim.csv" download>Download transfer results</a>
-  </details>
-  <a id="results-build" class="scene-launch" href="#demo" aria-haspopup="dialog">Build your own scene</a>
+  <div class="course-rest">
+    <div class="course-scores"><div><strong>82.0<span>%</span></strong><p>of 99 courses completed with previously unseen obstacle pairs.</p></div><div><strong>48.3<span>%</span></strong><p>of 98 courses completed when obstacle pairs and spacing change and the course grows to four or five obstacles.</p></div><p class="evidence-note">Mean full-course completion across three training seeds. <a href="data/table_novel_courses.csv" download>Download course results</a></p></div>
+    <p id="course-description" class="course-description"><strong>Dash vault, speed vault, low climb</strong>Three obstacles from training are chained into course 065 of the unseen-pair set, then the seed-2 policy runs it once, start to finish. Neither transition appears in the 406 training courses. The G1 clears all three obstacles and finishes upright. The obstacles’ flight into place is drawn for illustration. Their final positions and every robot pose are recorded. <span class="course-links"><a href="media/course-rollout.json">Rollout record</a><a href="media/unseen-course.mp4">Narrated video of an earlier run</a></span></p>
+    <details class="transfer-more"><summary>How does the same policy transfer between simulators?</summary>
+      <p>We freeze one trained checkpoint (seed 2) and run the same 185 trials using the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats.</p>
+      <table class="evidence-table"><caption class="sr-only">Completed trials with analytic depth by simulator</caption><thead><tr><th scope="col">Simulator</th><th scope="col">Completed trials / 185</th></tr></thead><tbody><tr><th scope="row">MuJoCo Warp (training)</th><td>173</td></tr><tr><th scope="row">MuJoCo</th><td>165.7</td></tr><tr><th scope="row">Genesis</th><td>157.3</td></tr><tr><th scope="row">Isaac Sim</th><td>138.3</td></tr></tbody></table>
+      <a class="study-source" href="data/fig12_cross_sim.csv" download>Download transfer results</a>
+    </details>
+    <a id="results-build" class="scene-launch" href="#demo" aria-haspopup="dialog">Build your own scene</a>
+  </div>
 </article>
 </main>
 <footer><div class="wide footer-inner"><a class="wordmark" href="#overview"><svg aria-hidden="true"><use href="#brand"/></svg>SuperVisualMimic</a><span>Learning Perceptive Humanoid Control in Hours</span><a href="#overview">Back to top</a></div></footer>

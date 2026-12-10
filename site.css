@@ -998,8 +998,8 @@ body:has(dialog[open]) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  margin-top: 1rem;
 }
 .film-chapters button {
   padding: 0.42rem 0.95rem;
@@ -1080,17 +1080,11 @@ body:has(dialog[open]) {
   margin-top: 0.45rem;
   color: var(--muted);
 }
-.contact-grid,
-.course-layout {
+.contact-grid {
   display: grid;
   gap: clamp(1.8rem, 4.4vw, 4rem);
   align-items: start;
-}
-.contact-grid {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-}
-.course-layout {
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
 }
 .evidence-table {
   width: 100%;
@@ -1162,7 +1156,16 @@ body:has(dialog[open]) {
 }
 .course-scores {
   display: grid;
-  gap: 2.2rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.2rem clamp(1.5rem, 5vw, 4.5rem);
+  max-width: 860px;
+  margin-inline: auto;
+  text-align: center;
+}
+.course-scores div p {
+  max-width: 21em;
+  margin-inline: auto;
+  text-wrap: balance;
 }
 .course-scores strong {
   font-size: clamp(3.4rem, 6vw, 6rem);
@@ -1174,7 +1177,273 @@ body:has(dialog[open]) {
   letter-spacing: 0;
 }
 .course-scores .evidence-note {
+  grid-column: 1 / -1;
   margin: 0;
+}
+
+/* Course sequence. Scrolling lines the obstacles up and assembles the course;
+   the rollout then plays in real time. The frames fade to the page's black, so
+   the picture has no edge. */
+#unseen-courses {
+  width: 100%;
+  max-width: none;
+}
+#unseen-courses > .study-head,
+.course-rest {
+  width: min(1100px, calc(100% - 72px));
+  margin-inline: auto;
+}
+#unseen-courses > .study-head {
+  max-width: 900px;
+  margin-bottom: 0;
+}
+.course-track {
+  position: relative;
+  height: calc(300svh - var(--nav));
+}
+.course-pin {
+  position: sticky;
+  top: var(--nav);
+  height: calc(100svh - var(--nav));
+  display: grid;
+  place-items: center;
+  overflow: clip;
+}
+.course-stage {
+  width: min(100% - 24px, 1500px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.course-frame {
+  position: relative;
+  /* The largest 16:9 picture that leaves room for the line and the controls. */
+  width: min(100%, calc((100svh - var(--nav) - 9.6rem) * 16 / 9));
+  aspect-ratio: 16 / 9;
+}
+.course-frame img,
+.course-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.course-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.course-tag {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 0.55rem));
+  display: grid;
+  justify-items: center;
+  gap: 0.1rem;
+  white-space: nowrap;
+  font-size: clamp(0.75rem, 1vw, 0.94rem);
+  line-height: 1.25;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.course-tag.on {
+  opacity: 1;
+}
+.course-tag b {
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.course-tag span {
+  color: var(--soft);
+  font-size: 0.88em;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    opacity 0.3s,
+    max-height 0.3s;
+}
+.course-tag.detail span {
+  max-height: 1.4em;
+  opacity: 1;
+}
+.course-tag.obstacle b::before {
+  content: '';
+  display: inline-block;
+  width: 0.56em;
+  height: 0.56em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: var(--dot);
+  vertical-align: 0.06em;
+}
+.course-tag.pair {
+  transform: translate(-50%, 0.8rem);
+  font-size: clamp(0.69rem, 0.84vw, 0.8rem);
+}
+.course-tag.pair b {
+  padding: 0.22rem 0.62rem 0.24rem;
+  border-radius: 980px;
+  background: #1d1d1fe6;
+  box-shadow: inset 0 0 0 1px #48484a;
+  font-weight: 400;
+}
+.course-tag.pair b::before {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  background: var(--grad);
+  vertical-align: 0.08em;
+}
+.course-tag.mark {
+  transform: translate(-50%, clamp(0.9rem, 1.7vw, 1.6rem));
+  color: var(--soft);
+  font-size: clamp(0.69rem, 0.84vw, 0.8rem);
+}
+.course-tag.mark b {
+  font-weight: 400;
+}
+/* Tall picture: the course runs up the frame, so labels sit beside it. */
+.course-labels.beside .course-tag.obstacle {
+  transform: translate(0.6rem, -50%);
+  justify-items: start;
+}
+.course-labels.beside .course-tag.pair {
+  transform: translate(calc(-100% - 0.7rem), -50%);
+}
+.course-labels.beside .course-tag.mark {
+  transform: translate(calc(-100% - 0.9rem), -50%);
+}
+.course-labels.beside .course-tag.end {
+  transform: translate(-50%, calc(-100% - 0.7rem));
+}
+.course-line {
+  min-height: 2.5em;
+  margin-top: 0.2rem;
+  max-width: 34em;
+  color: var(--fg);
+  font-size: clamp(1.06rem, 1.75vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+.course-line.fresh {
+  animation: course-line 0.45s ease-out both;
+}
+@keyframes course-line {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.course-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem 0.9rem;
+  width: min(100%, 880px);
+  min-width: 0;
+  margin-top: 0.5rem;
+}
+.course-controls[hidden],
+.course-labels[hidden],
+.course-frame canvas[hidden] {
+  display: none;
+}
+#course-scrub {
+  flex: 1 1 8rem;
+  min-width: 5rem;
+  max-width: 300px;
+  height: 16px;
+  margin: 0;
+  cursor: ew-resize;
+  appearance: none;
+  background: transparent;
+  --progress: 0%;
+}
+#course-scrub::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(to right, var(--fg) var(--progress), #48484a var(--progress));
+}
+#course-scrub::-moz-range-track {
+  height: 2px;
+  background: #48484a;
+}
+#course-scrub::-moz-range-progress {
+  height: 2px;
+  background: var(--fg);
+}
+#course-scrub::-webkit-slider-thumb {
+  appearance: none;
+  background: #fff;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-top: -3.5px;
+}
+#course-scrub::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: 0;
+  background: #fff;
+}
+.course-controls .film-chapters {
+  flex: none;
+  flex-wrap: nowrap;
+}
+.course-controls .film-chapters button {
+  flex: none;
+  white-space: nowrap;
+}
+.course-rest {
+  margin-top: clamp(1rem, 3vw, 2.6rem);
+}
+.course-description {
+  max-width: 62ch;
+  margin: clamp(2.2rem, 4vw, 3.4rem) auto 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}
+.course-description strong {
+  display: block;
+  color: var(--fg);
+  margin-bottom: 0.3rem;
+  font-size: 1.31rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.course-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 1.6rem;
+  margin-top: 0.8rem;
+}
+.course-description a {
+  color: var(--blue);
+}
+.course-description a::after {
+  content: ' \203A';
+}
+.course-description a:hover {
+  text-decoration: underline;
+}
+@media (max-aspect-ratio: 19/25) {
+  .course-stage {
+    width: calc(100% - 12px);
+  }
+  .course-frame {
+    width: min(100%, calc((100svh - var(--nav) - 9.4rem) * 3 / 4));
+    aspect-ratio: 3 / 4;
+  }
 }
 .transfer-more {
   margin: 3rem 0 2rem;
@@ -1275,16 +1544,39 @@ body:has(dialog[open]) {
   }
 }
 @media (max-width: 760px) {
-  .contact-grid,
-  .course-layout {
+  .contact-grid {
     grid-template-columns: 1fr;
   }
   .course-scores {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.2rem;
   }
-  .course-scores .evidence-note {
-    grid-column: 1/-1;
+  .course-controls {
+    flex-wrap: wrap;
+  }
+  .course-controls .film-chapters {
+    flex: 1 1 100%;
+    order: 3;
+    gap: 0.3rem;
+    min-width: 0;
+    justify-content: safe center;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .course-controls .film-chapters::-webkit-scrollbar {
+    display: none;
+  }
+  .course-controls .film-chapters button {
+    padding: 0.36rem 0.62rem;
+    font-size: 0.75rem;
+  }
+  #course-scrub {
+    max-width: none;
+  }
+}
+@media (max-width: 360px) {
+  .course-controls .film-chapters button {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.69rem;
   }
 }
 @media (max-width: 650px) {
@@ -1294,8 +1586,13 @@ body:has(dialog[open]) {
   }
   .wrap,
   .wide,
-  .study {
+  .study,
+  #unseen-courses > .study-head,
+  .course-rest {
     width: calc(100% - 36px);
+  }
+  #unseen-courses {
+    width: 100%;
   }
   .mast-inner {
     gap: 0.65rem;
@@ -1516,6 +1813,15 @@ body:has(dialog[open]) {
   .featured .replay {
     display: none;
   }
+  /* Without scroll-driven motion the scene is one screen with its controls. */
+  .course-track {
+    height: auto;
+  }
+  .course-pin {
+    position: static;
+    height: auto;
+    padding-block: 2rem;
+  }
 }
 .vault-playback[hidden],
 .hero-scene canvas[hidden] {
@@ -1552,6 +1858,17 @@ body:has(dialog[open]) {
     visibility: visible;
   }
   .vault-controls {
+    display: none;
+  }
+  .course-track {
+    height: auto;
+  }
+  .course-pin {
+    position: static;
+    height: auto;
+    padding-block: 2rem;
+  }
+  .course-line {
     display: none;
   }
 }
