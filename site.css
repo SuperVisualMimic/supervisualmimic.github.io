@@ -232,6 +232,8 @@ nav,
   --detail-opacity: 0;
   --gpu-opacity: 0;
   --stat-opacity: 0;
+  --rise: 0;
+  --lift: 0px;
   --controls-opacity: 1;
 }
 .hero-pin {
@@ -337,7 +339,7 @@ nav,
 .gpu-stat strong {
   display: flex;
   align-items: baseline;
-  gap: 0.22em;
+  gap: 0.2em;
   color: var(--fg);
   font-size: 1.95em;
   font-weight: 600;
@@ -389,6 +391,8 @@ nav,
   justify-items: center;
   text-align: center;
   pointer-events: none;
+  /* It comes up with the card, from as far below as the card stood. */
+  transform: translateY(calc((1 - var(--rise)) * var(--lift)));
 }
 h1,
 h2,
@@ -1925,6 +1929,7 @@ body:has(dialog[open]) {
     --detail-opacity: 1;
     --gpu-opacity: 1;
     --stat-opacity: 1;
+    --rise: 1;
   }
   .hero-pin {
     position: static;

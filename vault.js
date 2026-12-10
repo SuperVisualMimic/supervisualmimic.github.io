@@ -16,14 +16,16 @@ export function initializeVault() {
   // On a very wide or very tall screen the opening shows the whole frame, not a crop of it.
   const extreme = matchMedia('(min-aspect-ratio: 13/5), (max-aspect-ratio: 2/5)');
   // The scroll, as fractions of the track: the vault, the pull back to the
-  // card, what the card did, then the name and the lines around it.
+  // card, what the card did, the card alone, then the card rising as the name
+  // and the lines around it come in under it.
   const VAULT = 0.44;
   const PULL = [0.22, 0.47];
   const CARD = [0.27, 0.43];
-  const STAT = [0.45, 0.54];
-  const TITLE = [0.54, 0.64];
-  const NAME = [0.67, 0.8];
-  const DETAIL = [0.8, 0.9];
+  const STAT = [0.41, 0.5];
+  const RISE = [0.57, 0.71];
+  const TITLE = [0.6, 0.71];
+  const NAME = [0.73, 0.84];
+  const DETAIL = [0.84, 0.92];
   const CHROME = [0.17, 0.26];
   const canvas = document.querySelector('#vault-canvas');
   const playback = track.querySelector('.vault-playback');
@@ -50,6 +52,8 @@ export function initializeVault() {
   let fill = 1,
     shiftX = 0,
     shiftY = 0;
+  // How far below its resting place the card stands while it is alone on the screen.
+  let lift = 0;
 
   // The card and its window where they rest, read with the card's transform taken off.
   function measureCard() {
@@ -64,15 +68,22 @@ export function initializeVault() {
     fill = extreme.matches ? Math.min(across, down) : Math.max(across, down) * 1.002;
     shiftX = frame.left + frame.width / 2 - (glass.left + glass.width / 2);
     shiftY = frame.top + frame.height / 2 - (glass.top + glass.height / 2);
+    // Alone, the card sits in the middle of the screen under the masthead.
+    const bar = mast.getBoundingClientRect().height;
+    lift = frame.top + bar + (frame.height - bar) / 2 - (card.top + card.height / 2);
+    track.style.setProperty('--lift', `${lift.toFixed(1)}px`);
     gpu.style.transformOrigin = `${glass.left + glass.width / 2 - card.left}px ${glass.top + glass.height / 2 - card.top}px`;
   }
   // The camera pulls back toward one fixed point, so the window shrinks and
-  // drifts to its place in the card at one rate.
-  function frameCard(pull) {
+  // drifts to its place in the card at one rate. The card comes to rest in the
+  // middle of the screen and rises from there when the name arrives.
+  function frameCard(pull, rise) {
     const scale = Math.pow(fill, 1 - pull);
     const away = fill > 1.001 ? (scale - 1) / (fill - 1) : 1 - pull;
+    const x = shiftX * away;
+    const y = shiftY * away + lift * (1 - rise) * (1 - away);
     gpu.style.transform =
-      pull >= 1 ? 'none' : `translate(${(shiftX * away).toFixed(2)}px, ${(shiftY * away).toFixed(2)}px) scale(${scale.toFixed(5)})`;
+      pull >= 1 && rise >= 1 ? 'none' : `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${scale.toFixed(5)})`;
   }
 
   function measureName() {
@@ -152,7 +163,9 @@ export function initializeVault() {
     const title = stage(p, ...TITLE);
     const detail = stage(p, ...DETAIL);
     const chrome = 1 - stage(p, ...CHROME);
-    frameCard(stage(p, ...PULL));
+    const rise = stage(p, ...RISE);
+    frameCard(stage(p, ...PULL), rise);
+    track.style.setProperty('--rise', rise.toFixed(4));
     track.style.setProperty('--gpu-opacity', stage(p, ...CARD).toFixed(4));
     track.style.setProperty('--stat-opacity', stage(p, ...STAT).toFixed(4));
     track.style.setProperty('--title-opacity', title.toFixed(4));
