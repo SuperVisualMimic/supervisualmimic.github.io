@@ -2,7 +2,7 @@
 
 The first two charts reproduce the checkpoint curves in the synced Overleaf manuscript’s `figures/php_efficiency.pdf` and `figures/learning_paradigms.pdf`. Their captions and endpoint summaries appear in `sections/experiments/training_efficiency.tex`. The PHP figure was last changed in paper commit `5bcb541`, which draws PHP’s student as the mean of three seeds over their range. The joint-training and command-following charts further down use the data behind the manuscript’s `figures/joint_training.pdf` and `figures/command_following.pdf`.
 
-Each downloadable CSV gives the iteration, mean elapsed GPU-hours, mean successful trials and number of seeds. For multiple seeds the two additional columns give the lowest and highest score at that checkpoint. The plotted lines connect checkpoint means directly, with no temporal smoothing. MuJoCo Warp training uses an RTX PRO 6000 Blackwell. A trial counts when the robot crosses all obstacles and finishes on its feet.
+For every checkpoint the chart data hold the mean elapsed GPU-hours and the mean successful trials, and for several seeds the lowest and highest score, which the charts shade. The plotted lines connect checkpoint means directly, with no temporal smoothing. The page offers no downloads; these notes and `data/featured.json` are the record. MuJoCo Warp training uses an RTX PRO 6000 Blackwell. A trial counts when the robot crosses all obstacles and finishes on its feet.
 
 ## PHP benchmark
 
@@ -14,7 +14,7 @@ SuperVisualMimic first scores 40/40 after 1.457, 1.262 and 1.576 GPU-hours in se
 
 The SuperVisualMimic curve uses the three `a-ours-probes-rerun-100k` seeds in `results/efficiency/fig8_training_variants.csv`. The DAgger, DAgger + PPO, model-based PPO and model-free PPO curves use the corresponding runs in `results/efficiency/fig2_methods.csv`. DAgger starts from the teacher’s decoder. DAgger + PPO trains the student from scratch. Each checkpoint first averages scores from clock commands and the progress-based route commander, then averages the three seed scores. Each student’s elapsed time includes its own teacher. The teacher phase ends at 4.0715 GPU-hours, midway between the two student methods’ initial plotted checkpoints.
 
-Both PPO baselines have measured curves. They share a legend item and color in the PDF. The project site identifies them individually. The model-free PPO data extend past the figure’s 14-hour viewing window, and the CSV includes the full run.
+Both PPO baselines have measured curves. They share a legend item and color in the PDF. The project site identifies them individually. The model-free PPO data extend past the figure’s 14-hour viewing window, and the chart data include the full run.
 
 | Method | Manuscript score (of 185) | Last four checkpoint times, mean across seeds (GPU-hours) | Last single plotted checkpoint |
 | --- | ---: | --- | ---: |
@@ -22,7 +22,7 @@ Both PPO baselines have measured curves. They share a legend item and color in t
 | DAgger + PPO | 128.8 | 11.403–12.287 | 128.17 |
 | DAgger | 117.8 | 9.720–10.393 | 126.67 |
 
-For DAgger, directly averaging the 12 unrounded scores in the final four checkpoints gives 117.875. Averaging the one-decimal per-seed summaries (117.2, 118.1, 118.2) gives 117.83, consistent with the manuscript’s displayed 117.8. The chart and CSV retain the measured checkpoint values.
+For DAgger, directly averaging the 12 unrounded scores in the final four checkpoints gives 117.875. Averaging the one-decimal per-seed summaries (117.2, 118.1, 118.2) gives 117.83, consistent with the manuscript’s displayed 117.8. The chart retains the measured checkpoint values.
 
 ## Joint training
 

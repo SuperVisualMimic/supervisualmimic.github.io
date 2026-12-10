@@ -48,7 +48,7 @@ function renderChart(panel, area, id, story) {
     'title',
     { id: id + '-title' },
     svg,
-    `${panel.title}. ${panel.y.label} by ${panel.x.label}. Plotted values are available in the table below.`,
+    `${panel.title}. ${panel.y.label} by ${panel.x.label}.`,
   );
   svgNode('text', { x: left, y: 15, class: 'chart-axis' }, svg, panel.y.label);
   for (const tick of panel.y.ticks) {
@@ -190,7 +190,7 @@ function renderChart(panel, area, id, story) {
       const intervals = series.points.filter((p) => p.length >= 4);
       if (intervals.length) {
         const envelope = scalePoints(intervals, 2).concat(scalePoints(intervals, 3).reverse());
-        svgNode('polygon', { points: coordinates(envelope), fill: color, opacity: 0.18 }, trace);
+        svgNode('polygon', { points: coordinates(envelope), fill: color, opacity: 0.32 }, trace);
       }
       svgNode(
         'polyline',
@@ -402,34 +402,6 @@ function renderChart(panel, area, id, story) {
   return showProgress;
 }
 
-function fillTable(panel, container) {
-  const table = document.createElement('table');
-  const hasRange = panel.series.some((s) => s.points.some((p) => p.length === 4));
-  const header = table.createTHead().insertRow();
-  for (const text of [
-    'Series',
-    panel.x.label,
-    panel.y.label,
-    ...(hasRange ? ['Low', 'High'] : []),
-  ]) {
-    const th = document.createElement('th');
-    th.scope = 'col';
-    th.textContent = text;
-    header.append(th);
-  }
-  const body = table.createTBody();
-  for (const series of panel.series) {
-    for (const [x, y, low, high] of series.points) {
-      const row = body.insertRow();
-      const fields = [series.name, tickLabel(panel.x, x), fmt(y)];
-      if (hasRange)
-        fields.push(low === undefined ? '—' : fmt(low), high === undefined ? '—' : fmt(high));
-      for (const text of fields) row.insertCell().textContent = text;
-    }
-  }
-  container.replaceChildren(table);
-}
-
 function element(tag, className, text) {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -610,8 +582,6 @@ function makePanel(panel, finding, id, observe, feature, index = 0) {
   const block = element('section', 'study-panel');
   block.innerHTML = `<div class="plot-main">
     <h4></h4><div class="chart-area"></div><div class="plot-legend"></div><p class="plot-note"></p>
-    <div class="plot-tools"><button class="text-control replay"><svg class="icon" aria-hidden="true"><use href="#rewind"/></svg>Replay plot</button>
-    <details><summary>View plotted data</summary><div class="table-scroll"></div></details></div>
   </div><div class="plot-finding"><strong></strong><p></p></div>`;
   const area = block.querySelector('.chart-area'),
     legend = block.querySelector('.plot-legend');
@@ -633,14 +603,6 @@ function makePanel(panel, finding, id, observe, feature, index = 0) {
       step.append(element('strong', '', value), element('p', '', text));
       output.append(step);
     }
-    const download = element('a', 'study-source', 'Download CSV');
-    download.href = feature.csv;
-    download.download = '';
-    block.querySelector('.plot-tools').append(download);
-    const notes = element('a', 'study-source', 'Download calculation notes');
-    notes.href = feature.provenance;
-    notes.download = '';
-    block.querySelector('details').append(notes);
   } else {
     output.querySelector('strong').textContent = finding.value;
     output.querySelector('p').textContent = finding.label;
@@ -658,20 +620,12 @@ function makePanel(panel, finding, id, observe, feature, index = 0) {
     item.append(swatch, series.name);
     legend.append(item);
   }
-  const details = block.querySelector('details');
-  details.addEventListener('toggle', () => {
-    const container = details.querySelector('.table-scroll');
-    if (details.open && !container.firstChild) fillTable(panel, container);
-  });
-
   track.append(block);
   const items = [...legend.children];
   const steps = [...output.querySelectorAll('.story-step')];
   let draw,
     width = -1,
-    progress = -1,
-    replayRequest = 0,
-    replayAt = null;
+    progress = -1;
   function paint(value) {
     const p = limit(value);
     const needsChart = width !== area.clientWidth;
@@ -701,11 +655,6 @@ function makePanel(panel, finding, id, observe, feature, index = 0) {
     }
     block.dataset.playback = p >= 0.94 ? 'complete' : p === 0 ? 'waiting' : 'drawing';
   }
-  function cancelReplay() {
-    cancelAnimationFrame(replayRequest);
-    replayRequest = 0;
-    replayAt = null;
-  }
   function update() {
     const rect = track.getBoundingClientRect();
     const height = block.offsetHeight;
@@ -722,38 +671,11 @@ function makePanel(panel, finding, id, observe, feature, index = 0) {
       '--plot-pin',
       Math.round(pin - overflow * limit((scrollProgress - 0.32) / 0.48)) + 'px',
     );
-    if (motionPreference.matches) {
-      cancelReplay();
-      paint(1);
-      return;
-    }
-    if (replayAt === window.scrollY) {
-      paint(progress);
-      return;
-    }
-    if (replayAt !== null) cancelReplay();
-    paint(scrollProgress);
+    paint(motionPreference.matches ? 1 : scrollProgress);
   }
-  block.querySelector('.replay').addEventListener('click', () => {
-    cancelReplay();
-    if (motionPreference.matches) {
-      paint(1);
-      return;
-    }
-    replayAt = window.scrollY;
-    const start = performance.now();
-    const duration = story ? 5600 : Math.min(5400, Math.max(1400, panel.series.length * 850));
-    paint(0);
-    function tick(now) {
-      paint((now - start) / duration);
-      if (progress < 1) replayRequest = requestAnimationFrame(tick);
-    }
-    replayRequest = requestAnimationFrame(tick);
-  });
   observe(track, {
     update,
     leave() {
-      cancelReplay();
       if (draw)
         paint(motionPreference.matches || track.getBoundingClientRect().bottom <= 0 ? 1 : 0);
     },
@@ -762,7 +684,8 @@ function makePanel(panel, finding, id, observe, feature, index = 0) {
 }
 
 async function readData(url) {
-  const response = await fetch(url);
+  // Revalidate, so that rebuilt chart data shows without waiting out a cached copy.
+  const response = await fetch(url, { cache: 'no-cache' });
   if (!response.ok) throw new Error('Could not load ' + url);
   return response.json();
 }

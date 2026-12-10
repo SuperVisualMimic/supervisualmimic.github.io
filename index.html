@@ -26,7 +26,6 @@
   <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
   <symbol id="scan" viewBox="0 0 24 24"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4M8 12h8"/></symbol>
   <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-  <symbol id="rewind" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></symbol>
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
   <symbol id="external" viewBox="0 0 24 24"><path d="M14 3h7v7m-1-6L10 14m0-10H4v16h16v-6"/></symbol>
   <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
@@ -159,7 +158,7 @@
   <figure class="transfer-figure"><img src="media/cross-sim.webp" alt="The same policy clearing a box in MuJoCo, Isaac Sim and Genesis." width="1625" height="622" loading="lazy" decoding="async"></figure>
   <div class="result-table"><table class="evidence-table"><caption>Successful trials of the same exported policy</caption><thead><tr><th scope="col">Simulator</th><th scope="col">All<br><small>of 185</small></th><th scope="col">Single obstacle<br><small>of 83</small></th><th scope="col">Courses<br><small>of 102</small></th></tr></thead>
       <tbody><tr><th scope="row">MuJoCo Warp (training)</th><td>173</td><td>83</td><td>90</td></tr><tr><th scope="row">MuJoCo</th><td>165.7</td><td>80.3</td><td>85.3</td></tr><tr><th scope="row">Genesis</th><td>157.3</td><td>80.0</td><td>77.3</td></tr><tr><th scope="row">Isaac Sim</th><td>138.3</td><td>72.3</td><td>66.0</td></tr></tbody></table>
-    <p class="evidence-note">The checkpoint is seed 2 and every simulator uses the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats. <a href="data/fig12_cross_sim.csv" download>Download transfer results</a></p></div>
+    <p class="evidence-note">The checkpoint is seed 2 and every simulator uses the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats.</p></div>
 </article>
 <article class="study staged result-case" id="unseen-courses" aria-labelledby="courses-title">
   <header class="study-head"><p class="eyebrow">Generalization · Project evaluation</p><h3 id="courses-title">What happens on a new course?</h3>

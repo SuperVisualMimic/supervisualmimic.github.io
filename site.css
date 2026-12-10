@@ -357,7 +357,6 @@ h4 {
 /* Text links end in a chevron. */
 .hero-result,
 .results-links a,
-.study-source,
 .evidence-note a {
   color: var(--blue);
 }
@@ -656,65 +655,9 @@ h2 {
 .plot-main:focus-within {
   opacity: 1;
 }
-.plot-tools {
-  display: flex;
-  align-items: center;
-  gap: 1.3rem;
-  flex-wrap: wrap;
-  padding-top: 0.9rem;
-}
-.text-control,
-details summary,
-.study-source {
-  cursor: pointer;
-  font-size: 0.88rem;
-}
-.text-control,
-.plot-tools summary {
-  color: var(--soft);
-}
-.text-control,
-.study-source {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border: 0;
-  padding: 0;
-}
-.text-control .icon,
-.study-source .icon {
-  width: 14px;
-  height: 14px;
-}
-.text-control:hover,
-.plot-tools summary:hover {
-  color: #fff;
-}
-.study-source:hover,
 .footer-inner > a:last-child:hover {
   text-decoration: underline;
   text-underline-offset: 0.2em;
-}
-.plot-tools details {
-  flex: 0 0 auto;
-}
-.table-scroll {
-  max-height: 230px;
-  overflow: auto;
-  margin-top: 0.65rem;
-}
-.plot-main:has(details[open]) .plot-tools {
-  align-items: baseline;
-}
-.plot-tools details[open] {
-  flex-basis: 100%;
-}
-.table-scroll table {
-  width: 100%;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
 }
 th,
 td {
@@ -1088,10 +1031,6 @@ body:has(dialog[open]) {
 .result-table .evidence-table caption,
 .result-table .evidence-note {
   text-align: center;
-}
-.result-table .evidence-note a {
-  color: var(--blue);
-  white-space: nowrap;
 }
 /* Ablations by the numbers: one tile for each. */
 .stat-tiles {
@@ -1799,9 +1738,6 @@ body:has(dialog[open]) {
     padding: 0.75rem 0.18rem;
     font-size: 1rem;
   }
-  .featured .plot-tools {
-    gap: 0.45rem 0.85rem;
-  }
   .course-scores div p {
     font-size: 0.95rem;
   }
@@ -1831,9 +1767,6 @@ body:has(dialog[open]) {
   .study-panel {
     position: relative;
     top: auto;
-  }
-  .featured .replay {
-    display: none;
   }
   /* Without scroll-driven motion the scene is one screen with its controls. */
   .stage-track {

@@ -297,7 +297,7 @@ function initializeStage(track) {
     labels.hidden = true;
     if (!sheets.supported) return;
     try {
-      const response = await fetch(`media/${name}-${next}-sequence.json`);
+      const response = await fetch(`media/${name}-${next}-sequence.json`, { cache: 'no-cache' });
       if (!response.ok) throw new Error('Unavailable sequence');
       const loaded = await response.json();
       if (layout !== next) return;

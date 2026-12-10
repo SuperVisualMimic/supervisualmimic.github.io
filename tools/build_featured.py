@@ -6,8 +6,9 @@ python3 tools/build_featured.py /path/to/results/efficiency \
 The four charts are the PHP benchmark, the learning paradigms, joint training
 and command following. ``--figure-data`` holds ``latent_alignment.csv``, the
 runs without latent alignment, which were trained in another workspace. The
-optional PDF check covers the two headline charts and uses mutool. The data
-export needs only Python 3.
+optional PDF check covers the two headline charts and uses mutool. The export
+writes ``data/featured.json``, which is all the page reads, and needs only
+Python 3.
 """
 
 import argparse
@@ -61,8 +62,7 @@ def series(name, aggregate):
 
 def figure(key, title, count, limit, xticks, yticks, data, phases, note):
     return {
-        "id": key, "title": title, "csv": f"data/{key}.csv",
-        "provenance": "data/featured-provenance.md",
+        "id": key, "title": title,
         "panels": [{
             "type": "line", "title": title,
             "x": {"label": "Total GPU-hours", "domain": [0, limit], "ticks": xticks},
@@ -72,17 +72,6 @@ def figure(key, title, count, limit, xticks, yticks, data, phases, note):
             "phases": phases, "note": note,
         }],
     }
-
-
-def export_csv(path, data):
-    with path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(["method", "seeds", "iteration", "total_gpu_hours", "successful_trials",
-                         "min_across_seeds", "max_across_seeds"])
-        for name, (seeds, steps) in data:
-            for step, hours, score, low, high in steps:
-                writer.writerow([name, seeds, step, round(hours, 6), round(score, 6),
-                                 round(low, 6) if seeds > 1 else "", round(high, 6) if seeds > 1 else ""])
 
 
 def joint_training(src, figure_data):
@@ -114,7 +103,7 @@ def joint_training(src, figure_data):
 def command_following(src):
     """The response to a command change at time zero, on flat ground."""
     rows = read_csv(src, "fig10_command_following.csv")
-    panels, table = [], []
+    panels = []
     for key, title, label, domain, ticks in (
         ("a", "Forward speed when “walk” changes to “run”", "Forward speed (m/s)", [0, 2.6], [0, 1, 2]),
         ("c", "Turn rate when “walk” changes to “walk, turning left”", "Turn rate (°/s)", [-8, 112], [0, 50, 100]),
@@ -135,12 +124,7 @@ def command_following(src):
             "note": "The line is the mean of three seeds’ final checkpoints and the shading spans them. "
                     "Speed and turn rate are averaged over one stride, so a curve starts to move just before the change.",
         })
-        for row in part:
-            table.append([label, row["seconds"], *(round(float(row[column]), 6) for column in
-                                                   ("ours mean", "ours low", "ours high", "nominal"))])
-    plot = {"id": "command-following", "title": "Command following", "csv": "data/command-following.csv",
-            "provenance": "data/featured-provenance.md", "panels": panels}
-    return plot, table
+    return {"id": "command-following", "title": "Command following", "panels": panels}
 
 
 def build(src, figure_data=None):
@@ -249,18 +233,11 @@ if __name__ == "__main__":
     parser.add_argument("--verify", metavar="FIGURES_DIR", type=Path)
     parser.add_argument("--output", type=Path, default=SITE / "data")
     args = parser.parse_args()
-    charts, (joint, joint_data), (commands, command_table) = build(args.efficiency, args.figure_data)
+    charts, (joint, _), commands = build(args.efficiency, args.figure_data)
     if args.verify:
         for chart, chart_data in charts:
             verify(args.verify, chart, chart_data)
     args.output.mkdir(parents=True, exist_ok=True)
-    for chart, chart_data in [*charts, (joint, joint_data)]:
-        export_csv(args.output / (chart["id"] + ".csv"), chart_data)
-    with (args.output / "command-following.csv").open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(["quantity", "seconds_since_command_change", "mean_of_three_seeds", "min_across_seeds",
-                         "max_across_seeds", "command_nominal_value"])
-        writer.writerows(command_table)
     with (args.output / "featured.json").open("w", encoding="utf-8") as stream:
         figures = [chart for chart, _ in charts] + [joint, commands]
         json.dump({"figures": figures}, stream, ensure_ascii=False, separators=(",", ":"))
