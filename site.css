@@ -224,8 +224,8 @@ nav,
   margin-top: calc(0px - var(--nav));
   background: var(--bg);
   --hero-size: clamp(1.9rem, min(8.6vw, 11.5svh), 6.9rem);
-  --gpu-h: min(44svh, 460px, (100vw - 40px) / 2.6);
-  --gpu-ratio: 2.6;
+  --gpu-h: min(46svh, 470px, (100vw - 64px) / 3.065);
+  --gpu-ratio: 3.065;
   --window-radius: 0.72em;
   --title-opacity: 0;
   --name-open: 0;
@@ -256,6 +256,8 @@ nav,
   flex: none;
   width: calc(var(--gpu-h) * var(--gpu-ratio));
   height: var(--gpu-h);
+  /* Room for the edge connector, which hangs below the card's box. */
+  margin-bottom: 0.7em;
   font-size: calc(var(--gpu-h) / 20);
 }
 .gpu-art {
@@ -268,6 +270,10 @@ nav,
 }
 .gpu-tall {
   display: none;
+}
+/* The gradients both drawings use. */
+.gpu-paints {
+  position: absolute;
 }
 /* Until the script frames the scene in the card's window, the scene lies over
    the whole pin, as a still opening picture does. */
@@ -292,9 +298,9 @@ nav,
 }
 .hero-pin.framed .gpu-window {
   position: absolute;
-  inset: 12.5% auto auto 6.346%;
-  width: 53.846%;
-  height: 78.75%;
+  inset: 7.5% auto auto 30.6688%;
+  width: 40.783%;
+  height: 70.3125%;
   overflow: clip;
   border-radius: calc(var(--window-radius) * var(--gpu-opacity));
 }
@@ -318,43 +324,37 @@ nav,
   opacity: var(--gpu-opacity);
   pointer-events: none;
 }
-/* What the card did, set on its heat sink. */
+/* What the card did, on the plate under its window. */
 .gpu-stat {
   position: absolute;
-  inset: 12.5% auto auto 64.8%;
-  width: 30.77%;
-  height: 78.75%;
+  inset: 79.75% auto auto 30.6688%;
+  width: 40.783%;
+  height: 13.25%;
   display: grid;
-  align-content: center;
-  gap: 0.5em;
-  color: var(--soft);
-  font-size: 0.86em;
-  font-weight: 600;
-  letter-spacing: -0.005em;
-  line-height: 1.25;
+  place-content: center;
   opacity: var(--stat-opacity);
-  transform: translateY(calc((1 - var(--stat-opacity)) * 0.6em));
 }
 .gpu-stat strong {
   display: flex;
   align-items: baseline;
-  gap: 0.09em;
+  gap: 0.22em;
   color: var(--fg);
-  font-size: 4.9em;
+  font-size: 1.95em;
   font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+  letter-spacing: -0.03em;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 .gpu-stat small {
-  font-size: 0.36em;
-  letter-spacing: -0.01em;
+  color: var(--soft);
+  font-size: 0.5em;
+  letter-spacing: 0;
 }
 @media (max-aspect-ratio: 19/25) {
   .hero-track {
-    --gpu-h: min(53svh, 640px, (100vw - 56px) / 0.5263);
-    --gpu-ratio: 0.5263;
-    --window-radius: 0.95em;
+    --gpu-h: min(100svh - 300px, 660px, (100vw - 56px) / 0.3407);
+    --gpu-ratio: 0.3407;
+    --window-radius: 0.8em;
   }
   .gpu {
     font-size: calc(var(--gpu-h) / 34);
@@ -366,23 +366,21 @@ nav,
     display: block;
   }
   .hero-pin.framed .gpu-window {
-    inset: 6.842% auto auto 10%;
-    width: 80%;
-    height: 70.175%;
+    inset: 24.5315% auto auto 8%;
+    width: 84%;
+    height: 47.7002%;
   }
   .gpu::after {
-    inset: 99% -12% auto;
-    height: 12%;
+    inset: 99.5% -20% auto;
+    height: 8%;
   }
   .gpu-stat {
-    inset: 79.74% auto auto 13%;
-    width: 74%;
-    height: 17.63%;
-    gap: 0.25em;
-    font-size: 0.86em;
+    inset: 72.913% auto auto 8%;
+    width: 84%;
+    height: 4.77%;
   }
   .gpu-stat strong {
-    font-size: 3.5em;
+    font-size: 1.2em;
   }
 }
 .hero-copy {
@@ -1942,9 +1940,9 @@ body:has(dialog[open]) {
   }
   .gpu-window {
     position: absolute;
-    inset: 12.5% auto auto 6.346%;
-    width: 53.846%;
-    height: 78.75%;
+    inset: 7.5% auto auto 30.6688%;
+    width: 40.783%;
+    height: 70.3125%;
     overflow: clip;
     border-radius: var(--window-radius);
   }
@@ -1959,9 +1957,9 @@ body:has(dialog[open]) {
   }
   @media (max-aspect-ratio: 19/25) {
     .gpu-window {
-      inset: 6.842% auto auto 10%;
-      width: 80%;
-      height: 70.175%;
+      inset: 24.5315% auto auto 8%;
+      width: 84%;
+      height: 47.7002%;
     }
   }
   .vault-controls {
