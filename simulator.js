@@ -2,7 +2,6 @@ const box = document.querySelector('#simulator-frame');
 const status = document.querySelector('#sim-status');
 
 export function initializeSimulator() {
-  const sceneButton = document.querySelector('#open-course');
   let frame,
     ready = false,
     visible = false,
@@ -38,10 +37,6 @@ export function initializeSimulator() {
       box.closest('.demo-shell').scrollIntoView({ block: 'center', behavior: 'instant' });
       return;
     }
-    if (event.data.state === 'scene-created') {
-      sceneButton.textContent = 'Edit your scene';
-      return;
-    }
     if (event.data.state === 'failed') {
       status.textContent = 'Simulator unavailable';
       return;
@@ -66,6 +61,5 @@ export function initializeSimulator() {
     syncVisibility();
   }).observe(box);
   document.addEventListener('visibilitychange', syncVisibility);
-  sceneButton.addEventListener('click', () => run({ builder: true }));
   return run;
 }

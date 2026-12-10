@@ -64,6 +64,43 @@
   outline-offset: 3px;
 }
 
+/* A ring that keeps turning, for the one place where the button has to be
+   found. The angle is a registered property so that it can be animated; where
+   it cannot, the ring stands still. */
+@property --scene-turn {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 22deg;
+}
+.scene-launch.circling {
+  /* A little wider than the still ring, and a white glint among the colours
+     so that the turning reads at a glance. */
+  border-width: 2.5px;
+  padding-block: 2.5px;
+  background:
+    linear-gradient(#1a1d29, #11151f) padding-box,
+    conic-gradient(
+        from var(--scene-turn),
+        #ffad91,
+        #f7d67f 20%,
+        #80e5db 40%,
+        #85afff 58%,
+        #bc95ff 74%,
+        #fff 88%,
+        #ffad91
+      )
+      border-box;
+  box-shadow:
+    0 0 16px #8ea4ff47,
+    0 6px 22px #00000042;
+  animation: scene-turn 3.6s linear infinite;
+}
+@keyframes scene-turn {
+  to {
+    --scene-turn: 382deg;
+  }
+}
+
 @media (max-width: 650px) {
   .scene-launch {
     font-size: 0.875rem;
@@ -76,6 +113,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .scene-launch.circling {
+    animation: none;
+  }
   .scene-launch::before {
     transition: none;
   }

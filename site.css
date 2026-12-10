@@ -720,9 +720,6 @@ th {
   color: var(--muted);
   font-size: 0.88rem;
 }
-.demo-toolbar .scene-launch {
-  margin-left: auto;
-}
 #simulator-frame {
   position: relative;
   height: clamp(520px, 65svh, 760px);
@@ -1501,24 +1498,6 @@ body:has(dialog[open]) {
   }
   .mast-inner .nav-demo {
     white-space: nowrap;
-  }
-}
-@media (max-width: 460px) {
-  .demo-shell .demo-toolbar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0 0.5rem;
-  }
-  .demo-toolbar .sim-heading {
-    align-self: end;
-  }
-  .demo-toolbar #sim-status {
-    grid-row: 2;
-    align-self: start;
-  }
-  .demo-toolbar .scene-launch {
-    grid-column: 2;
-    grid-row: 1 / span 2;
   }
 }
 @media (max-width: 850px) {

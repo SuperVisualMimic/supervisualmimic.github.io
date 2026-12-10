@@ -23,8 +23,9 @@ function place() {
   const gap = parseFloat(getComputedStyle(menu).rowGap) || 8;
   const left = menu.getBoundingClientRect().left;
   const top = open.getBoundingClientRect().bottom + gap;
-  const below = toggles
-    .slice(toggles.indexOf(open) + 1)
+  const pills = [...menu.querySelectorAll('button')];
+  const below = pills
+    .slice(pills.indexOf(open) + 1)
     .filter((button) => button.offsetParent)
     .reduce((sum, button) => sum + button.offsetHeight + gap, 0);
   card.style.setProperty('--card-top', `${top}px`);
@@ -46,7 +47,8 @@ export function showPanel(id) {
 }
 menu.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button) return;
+  // The scene builder's pill opens its dialog by itself.
+  if (!toggles.includes(button)) return;
   const open = !isOpen(button);
   if (!isMode(button)) return showPanel(open ? button.getAttribute('aria-controls') : null);
   set(button, open);

@@ -193,19 +193,21 @@ async function main() {
   let customCourse = null, customRun = null, wasPaused = false;
   const customOption = new Option('Your scene', 'custom');
   const library = obstacleLibrary(courses);
+  // The scene builder's button: its own on the standalone page, a pill of the stack in the embed.
+  const builders = document.querySelectorAll('[data-build]');
   const starter = exampleLayout(params.get('layout') === 'turn');
   const openEditor = library.size && setupCourseEditor(library, meta, starter, course => {
     customCourse = course;
     if (!customOption.isConnected) {
       select.prepend(customOption);
-      $('build-course').textContent = 'Edit your scene';
+      for (const button of builders) button.textContent = 'Edit your scene';
       if (embedded) parent.postMessage({channel: 'svm-demo', state: 'scene-created'}, location.origin);
     }
     state.chosen = 'commander';
     reset('custom');
     state.paused = false;
   }, () => { state.paused = wasPaused; });
-  $('build-course').disabled = !openEditor;
+  for (const button of builders) button.disabled = !openEditor;
   function openScene() {
     if (!openEditor || $('builder').open) return;
     if (replayDialog.open) replayDialog.close();
@@ -216,7 +218,7 @@ async function main() {
     state.keys.clear();
     openEditor();
   }
-  $('build-course').onclick = openScene;
+  for (const button of builders) button.onclick = openScene;
 
   function setSource(source) {
     state.source = source;

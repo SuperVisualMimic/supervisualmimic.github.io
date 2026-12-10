@@ -21,7 +21,7 @@
   align-items: flex-start;
   gap: 8px;
 }
-#compact-menu button {
+#compact-menu button[aria-controls] {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -44,18 +44,18 @@
     color 0.18s,
     transform 0.18s;
 }
-#compact-menu button:hover {
+#compact-menu button[aria-controls]:hover {
   background: var(--pill-hover);
 }
-#compact-menu button:active {
+#compact-menu button[aria-controls]:active {
   transform: scale(0.97);
 }
-#compact-menu button:focus-visible {
+#compact-menu button[aria-controls]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 /* A circled plus, which turns into a cross while the pill is open. */
-#compact-menu button i {
+#compact-menu button[aria-controls] i {
   position: relative;
   flex: none;
   width: 28px;
@@ -64,8 +64,8 @@
   border-radius: 50%;
   transition: transform 0.22s;
 }
-#compact-menu button i::before,
-#compact-menu button i::after {
+#compact-menu button[aria-controls] i::before,
+#compact-menu button[aria-controls] i::after {
   content: '';
   position: absolute;
   inset: 50% auto auto 50%;
@@ -75,19 +75,19 @@
   background: currentColor;
   transform: translate(-50%, -50%);
 }
-#compact-menu button i::after {
+#compact-menu button[aria-controls] i::after {
   transform: translate(-50%, -50%) rotate(90deg);
 }
 #compact-menu [aria-expanded='true'] i {
   transform: rotate(45deg);
 }
-#compact-menu [aria-expanded='true'] {
+#compact-menu button[aria-expanded='true'] {
   margin-bottom: var(--card-space, 0px);
   background: var(--pill-strong);
   color: var(--pill-strong-ink);
 }
-#compact-menu .embed-drive,
-#compact-menu .embed-drive:hover {
+#compact-menu button.embed-drive,
+#compact-menu button.embed-drive:hover {
   background: var(--pill-strong);
   color: var(--pill-strong-ink);
 }
@@ -95,6 +95,18 @@
 #compact-menu[data-source='keys'] .embed-drive[aria-expanded='true'] {
   background: var(--accent);
   color: var(--accent-ink);
+}
+/* The scene builder's pill, in the embed only: the stack's one coloured
+   piece, with a ring that keeps turning (scene-launch.css). */
+#compact-menu .scene-launch {
+  display: none;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+html[data-embedded] #compact-menu .scene-launch {
+  display: inline-flex;
 }
 /* An open card: under its pill, as wide as its content needs, scrolling when
    the space above the route bar is short. */
@@ -104,8 +116,8 @@
   border-radius: 20px;
 }
 @media (prefers-reduced-motion: reduce) {
-  #compact-menu button,
-  #compact-menu button i {
+  #compact-menu button[aria-controls],
+  #compact-menu button[aria-controls] i {
     transition: none;
   }
 }
@@ -117,15 +129,22 @@
     display: flex;
     gap: 7px;
   }
-  #compact-menu button {
+  #compact-menu button[aria-controls] {
     min-height: 40px;
     padding: 0 15px 0 7px;
     gap: 8px;
     font-size: 14px;
   }
-  #compact-menu button i {
+  #compact-menu button[aria-controls] i {
     width: 26px;
     height: 26px;
+  }
+  #compact-menu .scene-launch {
+    min-height: 40px;
+    font-size: 14px;
+  }
+  #compact-menu .scene-launch::before {
+    width: 30px;
   }
   #side,
   #eye,
@@ -257,7 +276,7 @@ html[data-theme='dark'][data-embedded] {
     display: none;
   }
 }
-#compact-menu .embed-drive,
+#compact-menu button.embed-drive,
 #pad .embed-hint {
   display: none;
 }
