@@ -215,25 +215,21 @@ nav,
 }
 
 /* Opening scene. The scroll position drives every custom property on the track.
-   The scene is the window of one graphics card: at first that window fills the
-   screen, then the scroll pulls back until the whole card stands above the name
-   (vault.js sets the card's transform). */
+   The picture fills the screen for the whole shot. When the shot is over it
+   draws back to its frame above the name (vault.js sets the frame's transform),
+   and since its last pictures stand on black, as the page does, only the card
+   is seen to move. */
 .hero-track {
   position: relative;
-  height: 400svh;
+  height: 550svh;
   margin-top: calc(0px - var(--nav));
   background: var(--bg);
   --hero-size: clamp(1.9rem, min(8.6vw, 11.5svh), 6.9rem);
-  --gpu-h: min(46svh, 470px, (100vw - 64px) / 3.065);
-  --gpu-ratio: 3.065;
-  --window-radius: 0.72em;
+  --frame-h: min(60svh, 640px, (100vw - 24px) * 9 / 16);
+  --frame-ratio: calc(16 / 9);
   --title-opacity: 0;
   --name-open: 0;
   --detail-opacity: 0;
-  --gpu-opacity: 0;
-  --stat-opacity: 0;
-  --rise: 0;
-  --lift: 0px;
   --controls-opacity: 1;
 }
 .hero-pin {
@@ -250,35 +246,18 @@ nav,
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: clamp(0.9rem, 3.2svh, 2.4rem);
   padding: calc(var(--nav) + 1svh) 16px 2svh;
   pointer-events: none;
 }
-.gpu {
-  flex: none;
-  width: calc(var(--gpu-h) * var(--gpu-ratio));
-  height: var(--gpu-h);
-  /* Room for the edge connector, which hangs below the card's box. */
-  margin-bottom: 0.7em;
-  font-size: calc(var(--gpu-h) / 20);
+.hero-frame {
+  width: calc(var(--frame-h) * var(--frame-ratio));
+  height: var(--frame-h);
+  /* The card stands in the middle of its picture, with dark above and below
+     it: the name moves up into the dark below. */
+  margin-block: calc(var(--frame-h) * -0.12) calc(var(--frame-h) * -0.07);
 }
-.gpu-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  opacity: var(--gpu-opacity);
-}
-.gpu-tall {
-  display: none;
-}
-/* The gradients both drawings use. */
-.gpu-paints {
-  position: absolute;
-}
-/* Until the script frames the scene in the card's window, the scene lies over
-   the whole pin, as a still opening picture does. */
+/* Until the script frames the scene, it lies over the whole pin, as a still
+   opening picture does. */
 .hero-scene,
 .hero-scene picture,
 .hero-scene img,
@@ -295,94 +274,22 @@ nav,
 .hero-scene canvas {
   object-fit: cover;
 }
-.hero-pin.framed .gpu {
+.hero-final {
+  display: none;
+}
+.hero-pin.running .hero-first {
+  visibility: hidden;
+}
+.hero-pin.framed .hero-frame {
   position: relative;
-}
-.hero-pin.framed .gpu-window {
-  position: absolute;
-  inset: 7.5% auto auto 30.6688%;
-  width: 40.783%;
-  height: 70.3125%;
-  overflow: clip;
-  border-radius: calc(var(--window-radius) * var(--gpu-opacity));
-}
-/* A pane of glass over the window, once the card is there to carry it. */
-.hero-pin.framed .gpu-window::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(118deg, #ffffff1f, transparent 26%, transparent 74%, #ffffff0d);
-  box-shadow: inset 0 0 0 1px #ffffff1f;
-  opacity: var(--gpu-opacity);
-}
-/* The card's own light on the floor under it. */
-.gpu::after {
-  content: '';
-  position: absolute;
-  inset: 96% -6% auto;
-  height: 34%;
-  background: radial-gradient(50% 50% at 50% 0, #6f7bff2e, #b56cff14 45%, transparent 72%);
-  opacity: var(--gpu-opacity);
-  pointer-events: none;
-}
-/* What the card did, on the plate under its window. */
-.gpu-stat {
-  position: absolute;
-  inset: 79.75% auto auto 30.6688%;
-  width: 40.783%;
-  height: 13.25%;
-  display: grid;
-  place-content: center;
-  opacity: var(--stat-opacity);
-}
-.gpu-stat strong {
-  display: flex;
-  align-items: baseline;
-  gap: 0.2em;
-  color: var(--fg);
-  font-size: 1.95em;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.gpu-stat small {
-  color: var(--soft);
-  font-size: 0.5em;
-  letter-spacing: 0;
 }
 @media (max-aspect-ratio: 19/25) {
   .hero-track {
-    --gpu-h: min(100svh - 300px, 660px, (100vw - 56px) / 0.3407);
-    --gpu-ratio: 0.3407;
-    --window-radius: 0.8em;
+    --frame-h: min(62svh, 760px, (100vw - 16px) * 5 / 3);
+    --frame-ratio: calc(3 / 5);
   }
-  .gpu {
-    font-size: calc(var(--gpu-h) / 34);
-  }
-  .gpu-wide {
-    display: none;
-  }
-  .gpu-tall {
-    display: block;
-  }
-  .hero-pin.framed .gpu-window {
-    inset: 24.5315% auto auto 8%;
-    width: 84%;
-    height: 47.7002%;
-  }
-  .gpu::after {
-    inset: 99.5% -20% auto;
-    height: 8%;
-  }
-  .gpu-stat {
-    inset: 72.913% auto auto 8%;
-    width: 84%;
-    height: 4.77%;
-  }
-  .gpu-stat strong {
-    font-size: 1.2em;
+  .hero-frame {
+    margin-block: calc(var(--frame-h) * -0.1) calc(var(--frame-h) * -0.12);
   }
 }
 .hero-copy {
@@ -391,8 +298,6 @@ nav,
   justify-items: center;
   text-align: center;
   pointer-events: none;
-  /* It comes up with the card, from as far below as the card stood. */
-  transform: translateY(calc((1 - var(--rise)) * var(--lift)));
 }
 h1,
 h2,
@@ -1891,9 +1796,6 @@ body:has(dialog[open]) {
     transition-duration: 0s !important;
     scroll-behavior: auto !important;
   }
-  .hero-track {
-    height: 280svh;
-  }
   .plot-track::after {
     height: 0;
   }
@@ -1920,16 +1822,53 @@ body:has(dialog[open]) {
 .hero-scene canvas[hidden] {
   display: none;
 }
+/* With reduced motion the script holds the opening still: the end of the shot,
+   the card with the name under it. The same rules follow for no scripting. */
+.hero-track.still {
+  height: auto;
+  --name-open: 1;
+  --title-opacity: 1;
+  --detail-opacity: 1;
+}
+.still .hero-pin {
+  position: static;
+  height: auto;
+  min-height: 100svh;
+}
+.still .hero-stack {
+  position: static;
+  min-height: 100svh;
+}
+.still .hero-frame {
+  position: relative;
+  transform: none !important;
+}
+.still .hero-first,
+.still .hero-scene canvas {
+  display: none;
+}
+.still .hero-final {
+  display: block;
+}
+.still .hero-copy {
+  pointer-events: auto;
+}
+.still .name-slot {
+  width: auto;
+}
+.still .hero-details {
+  visibility: visible;
+}
+.still .vault-controls {
+  display: none;
+}
 @media (scripting: none) {
-  /* The card as it stands at the end of the scroll, with the opening picture in its window. */
+  /* The end of the shot as a still: the card, with the name under it. */
   .hero-track {
     height: auto;
     --name-open: 1;
     --title-opacity: 1;
     --detail-opacity: 1;
-    --gpu-opacity: 1;
-    --stat-opacity: 1;
-    --rise: 1;
   }
   .hero-pin {
     position: static;
@@ -1940,16 +1879,15 @@ body:has(dialog[open]) {
     position: static;
     min-height: 100svh;
   }
-  .gpu {
+  .hero-frame {
     position: relative;
   }
-  .gpu-window {
-    position: absolute;
-    inset: 7.5% auto auto 30.6688%;
-    width: 40.783%;
-    height: 70.3125%;
-    overflow: clip;
-    border-radius: var(--window-radius);
+  .hero-first,
+  .hero-scene canvas {
+    display: none;
+  }
+  .hero-final {
+    display: block;
   }
   .hero-copy {
     pointer-events: auto;
@@ -1959,13 +1897,6 @@ body:has(dialog[open]) {
   }
   .hero-details {
     visibility: visible;
-  }
-  @media (max-aspect-ratio: 19/25) {
-    .gpu-window {
-      inset: 24.5315% auto auto 8%;
-      width: 84%;
-      height: 47.7002%;
-    }
   }
   .vault-controls {
     display: none;

@@ -2,31 +2,30 @@ import { createSheets } from './sheets.js';
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
 
+// The opening: one rendered shot that follows the scroll. The vault fills the
+// screen, the camera draws back over every skill to the graphics card they
+// stand on, and the card turns. Then the picture itself draws back to its
+// frame above the name.
 export function initializeVault() {
   const track = document.querySelector('.hero-track');
   const pin = track.querySelector('.hero-pin');
+  const box = track.querySelector('.hero-frame');
   const mast = document.querySelector('.masthead');
   const details = track.querySelector('.hero-details');
   const controls = track.querySelector('.vault-controls');
   const letters = track.querySelector('.name-letters');
-  const gpu = track.querySelector('.gpu');
-  const pane = track.querySelector('.gpu-window');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const portrait = matchMedia('(max-aspect-ratio: 19/25)');
   // On a very wide or very tall screen the opening shows the whole frame, not a crop of it.
   const extreme = matchMedia('(min-aspect-ratio: 13/5), (max-aspect-ratio: 2/5)');
-  // The scroll, as fractions of the track: the vault, the pull back to the
-  // card, what the card did, the card alone, then the card rising as the name
-  // and the lines around it come in under it.
-  const VAULT = 0.44;
-  const PULL = [0.22, 0.47];
-  const CARD = [0.27, 0.43];
-  const STAT = [0.41, 0.5];
-  const RISE = [0.57, 0.71];
-  const TITLE = [0.6, 0.71];
-  const NAME = [0.73, 0.84];
-  const DETAIL = [0.84, 0.92];
-  const CHROME = [0.17, 0.26];
+  // The scroll, as fractions of the track. The shot's frames take the first
+  // SHOT of it, shared out among its parts by the sequence's metadata. After
+  // it the picture settles into its frame and the name comes in under it.
+  const SHOT = 0.77;
+  const SETTLE = [0.775, 0.875];
+  const TITLE = [0.855, 0.905];
+  const NAME = [0.91, 0.95];
+  const DETAIL = [0.95, 0.988];
   const canvas = document.querySelector('#vault-canvas');
   const playback = track.querySelector('.vault-playback');
   const button = document.querySelector('#vault-play');
@@ -34,6 +33,9 @@ export function initializeVault() {
   const phase = document.querySelector('#vault-phase');
   const sheetOf = (index) => Math.floor(index / spec.framesPerSheet);
   const sheets = createSheets(canvas, {
+    ahead: 3,
+    warm: 16,
+    retries: 2,
     onReady: (index) => spec && sheetOf(frame) === index && paint(),
     onError: (index) => spec && sheetOf(frame) === index && fallback(),
   });
@@ -47,44 +49,13 @@ export function initializeVault() {
     lastTime = 0,
     playPosition = 0,
     manual = false;
-  // How much larger than its place in the card the window is when it fills
-  // the screen, and how far its centre then lies from where it rests.
+  // How much larger than its frame the picture is when it fills the screen,
+  // and how far its centre then lies from where it rests.
   let fill = 1,
     shiftX = 0,
     shiftY = 0;
-  // How far below its resting place the card stands while it is alone on the screen.
-  let lift = 0;
-
-  // The card and its window where they rest, read with the card's transform taken off.
-  function measureCard() {
-    pin.classList.add('framed');
-    gpu.style.transform = 'none';
-    const frame = pin.getBoundingClientRect();
-    const card = gpu.getBoundingClientRect();
-    const glass = pane.getBoundingClientRect();
-    const across = frame.width / glass.width;
-    const down = frame.height / glass.height;
-    // A hair over, so that no edge of the card shows beside a full screen.
-    fill = extreme.matches ? Math.min(across, down) : Math.max(across, down) * 1.002;
-    shiftX = frame.left + frame.width / 2 - (glass.left + glass.width / 2);
-    shiftY = frame.top + frame.height / 2 - (glass.top + glass.height / 2);
-    // Alone, the card sits in the middle of the screen under the masthead.
-    const bar = mast.getBoundingClientRect().height;
-    lift = frame.top + bar + (frame.height - bar) / 2 - (card.top + card.height / 2);
-    track.style.setProperty('--lift', `${lift.toFixed(1)}px`);
-    gpu.style.transformOrigin = `${glass.left + glass.width / 2 - card.left}px ${glass.top + glass.height / 2 - card.top}px`;
-  }
-  // The camera pulls back toward one fixed point, so the window shrinks and
-  // drifts to its place in the card at one rate. The card comes to rest in the
-  // middle of the screen and rises from there when the name arrives.
-  function frameCard(pull, rise) {
-    const scale = Math.pow(fill, 1 - pull);
-    const away = fill > 1.001 ? (scale - 1) / (fill - 1) : 1 - pull;
-    const x = shiftX * away;
-    const y = shiftY * away + lift * (1 - rise) * (1 - away);
-    gpu.style.transform =
-      pull >= 1 && rise >= 1 ? 'none' : `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${scale.toFixed(5)})`;
-  }
+  // With reduced motion the opening is a still: the end of the shot over the name.
+  let still = false;
 
   function measureName() {
     track.style.setProperty('--visual-width', letters.getBoundingClientRect().width + 'px');
@@ -92,10 +63,50 @@ export function initializeVault() {
   new ResizeObserver(measureName).observe(letters);
   measureName();
 
+  // The frame where it rests, read with its transform taken off.
+  function measureFrame() {
+    pin.classList.add('framed');
+    box.style.transform = 'none';
+    const screen = pin.getBoundingClientRect();
+    const rest = box.getBoundingClientRect();
+    const across = screen.width / rest.width;
+    const down = screen.height / rest.height;
+    // A hair over, so that no edge shows beside a full screen.
+    fill = extreme.matches ? Math.min(across, down) : Math.max(across, down) * 1.002;
+    shiftX = screen.left + screen.width / 2 - (rest.left + rest.width / 2);
+    shiftY = screen.top + screen.height / 2 - (rest.top + rest.height / 2);
+  }
+  // Drawing back toward one fixed point: the picture shrinks and drifts to its frame at one rate.
+  function settle(amount) {
+    const scale = Math.pow(fill, 1 - amount);
+    const away = fill > 1.001 ? (scale - 1) / (fill - 1) : 1 - amount;
+    box.style.transform =
+      amount >= 1
+        ? 'none'
+        : `translate(${(shiftX * away).toFixed(2)}px, ${(shiftY * away).toFixed(2)}px) scale(${scale.toFixed(5)})`;
+  }
+
   function stage(p, start, end) {
-    if (reduced.matches) return p >= (start + end) / 2 ? 1 : 0;
     const t = clamp((p - start) / (end - start));
     return t * t * (3 - 2 * t);
+  }
+  // Which frame a place in the scroll shows: each part of the shot has its share of the scroll.
+  function frameAt(p) {
+    const total = spec.scroll.reduce((sum, [, share]) => sum + share, 0);
+    let rest = clamp(p / SHOT) * total;
+    let from = 0;
+    for (const [to, share] of spec.scroll) {
+      if (rest <= share) return from + (to - from) * (rest / share);
+      rest -= share;
+      from = to;
+    }
+    return spec.frameCount - 1;
+  }
+  // Where in the scroll the vault ends, for its controls to leave by.
+  function vaultEnd() {
+    if (!spec) return 0.14;
+    const total = spec.scroll.reduce((sum, [, share]) => sum + share, 0);
+    return (SHOT * spec.scroll[0][1]) / total;
   }
   function stop() {
     cancelAnimationFrame(playRequest);
@@ -106,22 +117,25 @@ export function initializeVault() {
     button.innerHTML = '<svg class="icon" aria-hidden="true"><use href="#play"/></svg>';
   }
   function updateLabel() {
+    const last = spec.vaultFrames - 1;
+    const shown = Math.min(frame, last);
+    const at = shown / last;
     const name =
-      frame < 20
+      at < 0.3
         ? 'Approach'
-        : frame < 25
+        : at < 0.4
           ? 'Takeoff'
-          : frame < 32
+          : at < 0.5
             ? 'Airborne'
-            : frame < 40
+            : at < 0.63
               ? 'Hand plant'
-              : frame < 49
+              : at < 0.78
                 ? 'Landing'
                 : 'Run-out';
     phase.textContent = name;
-    slider.value = frame;
-    slider.setAttribute('aria-valuetext', name + ', frame ' + (frame + 1) + ' of ' + spec.frameCount);
-    slider.style.setProperty('--progress', (frame / (spec.frameCount - 1)) * 100 + '%');
+    slider.value = shown;
+    slider.setAttribute('aria-valuetext', name + ', frame ' + (shown + 1) + ' of ' + spec.vaultFrames);
+    slider.style.setProperty('--progress', (shown / last) * 100 + '%');
   }
   function fallback() {
     stop();
@@ -130,15 +144,18 @@ export function initializeVault() {
     playback.hidden = true;
   }
   function paint(direction = 1) {
-    if (!spec || playback.hidden) return;
+    if (!spec || playback.hidden || still) return;
     if (frame === spec.posterFrame) {
       canvas.hidden = true;
-      if (!reduced.matches && track.getBoundingClientRect().bottom > 0) sheets.load(frame);
+      pin.classList.remove('running');
+      if (track.getBoundingClientRect().bottom > 0) sheets.load(frame);
       return;
     }
     if (!sheets.draw(frame, direction)) return;
     canvas.hidden = false;
     canvas.dataset.frame = frame;
+    // The still first picture under the canvas would show as a hairline at its edge.
+    pin.classList.add('running');
   }
   function setFrame(value, force = false) {
     if (!spec) return;
@@ -150,24 +167,24 @@ export function initializeVault() {
     paint(direction);
   }
   function syncScene(force = false) {
-    if (!spec) return;
-    const travel = reduced.matches ? 0 : clamp(progress / VAULT);
-    setFrame((spec.frameCount - 1) * travel, force);
+    if (!spec || still) return;
+    setFrame(frameAt(progress), force);
   }
   function update(force = false) {
     scrollRequest = 0;
     const rect = track.getBoundingClientRect();
+    if (still) {
+      mast.classList.toggle('past-intro', rect.bottom < innerHeight * 0.6);
+      return;
+    }
     const p = clamp(-rect.top / Math.max(1, rect.height - pin.offsetHeight));
     if (p === progress && !force) return;
     progress = p;
     const title = stage(p, ...TITLE);
     const detail = stage(p, ...DETAIL);
-    const chrome = 1 - stage(p, ...CHROME);
-    const rise = stage(p, ...RISE);
-    frameCard(stage(p, ...PULL), rise);
-    track.style.setProperty('--rise', rise.toFixed(4));
-    track.style.setProperty('--gpu-opacity', stage(p, ...CARD).toFixed(4));
-    track.style.setProperty('--stat-opacity', stage(p, ...STAT).toFixed(4));
+    const end = vaultEnd();
+    const chrome = 1 - stage(p, end * 0.82, end);
+    settle(stage(p, ...SETTLE));
     track.style.setProperty('--title-opacity', title.toFixed(4));
     track.style.setProperty('--name-open', stage(p, ...NAME).toFixed(4));
     track.style.setProperty('--detail-opacity', detail.toFixed(4));
@@ -196,37 +213,36 @@ export function initializeVault() {
     playback.hidden = true;
     if (!sheets.supported) return;
     try {
-      const response = await fetch('media/parkour-' + width + '-sequence.json');
-      if (!response.ok) throw new Error('Unavailable vault sequence');
+      const response = await fetch('media/opening-' + width + '-sequence.json', { cache: 'no-cache' });
+      if (!response.ok) throw new Error('Unavailable opening sequence');
       const next = await response.json();
       if (layout !== width) return;
       spec = next;
       sheets.use(spec);
-      slider.max = spec.frameCount - 1;
+      slider.max = spec.vaultFrames - 1;
       playback.hidden = false;
       if (manual && Number.isFinite(oldFrame)) setFrame(oldFrame, true);
       else if (track.getBoundingClientRect().bottom > 0) syncScene(true);
       else setFrame(spec.posterFrame, true);
+      update(true);
     } catch {
       if (layout === width) fallback();
     }
   }
+  // Play and the slider run the vault alone, in place.
   function tick(now) {
     if (!playing) return;
-    if (lastTime)
-      playPosition = Math.min(
-        spec.frameCount - 1,
-        playPosition + (Math.min(now - lastTime, 64) * spec.fps) / 1000,
-      );
+    const last = spec.vaultFrames - 1;
+    if (lastTime) playPosition = Math.min(last, playPosition + (Math.min(now - lastTime, 64) * spec.fps) / 1000);
     lastTime = now;
     setFrame(playPosition);
-    if (playPosition >= spec.frameCount - 1) stop();
+    if (playPosition >= last) stop();
     else playRequest = requestAnimationFrame(tick);
   }
   button.addEventListener('click', () => {
     if (!spec) return;
     if (playing) return stop();
-    playPosition = manual && frame < spec.frameCount - 1 ? frame : 0;
+    playPosition = manual && frame < spec.vaultFrames - 1 ? frame : 0;
     manual = playing = true;
     button.setAttribute('aria-label', 'Pause vault');
     button.innerHTML =
@@ -248,9 +264,18 @@ export function initializeVault() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && playing) stop();
   });
-  // The card's place and size follow the window's, so both are measured again with it.
+  // The frame's place and size follow the window's, so they are measured again with it.
   function reframe() {
-    measureCard();
+    still = reduced.matches;
+    track.classList.toggle('still', still);
+    if (still) {
+      stop();
+      box.style.transform = 'none';
+      canvas.hidden = true;
+    } else {
+      measureFrame();
+    }
+    progress = -1;
     update(true);
   }
   window.addEventListener('scroll', scheduleScroll, { passive: true });
@@ -258,8 +283,7 @@ export function initializeVault() {
   new ResizeObserver(reframe).observe(pin);
   portrait.addEventListener('change', selectLayout);
   extreme.addEventListener('change', reframe);
-  reduced.addEventListener('change', () => update(true));
-  measureCard();
-  update();
+  reduced.addEventListener('change', reframe);
+  reframe();
   selectLayout();
 }

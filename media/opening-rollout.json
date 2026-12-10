@@ -1,0 +1,105 @@
+{
+  "policy": {
+    "checkpoint": "ours_seed2",
+    "iteration": 100000,
+    "trainingSeed": 2,
+    "interface": "vision"
+  },
+  "recording": {
+    "method": "One rollout of the evaluated checkpoint for each of the benchmark's sixteen obstacle types, recorded with the project's evaluator and rendered in Blender as one shot. Every robot pose is a recorded pose, at every second control step. The rollouts were recorded separately; setting them side by side on one floor, and timing them to cross their obstacles one after another, is the picture's arrangement. The floor is the back of a graphics card drawn for the page, in the manner of a two-fan flagship card and with no maker's marks; the card is an illustration.",
+    "controlHz": 50,
+    "framesPerSecond": 25,
+    "parts": {
+      "vault": 0,
+      "reveal": 64,
+      "field": 120,
+      "card": 172,
+      "clear": 212,
+      "turn": 240,
+      "rest": 324
+    }
+  },
+  "stations": [
+    {
+      "skill": "low_step",
+      "clip": "low_step__forward_walk0.8s_step0s",
+      "firstStep": 70
+    },
+    {
+      "skill": "cat_vault",
+      "clip": "cat_vault__run_forward_0.5s",
+      "firstStep": 70
+    },
+    {
+      "skill": "high_step",
+      "clip": "high_step__run_forward_0.9s_step0s",
+      "firstStep": 72
+    },
+    {
+      "skill": "low_climb_58",
+      "clip": "low_climb_58__forward_walk1.0s_plat0s",
+      "firstStep": 111
+    },
+    {
+      "skill": "speed_vault",
+      "clip": "speed_vault__run_forward_0.9s",
+      "firstStep": 35
+    },
+    {
+      "skill": "hero",
+      "clip": "dash_vault__run_forward_1.0s",
+      "firstStep": 127
+    },
+    {
+      "skill": "hurdle",
+      "clip": "hurdle__run_forward_0.5s",
+      "firstStep": -6
+    },
+    {
+      "skill": "low_roll_78",
+      "clip": "low_roll_78__roll_78",
+      "firstStep": -87
+    },
+    {
+      "skill": "high_climb_58",
+      "clip": "high_climb_58__run_forward_0.9s_step0.1s",
+      "firstStep": -13
+    },
+    {
+      "skill": "low_climb_76",
+      "clip": "low_climb_76__forward_walk1.2s_step0.7s",
+      "firstStep": 199
+    },
+    {
+      "skill": "high_roll_134",
+      "clip": "high_roll_134__run_forward_0.8s_step1.0s",
+      "firstStep": 124
+    },
+    {
+      "skill": "jump_35",
+      "clip": "jump_35__jump_35",
+      "firstStep": -20
+    },
+    {
+      "skill": "low_climb_94",
+      "clip": "low_climb_94__forward_walk1.2s_step0.5s",
+      "firstStep": 134
+    },
+    {
+      "skill": "high_climb_76",
+      "clip": "high_climb_76__run_forward_1.2s_step0.8s",
+      "firstStep": 37
+    },
+    {
+      "skill": "low_roll_90",
+      "clip": "low_roll_90__roll_90_walk1.0s",
+      "firstStep": -26
+    },
+    {
+      "skill": "high_climb_94",
+      "clip": "high_climb_94__run_forward_1.2s_step0s",
+      "firstStep": 28
+    }
+  ],
+  "heldOut": "Thirteen of the sixteen types have held-out clips, which are the ones used. Jump 35, low roll 78 and low roll 90 exist only as training clips."
+}
