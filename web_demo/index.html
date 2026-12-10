@@ -178,11 +178,11 @@
 </head>
 <body>
 <div id="view"></div>
-<nav id="compact-menu" aria-label="Simulator panels">
-  <button aria-controls="side" aria-expanded="false">Terrain &amp; run</button>
-  <button aria-controls="eye" aria-expanded="false">Depth</button>
-  <button aria-controls="controls" aria-expanded="false">View</button>
-  <button class="embed-drive" aria-controls="pad" aria-expanded="false">Drive</button>
+<nav id="compact-menu" aria-label="Simulator controls">
+  <button class="embed-drive" aria-controls="pad" aria-expanded="false"><i aria-hidden="true"></i>Control it yourself</button>
+  <button aria-controls="side" aria-expanded="false"><i aria-hidden="true"></i>Choose a course</button>
+  <button aria-controls="controls" aria-expanded="false"><i aria-hidden="true"></i>Change the view</button>
+  <button aria-controls="eye" aria-expanded="false"><i aria-hidden="true"></i>What the policy sees</button>
 </nav>
 <button type="button" id="build-course" class="scene-launch" aria-haspopup="dialog" aria-controls="builder" disabled>Build your own scene</button>
 <div id="loading"><div class="box">
@@ -258,6 +258,7 @@
       <button class="key" id="stand" title="stand"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
       <button class="key wide" data-key="KeyS" title="backward"><svg viewBox="0 0 24 24" style="transform: rotate(180deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>S</small></button>
     </div>
+    <div class="embed-hint">Hold an arrow to steer<span class="with-keyboard">, or press <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> on a keyboard</span>. Close this and the policy follows its route again.</div>
     <div class="hint">the lit key is the command the policy is given · <kbd>Space</kbd> pause · <kbd>⌫</kbd> restart · <kbd>C</kbd> camera · <kbd>T</kbd> slow motion</div>
   </div>
 </div>

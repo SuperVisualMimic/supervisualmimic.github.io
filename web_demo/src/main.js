@@ -221,6 +221,8 @@ async function main() {
   function setSource(source) {
     state.source = source;
     $('source').value = source;
+    // The embed's "Control it yourself" pill shows whether the keys have the commands.
+    $('compact-menu').dataset.source = source;
   }
 
   function reset(name) {
@@ -384,6 +386,17 @@ async function main() {
     state.chosen = $('source').value;
     setSource(state.chosen);
     $('source').blur();
+  });
+  // "Control it yourself" in the embed: opening it hands the commands to the
+  // keys at once. Closing it hands them back to the route while some is left.
+  document.addEventListener('svm-drive', (event) => {
+    if (event.detail.open) return setSource('keys');
+    if (state.source !== 'keys' || state.chosen === 'keys') return;
+    state.keys.clear();
+    const over = state.chosen === 'clip'
+      ? state.step >= state.commands.length - 1
+      : commander.done || state.step >= commander.cfg.time_limit * state.commands.length;
+    if (customRun ? !customRun.result : !over) setSource(state.chosen);
   });
   $('reset').addEventListener('click', () => reset());
   $('pause').addEventListener('click', () => { state.paused = !state.paused; });

@@ -1,5 +1,113 @@
+/* The simulator's controls are a stack of pills down the left edge. A pill
+   opens its card under itself (mobile.js places it), and the first pill, the
+   invitation to take the keys, is filled. */
+:root {
+  --pill: rgba(245, 245, 247, 0.18);
+  --pill-hover: rgba(245, 245, 247, 0.3);
+  --pill-ink: #f5f5f7;
+  --pill-strong: #f5f5f7;
+  --pill-strong-ink: #1d1d1f;
+}
+:root[data-theme='light'] {
+  --pill: rgba(255, 255, 255, 0.8);
+  --pill-hover: #fff;
+  --pill-ink: #1c2530;
+  --pill-strong: #1d1d1f;
+  --pill-strong-ink: #f5f5f7;
+}
 #compact-menu {
   display: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+#compact-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pill);
+  color: var(--pill-ink);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.26);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    transform 0.18s;
+}
+#compact-menu button:hover {
+  background: var(--pill-hover);
+}
+#compact-menu button:active {
+  transform: scale(0.97);
+}
+#compact-menu button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+/* A circled plus, which turns into a cross while the pill is open. */
+#compact-menu button i {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  transition: transform 0.22s;
+}
+#compact-menu button i::before,
+#compact-menu button i::after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 12px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+#compact-menu button i::after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+#compact-menu [aria-expanded='true'] i {
+  transform: rotate(45deg);
+}
+#compact-menu [aria-expanded='true'] {
+  margin-bottom: var(--card-space, 0px);
+  background: var(--pill-strong);
+  color: var(--pill-strong-ink);
+}
+#compact-menu .embed-drive,
+#compact-menu .embed-drive:hover {
+  background: var(--pill-strong);
+  color: var(--pill-strong-ink);
+}
+/* Lit while the keys, and not the route, give the commands. */
+#compact-menu[data-source='keys'] .embed-drive[aria-expanded='true'] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+/* An open card: under its pill, as wide as its content needs, scrolling when
+   the space above the route bar is short. */
+#side.compact-open,
+#eye.compact-open,
+#controls.compact-open {
+  border-radius: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #compact-menu button,
+  #compact-menu button i {
+    transition: none;
+  }
 }
 @media (max-width: 830px), (max-height: 525px) and (max-width: 1000px) {
   #compact-menu {
@@ -7,26 +115,34 @@
     z-index: 2;
     inset: 8px auto auto 8px;
     display: flex;
-    gap: 5px;
+    gap: 7px;
   }
   #compact-menu button {
-    background: var(--bg);
-    box-shadow: var(--shadow);
-    font-size: 13px;
+    min-height: 40px;
+    padding: 0 15px 0 7px;
+    gap: 8px;
+    font-size: 14px;
   }
-  #compact-menu [aria-expanded='true'] {
-    border-color: var(--accent);
-    color: var(--accent);
+  #compact-menu button i {
+    width: 26px;
+    height: 26px;
   }
   #side,
   #eye,
   #controls {
     display: none;
     z-index: 2;
-    inset: 50px auto auto 8px;
+    inset: var(--card-top, 56px) auto auto var(--card-left, 8px);
     background: var(--bg);
-    max-height: calc(100dvh - 65px);
+    max-width: calc(100vw - 16px);
+    max-height: var(--card-max, calc(100dvh - 65px));
     overflow: auto;
+  }
+  #side h1 {
+    display: none;
+  }
+  #side label:first-of-type {
+    margin-top: 0;
   }
   #side.compact-open,
   #eye.compact-open {
@@ -106,24 +222,22 @@ html[data-theme='dark'][data-embedded] {
   html[data-embedded] #compact-menu {
     position: fixed;
     z-index: 2;
-    inset: 14px auto auto 14px;
+    inset: 16px auto auto 16px;
     display: flex;
-    gap: 6px;
-  }
-  html[data-embedded] #compact-menu button {
-    background: #121a25e8;
-  }
-  html[data-embedded] #compact-menu [aria-expanded='true'] {
-    border-color: var(--accent);
-    color: var(--accent);
   }
   html[data-embedded] :is(#side, #controls) {
     display: none;
     z-index: 2;
-    inset: 62px auto auto 14px;
+    inset: var(--card-top, 68px) auto auto var(--card-left, 16px);
     background: var(--bg);
-    max-height: calc(100dvh - 75px);
+    max-height: var(--card-max, calc(100dvh - 84px));
     overflow: auto;
+  }
+  html[data-embedded] #side h1 {
+    display: none;
+  }
+  html[data-embedded] #side label:first-of-type {
+    margin-top: 0;
   }
   html[data-embedded] #side.compact-open {
     display: block;
@@ -143,11 +257,29 @@ html[data-theme='dark'][data-embedded] {
     display: none;
   }
 }
-#compact-menu .embed-drive {
+#compact-menu .embed-drive,
+#pad .embed-hint {
   display: none;
 }
 html[data-embedded] #compact-menu .embed-drive {
+  display: flex;
+}
+html[data-embedded] #pad .embed-hint {
   display: block;
+  /* As wide as the keys, without widening the bar they sit in. */
+  width: 0;
+  min-width: 100%;
+  margin-top: 8px;
+  text-wrap: balance;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+/* A keyboard is only worth naming where there is likely to be one. */
+@media (hover: none) {
+  #pad .embed-hint .with-keyboard {
+    display: none;
+  }
 }
 html[data-embedded] #run-hud {
   min-width: min(300px, 95vw);
@@ -196,8 +328,8 @@ html:not([data-embedded]) #side {
     max-width: min(45vw, calc(100% - 312px));
   }
   html:not([data-embedded]) #side {
-    top: 58px;
-    max-height: calc(100dvh - 66px);
+    top: var(--card-top, 58px);
+    max-height: var(--card-max, calc(100dvh - 66px));
   }
 }
 @media (max-width: 440px) {
@@ -205,8 +337,8 @@ html:not([data-embedded]) #side {
     top: 60px;
   }
   html:not([data-embedded]) :is(#side, #eye, #controls) {
-    top: 103px;
-    max-height: calc(100dvh - 111px);
+    top: var(--card-top, 103px);
+    max-height: var(--card-max, calc(100dvh - 111px));
   }
   html:not([data-embedded]) #chips {
     inset: 8px auto auto 8px;
