@@ -1181,28 +1181,28 @@ body:has(dialog[open]) {
   margin: 0;
 }
 
-/* Course sequence. The scroll position is its timeline: scrolling lines the
-   obstacles up, assembles the course and carries the rollout through. The
-   picture is a card on the studio backdrop of the motion library's renders. */
-#unseen-courses {
+/* Stages: the course sequence and the probe sequence. The scroll position is
+   a stage's timeline, and its track is one screen for the pinned picture plus
+   the screens of scroll set in --scroll. The picture is a card on the studio
+   backdrop of the motion library's renders. */
+.study.staged {
   width: 100%;
   max-width: none;
 }
-#unseen-courses > .study-head,
-.course-rest {
+.staged > .study-head,
+.stage-rest {
   width: min(1100px, calc(100% - 72px));
   margin-inline: auto;
 }
-#unseen-courses > .study-head {
+.staged > .study-head {
   max-width: 900px;
   margin-bottom: 0;
 }
-.course-track {
+.stage-track {
   position: relative;
-  /* One screen for the pinned scene plus the scroll that drives it (see course.js). */
-  height: calc(580svh - var(--nav));
+  height: calc((100 + var(--scroll)) * 1svh - var(--nav));
 }
-.course-pin {
+.stage-pin {
   position: sticky;
   top: var(--nav);
   height: calc(100svh - var(--nav));
@@ -1210,13 +1210,13 @@ body:has(dialog[open]) {
   place-items: center;
   overflow: clip;
 }
-.course-stage {
+.stage {
   width: min(100% - 24px, 1500px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
-.course-frame {
+.stage-frame {
   position: relative;
   /* The largest 16:9 picture that leaves room for the line and the controls. */
   width: min(100%, calc((100svh - var(--nav) - 10.6rem) * 16 / 9));
@@ -1225,20 +1225,20 @@ body:has(dialog[open]) {
   border-radius: var(--r);
   background: #0f1211;
 }
-.course-frame img,
-.course-frame canvas {
+.stage-frame img,
+.stage-frame canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
 }
-.course-labels {
+.stage-labels {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.course-tag {
+.stage-tag {
   position: absolute;
   transform: translate(-50%, calc(-100% - 0.55rem));
   display: grid;
@@ -1250,14 +1250,14 @@ body:has(dialog[open]) {
   opacity: 0;
   transition: opacity 0.3s;
 }
-.course-tag.on {
+.stage-tag.on {
   opacity: 1;
 }
-.course-tag b {
+.stage-tag b {
   font-weight: 600;
   letter-spacing: -0.005em;
 }
-.course-tag span {
+.stage-tag span {
   color: var(--soft);
   font-size: 0.88em;
   max-height: 0;
@@ -1267,11 +1267,12 @@ body:has(dialog[open]) {
     opacity 0.3s,
     max-height 0.3s;
 }
-.course-tag.detail span {
+.stage-tag.detail span {
   max-height: 1.4em;
   opacity: 1;
 }
-.course-tag.obstacle b::before {
+.stage-tag.obstacle b::before {
+  --dot: #c6d660;
   content: '';
   display: inline-block;
   width: 0.56em;
@@ -1281,18 +1282,18 @@ body:has(dialog[open]) {
   background: var(--dot);
   vertical-align: 0.06em;
 }
-.course-tag.pair {
+.stage-tag.pair {
   transform: translate(-50%, 0.8rem);
   font-size: clamp(0.69rem, 0.84vw, 0.8rem);
 }
-.course-tag.pair b {
+.stage-tag.pair b {
   padding: 0.22rem 0.62rem 0.24rem;
   border-radius: 980px;
   background: #1d1d1fe6;
   box-shadow: inset 0 0 0 1px #48484a;
   font-weight: 400;
 }
-.course-tag.pair b::before {
+.stage-tag.pair b::before {
   content: '';
   display: inline-block;
   width: 0.5em;
@@ -1302,29 +1303,71 @@ body:has(dialog[open]) {
   background: var(--grad);
   vertical-align: 0.08em;
 }
-.course-tag.mark {
+.stage-tag.mark {
   transform: translate(-50%, clamp(0.9rem, 1.7vw, 1.6rem));
   color: var(--soft);
   font-size: clamp(0.69rem, 0.84vw, 0.8rem);
 }
-.course-tag.mark b {
+.stage-tag.mark b {
   font-weight: 400;
 }
 /* Tall picture: the course runs up the frame, so labels sit beside it. */
-.course-labels.beside .course-tag.obstacle {
+.stage-labels.beside .stage-tag.obstacle {
   transform: translate(0.6rem, -50%);
   justify-items: start;
 }
-.course-labels.beside .course-tag.pair {
+.stage-labels.beside .stage-tag.pair {
   transform: translate(calc(-100% - 0.7rem), -50%);
 }
-.course-labels.beside .course-tag.mark {
+.stage-labels.beside .stage-tag.mark {
   transform: translate(calc(-100% - 0.9rem), -50%);
 }
-.course-labels.beside .course-tag.end {
+.stage-labels.beside .stage-tag.end {
   transform: translate(-50%, calc(-100% - 0.7rem));
 }
-.course-line {
+/* The probe sequence: the three quantities of the close view, in the colours
+   of their drawing, and the count of probes that read a surface. */
+.stage-tag.measure {
+  transform: translate(-50%, -50%);
+  display: block;
+  padding: 0.16rem 0.55rem 0.2rem;
+  border-radius: 980px;
+  background: #0f1211cc;
+  font-size: clamp(0.82rem, 1.25vw, 1.19rem);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.stage-tag.measure i {
+  font-family: 'Times New Roman', Times, serif;
+  font-size: 1.16em;
+  font-weight: 400;
+}
+.stage-tag.measure b i {
+  font-weight: 700;
+}
+.stage-tag.reach {
+  color: #9af0dc;
+}
+.stage-tag.gap {
+  color: #ff9d57;
+}
+.stage-tag.normal {
+  color: #7db8ff;
+}
+.stage-tag.count {
+  transform: translate(-50%, calc(-100% - 0.7rem));
+  display: block;
+  padding: 0.22rem 0.7rem 0.26rem;
+  border-radius: 980px;
+  background: #0f1211cc;
+  box-shadow: inset 0 0 0 1px #48484a;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.stage-tag.count b {
+  color: #d5e37a;
+}
+.stage-line {
   min-height: 2.5em;
   margin-top: 1.1rem;
   max-width: 34em;
@@ -1336,16 +1379,16 @@ body:has(dialog[open]) {
   text-align: center;
   text-wrap: balance;
 }
-.course-line.fresh {
-  animation: course-line 0.45s ease-out both;
+.stage-line.fresh {
+  animation: stage-line 0.45s ease-out both;
 }
-@keyframes course-line {
+@keyframes stage-line {
   from {
     opacity: 0;
     transform: translateY(6px);
   }
 }
-.course-controls {
+.stage-controls {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1354,12 +1397,12 @@ body:has(dialog[open]) {
   min-width: 0;
   margin-top: 0.5rem;
 }
-.course-controls[hidden],
-.course-labels[hidden],
-.course-frame canvas[hidden] {
+.stage-controls[hidden],
+.stage-labels[hidden],
+.stage-frame canvas[hidden] {
   display: none;
 }
-#course-scrub {
+.stage-scrub {
   flex: 1 1 8rem;
   min-width: 5rem;
   max-width: 300px;
@@ -1370,19 +1413,19 @@ body:has(dialog[open]) {
   background: transparent;
   --progress: 0%;
 }
-#course-scrub::-webkit-slider-runnable-track {
+.stage-scrub::-webkit-slider-runnable-track {
   height: 2px;
   background: linear-gradient(to right, var(--fg) var(--progress), #48484a var(--progress));
 }
-#course-scrub::-moz-range-track {
+.stage-scrub::-moz-range-track {
   height: 2px;
   background: #48484a;
 }
-#course-scrub::-moz-range-progress {
+.stage-scrub::-moz-range-progress {
   height: 2px;
   background: var(--fg);
 }
-#course-scrub::-webkit-slider-thumb {
+.stage-scrub::-webkit-slider-thumb {
   appearance: none;
   background: #fff;
   width: 9px;
@@ -1390,24 +1433,27 @@ body:has(dialog[open]) {
   border-radius: 50%;
   margin-top: -3.5px;
 }
-#course-scrub::-moz-range-thumb {
+.stage-scrub::-moz-range-thumb {
   width: 9px;
   height: 9px;
   border: 0;
   background: #fff;
 }
-.course-controls .film-chapters {
+.stage-controls .film-chapters {
   flex: none;
   flex-wrap: nowrap;
 }
-.course-controls .film-chapters button {
+.stage-controls .film-chapters button {
   flex: none;
   white-space: nowrap;
 }
-.course-rest {
+.stage-rest {
   margin-top: clamp(1rem, 3vw, 2.6rem);
 }
-.course-description {
+.stage-rest > .contact-grid {
+  margin-top: clamp(2.6rem, 5vw, 4.2rem);
+}
+.stage-note {
   max-width: 62ch;
   margin: clamp(2.2rem, 4vw, 3.4rem) auto 0;
   color: var(--muted);
@@ -1416,7 +1462,7 @@ body:has(dialog[open]) {
   text-align: center;
   text-wrap: pretty;
 }
-.course-description strong {
+.stage-note strong {
   display: block;
   color: var(--fg);
   margin-bottom: 0.3rem;
@@ -1424,27 +1470,27 @@ body:has(dialog[open]) {
   font-weight: 600;
   letter-spacing: -0.01em;
 }
-.course-links {
+.stage-links {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.3rem 1.6rem;
   margin-top: 0.8rem;
 }
-.course-description a {
+.stage-note a {
   color: var(--blue);
 }
-.course-description a::after {
+.stage-note a::after {
   content: ' \203A';
 }
-.course-description a:hover {
+.stage-note a:hover {
   text-decoration: underline;
 }
 @media (max-aspect-ratio: 19/25) {
-  .course-stage {
+  .stage {
     width: calc(100% - 12px);
   }
-  .course-frame {
+  .stage-frame {
     width: min(100%, calc((100svh - var(--nav) - 10.4rem) * 3 / 4));
     aspect-ratio: 3 / 4;
   }
@@ -1554,10 +1600,10 @@ body:has(dialog[open]) {
   .course-scores {
     gap: 1.2rem;
   }
-  .course-controls {
+  .stage-controls {
     flex-wrap: wrap;
   }
-  .course-controls .film-chapters {
+  .stage-controls .film-chapters {
     flex: 1 1 100%;
     order: 3;
     gap: 0.3rem;
@@ -1566,19 +1612,19 @@ body:has(dialog[open]) {
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .course-controls .film-chapters::-webkit-scrollbar {
+  .stage-controls .film-chapters::-webkit-scrollbar {
     display: none;
   }
-  .course-controls .film-chapters button {
+  .stage-controls .film-chapters button {
     padding: 0.36rem 0.62rem;
     font-size: 0.75rem;
   }
-  #course-scrub {
+  .stage-scrub {
     max-width: none;
   }
 }
 @media (max-width: 360px) {
-  .course-controls .film-chapters button {
+  .stage-controls .film-chapters button {
     padding: 0.3rem 0.5rem;
     font-size: 0.69rem;
   }
@@ -1591,11 +1637,11 @@ body:has(dialog[open]) {
   .wrap,
   .wide,
   .study,
-  #unseen-courses > .study-head,
-  .course-rest {
+  .staged > .study-head,
+  .stage-rest {
     width: calc(100% - 36px);
   }
-  #unseen-courses {
+  .study.staged {
     width: 100%;
   }
   .mast-inner {
@@ -1818,10 +1864,10 @@ body:has(dialog[open]) {
     display: none;
   }
   /* Without scroll-driven motion the scene is one screen with its controls. */
-  .course-track {
+  .stage-track {
     height: auto;
   }
-  .course-pin {
+  .stage-pin {
     position: static;
     height: auto;
     padding-block: 2rem;
@@ -1864,15 +1910,15 @@ body:has(dialog[open]) {
   .vault-controls {
     display: none;
   }
-  .course-track {
+  .stage-track {
     height: auto;
   }
-  .course-pin {
+  .stage-pin {
     position: static;
     height: auto;
     padding-block: 2rem;
   }
-  .course-line {
+  .stage-line {
     display: none;
   }
 }

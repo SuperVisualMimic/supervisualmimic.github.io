@@ -103,43 +103,66 @@
     <div class="featured-slot"></div>
   </article>
 </div>
-<article class="study result-case" id="terrain-contact" aria-labelledby="contact-title">
+<article class="study staged result-case" id="terrain-contact" aria-labelledby="contact-title">
   <header class="study-head"><p class="eyebrow">Ablation · Obstacle contact</p><h3 id="contact-title">What helps the G1 handle obstacle contact?</h3>
     <p class="lede">During training, body-centric probes tell the world model where nearby surfaces are. We change that input and measure both the model’s prediction error and the policy’s course completions.</p></header>
-  <div class="contact-grid">
-    <div><table class="evidence-table ablation-table"><caption>Terrain input to the world model</caption><thead><tr><th scope="col">Terrain input</th><th scope="col">Score<br><small>out of 185</small></th><th scope="col">Contact error<br><small>centimeters</small></th></tr></thead>
-      <tbody><tr><th scope="row">Body-centric probes</th><td>166.7</td><td>0.37</td></tr><tr><th scope="row">Height map</th><td>155.8</td><td>0.58</td></tr><tr><th scope="row">No terrain input</th><td>67.0</td><td>1.10</td></tr></tbody></table>
-      <p class="evidence-note">Contact error measures how far the predicted root position drifts after eight steps during obstacle contact. Both columns are means across three seeds.</p></div>
-    <figure class="evidence-film"><video id="wall-film" controls muted playsinline preload="none" poster="media/motions/wall.webp" width="800" height="450" aria-label="Policy rollout of the 1.34-meter wall climb and roll"><source src="media/motions/wall.mp4" type="video/mp4"></video>
-      <figcaption><strong>Learning the 1.34 m wall and roll</strong>All three training seeds learned this skill with a jointly trained motion tracker. One of three learned it when the visual policy trained alone.</figcaption></figure>
+  <div class="stage-track" data-stage="probes" style="--scroll: 465">
+    <div class="stage-pin">
+      <div class="stage" role="group" aria-labelledby="contact-title" aria-describedby="probes-description">
+        <div class="stage-frame">
+          <picture>
+            <source media="(max-aspect-ratio: 19/25)" srcset="media/probes-tall-poster.webp" width="720" height="960">
+            <img src="media/probes-wide-poster.webp" alt="Close view of the G1’s left knee beside a wall. A probe sits at the centre of a collision sphere. A dashed circle marks its 25 cm reach, a bracket marks the clearance from the sphere to the wall, and an arrow marks the wall’s normal." width="1440" height="810" loading="lazy" decoding="async">
+          </picture>
+          <canvas class="stage-canvas" aria-hidden="true" hidden></canvas>
+          <div class="stage-labels" aria-hidden="true" hidden></div>
+        </div>
+        <p class="stage-line" aria-hidden="true"></p>
+        <div class="stage-controls" hidden>
+          <button class="stage-play square" type="button" aria-label="Play"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+          <input class="stage-scrub" type="range" min="0" max="255" value="0" aria-label="Scrub through the probe sequence">
+          <div class="film-chapters" aria-label="Jump to a moment in the probe sequence" role="group"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="stage-rest">
+    <p id="probes-description" class="stage-note"><strong>How a body-centric probe reads the terrain</strong>The seed-2 policy runs at a 1.34 m wall from the held-out clips and the picture stops as it jumps. 48 probes sit on the robot’s collision geometry: the centres of its collision spheres and the end centres of its capsules. Each reports the signed clearance from its sphere to the nearest surface and that surface’s normal, which fades out beyond a reach of 25 cm. The world model reads all of them, 192 numbers, at every step. Positions, clearances and normals in the picture are the values the project’s probe module computes for the recorded run.<span class="stage-links"><a href="media/probes-rollout.json">Probe record</a></span></p>
+    <div class="contact-grid">
+      <div><table class="evidence-table ablation-table"><caption>Terrain input to the world model</caption><thead><tr><th scope="col">Terrain input</th><th scope="col">Score<br><small>out of 185</small></th><th scope="col">Contact error<br><small>centimeters</small></th></tr></thead>
+        <tbody><tr><th scope="row">Body-centric probes</th><td>166.7</td><td>0.37</td></tr><tr><th scope="row">Height map</th><td>155.8</td><td>0.58</td></tr><tr><th scope="row">No terrain input</th><td>67.0</td><td>1.10</td></tr></tbody></table>
+        <p class="evidence-note">Contact error measures how far the predicted root position drifts after eight steps during obstacle contact. Both columns are means across three seeds.</p></div>
+      <figure class="evidence-film"><video id="wall-film" controls muted playsinline preload="none" poster="media/motions/wall.webp" width="800" height="450" aria-label="Policy rollout of the 1.34-meter wall climb and roll"><source src="media/motions/wall.mp4" type="video/mp4"></video>
+        <figcaption><strong>Learning the 1.34 m wall and roll</strong>All three training seeds learned this skill with a jointly trained motion tracker. One of three learned it when the visual policy trained alone.</figcaption></figure>
+    </div>
   </div>
 </article>
-<article class="study result-case" id="unseen-courses" aria-labelledby="courses-title">
+<article class="study staged result-case" id="unseen-courses" aria-labelledby="courses-title">
   <header class="study-head"><p class="eyebrow">Generalization · Project evaluation</p><h3 id="courses-title">What happens on a new course?</h3>
     <p class="lede">We recombine familiar obstacles into unfamiliar routes. A completion counts only when the policy clears the entire course and finishes standing.</p></header>
-  <div class="course-track">
-    <div class="course-pin">
-      <div class="course-stage" role="group" aria-labelledby="courses-title" aria-describedby="course-description">
-        <div class="course-frame">
+  <div class="stage-track" data-stage="course" style="--scroll: 480">
+    <div class="stage-pin">
+      <div class="stage" role="group" aria-labelledby="courses-title" aria-describedby="course-description">
+        <div class="stage-frame">
           <picture>
             <source media="(max-aspect-ratio: 19/25)" srcset="media/course-tall-poster.webp" width="720" height="960">
-            <img id="course-poster" src="media/course-wide-poster.webp" alt="Course 065 seen from above on a dark studio floor: a lit route runs from the start through the dash-vault box, the speed-vault box and the low-climb platform to the finish ring." width="1440" height="810" loading="lazy" decoding="async">
+            <img src="media/course-wide-poster.webp" alt="Course 065 seen from above on a dark studio floor: a lit route runs from the start through the dash-vault box, the speed-vault box and the low-climb platform to the finish ring." width="1440" height="810" loading="lazy" decoding="async">
           </picture>
-          <canvas id="course-canvas" aria-hidden="true" hidden></canvas>
-          <div class="course-labels" aria-hidden="true" hidden></div>
+          <canvas class="stage-canvas" aria-hidden="true" hidden></canvas>
+          <div class="stage-labels" aria-hidden="true" hidden></div>
         </div>
-        <p id="course-line" class="course-line" aria-hidden="true"></p>
-        <div class="course-controls" hidden>
-          <button id="course-play" class="square" type="button" aria-label="Play the course"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
-          <input id="course-scrub" type="range" min="0" max="647" value="0" aria-label="Scrub through the course">
+        <p class="stage-line" aria-hidden="true"></p>
+        <div class="stage-controls" hidden>
+          <button class="stage-play square" type="button" aria-label="Play"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+          <input class="stage-scrub" type="range" min="0" max="647" value="0" aria-label="Scrub through the course">
           <div class="film-chapters" aria-label="Jump to a moment in the course" role="group"></div>
         </div>
       </div>
     </div>
   </div>
-  <div class="course-rest">
+  <div class="stage-rest">
     <div class="course-scores"><div><strong>82.0<span>%</span></strong><p>of 99 courses completed with previously unseen obstacle pairs.</p></div><div><strong>48.3<span>%</span></strong><p>of 98 courses completed when obstacle pairs and spacing change and the course grows to four or five obstacles.</p></div><p class="evidence-note">Mean full-course completion across three training seeds. <a href="data/table_novel_courses.csv" download>Download course results</a></p></div>
-    <p id="course-description" class="course-description"><strong>Dash vault, speed vault, low climb</strong>Three obstacles from training are chained into course 065 of the unseen-pair set, then the seed-2 policy runs it once, start to finish. Neither transition appears in the 406 training courses. The G1 clears all three obstacles and finishes upright. The obstacles’ flight into place is drawn for illustration. Their final positions and every robot pose are recorded. <span class="course-links"><a href="media/course-rollout.json">Rollout record</a><a href="media/unseen-course.mp4">Narrated video of an earlier run</a></span></p>
+    <p id="course-description" class="stage-note"><strong>Dash vault, speed vault, low climb</strong>Three obstacles from training are chained into course 065 of the unseen-pair set, then the seed-2 policy runs it once, start to finish. Neither transition appears in the 406 training courses. The G1 clears all three obstacles and finishes upright. The obstacles’ flight into place is drawn for illustration. Their final positions and every robot pose are recorded. <span class="stage-links"><a href="media/course-rollout.json">Rollout record</a><a href="media/unseen-course.mp4">Narrated video of an earlier run</a></span></p>
     <details class="transfer-more"><summary>How does the same policy transfer between simulators?</summary>
       <p>We freeze one trained checkpoint (seed 2) and run the same 185 trials using the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats.</p>
       <table class="evidence-table"><caption class="sr-only">Completed trials with analytic depth by simulator</caption><thead><tr><th scope="col">Simulator</th><th scope="col">Completed trials / 185</th></tr></thead><tbody><tr><th scope="row">MuJoCo Warp (training)</th><td>173</td></tr><tr><th scope="row">MuJoCo</th><td>165.7</td></tr><tr><th scope="row">Genesis</th><td>157.3</td></tr><tr><th scope="row">Isaac Sim</th><td>138.3</td></tr></tbody></table>

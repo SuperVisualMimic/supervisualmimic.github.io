@@ -10,7 +10,10 @@ interface, the robot in view, camera noise, a lag of three to four steps,
 terrain variant 8, a pool of 48 boxes and commands given by the clock. The
 record holds every control step's joint state, the pose of every visual mesh,
 the depth image the action was computed from, and when each obstacle was
-entered, left and counted as crossed.
+entered, left and counted as crossed. It also holds what the world model's
+terrain probes read at every step: each probe's position and radius, its
+distance to the nearest surface, that surface's normal and the features the
+model is given, all from the project's own ``TerrainProbe``.
 """
 
 import argparse
@@ -22,8 +25,9 @@ import mujoco
 import numpy as np
 import torch
 from supermimic.scripts.evaluate import EvaluateConfig, _rollout, load_policy
-from supermimic.terrain.boxes import footprint
+from supermimic.terrain.boxes import footprint, nearest_box, signed_distance
 from supermimic.terrain.crossing import Crossings, find_obstacles
+from supermimic.terrain.features import TerrainProbe, _probe_points
 
 
 @torch.inference_mode()
@@ -73,7 +77,11 @@ def capture(checkpoint: Path, clip: Path, output: Path, variant: int, seed: int)
     names = list(base.scene["robot"].joint_names)
     addresses = [model.jnt_qposadr[model.joint("robot/" + n).id] for n in names]
     visual = np.flatnonzero(model.geom_type == int(mujoco.mjtGeom.mjGEOM_MESH))
-    transforms = []
+    # The probes, placed by MuJoCo's kinematics to check the model's own placement.
+    body_ids = [int(b) for b in base.scene["robot"].indexing.body_ids]
+    rows, local, _ = _probe_points(model, body_ids)
+    probe_bodies = np.array([body_ids[r] for r in rows])
+    transforms, placed = [], []
     for pose in poses:
         data.qpos[:7], data.qpos[addresses] = pose[:7], pose[7:]
         mujoco.mj_forward(model, data)
@@ -83,6 +91,19 @@ def capture(checkpoint: Path, clip: Path, output: Path, variant: int, seed: int)
                 axis=2,
             )
         )
+        rotation = data.xmat[probe_bodies].reshape(-1, 3, 3)
+        placed.append(data.xpos[probe_bodies] + np.einsum("pij,pj->pi", rotation, local))
+
+    probe = TerrainProbe(base, command.terrain_table)
+    device = command.terrain_table.device
+    state = torch.from_numpy(poses).to(device)
+    terrain = command.terrain_ids[:1].expand(len(poses))
+    points = probe.points(state[:, :7], state[:, 7:])
+    nearest = nearest_box(points, probe.table[terrain])
+    distance, normal = signed_distance(points, nearest)
+    features = probe(state[:, :7], state[:, 7:], terrain)
+    offset = float(np.abs(points.cpu().numpy() - np.asarray(placed)).max())
+    assert offset < 2e-3, f"probe placement differs from MuJoCo's by {offset} m"
 
     reference = np.load(clip)
     fps = float(reference["fps"].item())
@@ -142,6 +163,13 @@ def capture(checkpoint: Path, clip: Path, output: Path, variant: int, seed: int)
         exit_heading=obstacles.exit_heading[0, :count].numpy(),
         over=over,
         crossed_at=crossed,
+        probe_points=points.cpu().numpy().astype(np.float32),
+        probe_radius=probe._point_radius.cpu().numpy(),
+        probe_distance=distance.cpu().numpy().astype(np.float32),
+        probe_normal=normal.cpu().numpy().astype(np.float32),
+        probe_features=features.cpu().numpy().astype(np.float32),
+        probe_bodies=[name.split("/")[-1] for name in probe.point_bodies],
+        probe_reach=probe.reach,
         events=json.dumps(events),
         scores=json.dumps(scores),
         clip=clip.stem,
@@ -151,7 +179,18 @@ def capture(checkpoint: Path, clip: Path, output: Path, variant: int, seed: int)
         step_dt=float(base.step_dt),
         checkpoint=str(checkpoint),
     )
-    print(json.dumps({"clip": clip.stem, "steps": len(poses), "scores": scores, "events": events}))
+    print(
+        json.dumps(
+            {
+                "clip": clip.stem,
+                "steps": len(poses),
+                "scores": scores,
+                "events": events,
+                "probes": probe.num_points,
+                "probe_placement_error": offset,
+            }
+        )
+    )
     env.close()
 
 

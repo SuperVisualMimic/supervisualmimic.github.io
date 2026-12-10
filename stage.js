@@ -1,23 +1,84 @@
 import { createSheets } from './sheets.js';
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
-// The pinned scroll is the timeline. Its first part assembles the course, the
-// long middle carries the rollout, and the end rests on the finished course.
-const SCROLL = { build: 96, rollout: 352, rest: 32 };
-const TOTAL = SCROLL.build + SCROLL.rollout + SCROLL.rest;
-const BUILT = SCROLL.build / TOTAL;
-const DONE = (SCROLL.build + SCROLL.rollout) / TOTAL;
 
-export function initializeCourse() {
-  const track = document.querySelector('.course-track');
-  if (!track) return;
-  const pin = track.querySelector('.course-pin');
-  const canvas = document.querySelector('#course-canvas');
-  const labels = track.querySelector('.course-labels');
-  const line = document.querySelector('#course-line');
-  const controls = track.querySelector('.course-controls');
-  const button = document.querySelector('#course-play');
-  const slider = document.querySelector('#course-scrub');
+function tag(labels, kind, html) {
+  const element = document.createElement('div');
+  element.className = 'stage-tag ' + kind;
+  element.innerHTML = html;
+  labels.append(element);
+  return element;
+}
+function place(element, point, show) {
+  const inside = point && point[0] > 30 && point[0] < 970 && point[1] > 70 && point[1] < 965;
+  element.classList.toggle('on', Boolean(show && inside));
+  if (!inside) return;
+  element.style.left = point[0] / 10 + '%';
+  element.style.top = point[1] / 10 + '%';
+}
+
+// What each stage writes over its picture. A labeler builds its tags once and
+// returns the function that places them for a painted frame. The text comes
+// from the sequence's own metadata.
+const labelers = {
+  // The course: obstacle names, the two new transitions, start and finish.
+  course(spec, layout, labels) {
+    const boxes = spec.familiar.map((item) =>
+      tag(labels, 'obstacle', `<b>${item.name}</b><span>in ${item.trainingCourses} training courses</span>`),
+    );
+    const pairs = spec.transitions.map(() => tag(labels, 'pair', '<b>New transition</b>'));
+    const start = tag(labels, 'mark', '<b>Start</b>');
+    const finish = tag(labels, 'mark end', '<b>Finish</b>');
+    const anchors = spec.anchors;
+    const tops = layout === 'tall' ? anchors.sides : anchors.boxes;
+    return (f) => {
+      const wide = spec.overview[f] > 72;
+      const intro = f < spec.introFrames;
+      const detail = spec.lineupShot[f] > 50;
+      boxes.forEach((element, k) => {
+        element.classList.toggle('detail', detail);
+        place(element, tops[f][k], intro || wide);
+      });
+      pairs.forEach((element, k) => place(element, anchors.pairs[f][k], wide && f >= spec.landing[k + 1] + 3));
+      place(start, anchors.start[f], wide && spec.route[f] > 4);
+      place(finish, anchors.finish[f], wide && spec.route[f] >= 100);
+    };
+  },
+  // The probes: what the close view measures, and how many probes read a surface.
+  probes(spec, layout, labels) {
+    const cm = (metres) => String(Math.round(metres * 1000) / 10);
+    const reach = tag(labels, 'measure reach', `<i>ρ</i> = ${cm(spec.reachMeters)} cm`);
+    const gap = tag(labels, 'measure gap', `<i>d<sub>p</sub></i> = ${cm(spec.selected.clearanceMeters)} cm`);
+    const normal = tag(labels, 'measure normal', '<b><i>n</i></b><sub><i>p</i></sub>');
+    const count = tag(labels, 'count', '');
+    const anchors = spec.anchors;
+    return (f) => {
+      const [, around, clearance, arrow] = spec.parts[f];
+      place(reach, anchors.reach[f], around > 45);
+      place(gap, anchors.gap[f], clearance > 45);
+      place(normal, anchors.normal[f], arrow > 45);
+      const counting = spec.shown[f] > 90 && spec.close[f] < 20;
+      if (counting) count.innerHTML = `<b>${spec.active[f]}</b> of ${spec.probes} in reach`;
+      place(count, anchors.head[f], counting);
+    };
+  },
+};
+
+export function initializeStages() {
+  for (const track of document.querySelectorAll('.stage-track')) initializeStage(track);
+}
+
+// A pinned picture whose timeline is the scroll position. The sequence's
+// metadata says which frame each stretch of the scroll ends on.
+function initializeStage(track) {
+  const name = track.dataset.stage;
+  const pin = track.querySelector('.stage-pin');
+  const canvas = track.querySelector('.stage-canvas');
+  const labels = track.querySelector('.stage-labels');
+  const line = track.querySelector('.stage-line');
+  const controls = track.querySelector('.stage-controls');
+  const button = track.querySelector('.stage-play');
+  const slider = track.querySelector('.stage-scrub');
   const chapterBar = track.querySelector('.film-chapters');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const portrait = matchMedia('(max-aspect-ratio: 19/25)');
@@ -28,7 +89,7 @@ export function initializeCourse() {
     onReady: (index) => spec && Math.floor(frame / spec.framesPerSheet) === index && paint(),
     onError: (index) => spec && Math.floor(frame / spec.framesPerSheet) === index && fallback(),
   });
-  let spec, layout, last, tags, chapters;
+  let spec, layout, last, chapters, label;
   let frame = -1,
     painted = -1,
     position = 0,
@@ -46,7 +107,7 @@ export function initializeCourse() {
     caption = '';
 
   function setButton(active) {
-    button.setAttribute('aria-label', active ? 'Pause the course' : 'Play the course');
+    button.setAttribute('aria-label', active ? 'Pause' : 'Play');
     button.querySelector('use').setAttribute('href', active ? '#pause' : '#play');
   }
   function stop() {
@@ -65,32 +126,9 @@ export function initializeCourse() {
   }
 
   function buildLabels() {
-    const tag = (kind, title, detail) => {
-      const element = document.createElement('div');
-      element.className = 'course-tag ' + kind;
-      const name = document.createElement('b');
-      name.textContent = title;
-      element.append(name);
-      if (detail) {
-        const more = document.createElement('span');
-        more.textContent = detail;
-        element.append(more);
-      }
-      labels.append(element);
-      return element;
-    };
     labels.textContent = '';
     labels.classList.toggle('beside', layout === 'tall');
-    tags = {
-      boxes: spec.familiar.map((item, k) => {
-        const element = tag('obstacle', item.name, `in ${item.trainingCourses} training courses`);
-        element.style.setProperty('--dot', spec.colors[k]);
-        return element;
-      }),
-      pairs: spec.transitions.map(() => tag('pair', 'New transition')),
-      start: tag('mark', 'Start'),
-      finish: tag('mark end', 'Finish'),
-    };
+    label = labelers[name](spec, layout, labels);
   }
   function buildChapters() {
     chapterBar.textContent = '';
@@ -102,31 +140,6 @@ export function initializeCourse() {
       chapterBar.append(element);
       return { ...chapter, element };
     });
-  }
-  function place(element, point, show) {
-    const inside = point && point[0] > 30 && point[0] < 970 && point[1] > 70 && point[1] < 965;
-    element.classList.toggle('on', Boolean(show && inside));
-    if (!inside) return;
-    element.style.left = point[0] / 10 + '%';
-    element.style.top = point[1] / 10 + '%';
-  }
-  // Labels belong to the picture, so they follow the frame that is painted.
-  function placeLabels() {
-    const f = painted;
-    const anchors = spec.anchors;
-    const wide = spec.overview[f] > 72;
-    const intro = f < spec.introFrames;
-    const detail = spec.lineupShot[f] > 50;
-    const boxes = layout === 'tall' ? anchors.sides : anchors.boxes;
-    tags.boxes.forEach((element, k) => {
-      element.classList.toggle('detail', detail);
-      place(element, boxes[f][k], intro || wide);
-    });
-    tags.pairs.forEach((element, k) => {
-      place(element, anchors.pairs[f][k], wide && f >= spec.landing[k + 1] + 3);
-    });
-    place(tags.start, anchors.start[f], wide && spec.route[f] > 4);
-    place(tags.finish, anchors.finish[f], wide && spec.route[f] >= 100);
   }
   function annotate() {
     slider.value = frame;
@@ -144,13 +157,7 @@ export function initializeCourse() {
       if (chapter === current) chapter.element.setAttribute('aria-current', 'step');
       else chapter.element.removeAttribute('aria-current');
     }
-    const seconds = Math.max(0, (frame - spec.introFrames) / spec.fps);
-    slider.setAttribute(
-      'aria-valuetext',
-      frame < spec.introFrames
-        ? `Building the course, frame ${frame + 1} of ${spec.introFrames}`
-        : `${current.name}, ${seconds.toFixed(1)} seconds into the rollout`,
-    );
+    slider.setAttribute('aria-valuetext', `${current.name}, frame ${frame + 1} of ${spec.frameCount}`);
   }
   function paint(direction = 1, request = true) {
     if (!spec || frame < 0) return;
@@ -159,7 +166,8 @@ export function initializeCourse() {
     canvas.dataset.frame = frame;
     painted = frame;
     labels.hidden = false;
-    placeLabels();
+    // Labels belong to the picture, so they follow the frame that is painted.
+    label(painted);
   }
   function show(value, request = true) {
     if (!spec) return;
@@ -181,19 +189,30 @@ export function initializeCourse() {
   }
   function frameAt(y) {
     const { start, length } = span();
-    const p = clamp((y - start) / length);
-    const built = spec.introFrames - 1;
-    if (p <= BUILT) return (p / BUILT) * built;
-    return built + clamp((p - BUILT) / (DONE - BUILT)) * (last - built);
+    const total = spec.scroll.reduce((sum, [, share]) => sum + share, 0);
+    let rest = clamp((y - start) / length) * total;
+    let from = 0;
+    for (const [to, share] of spec.scroll) {
+      if (rest <= share) return from + (to - from) * (rest / share);
+      rest -= share;
+      from = to;
+    }
+    return last;
   }
   function scrollFor(value) {
     const { start, length } = span();
-    const built = spec.introFrames - 1;
-    const p =
-      value <= built
-        ? (value / built) * BUILT
-        : BUILT + ((value - built) / (last - built)) * (DONE - BUILT);
-    return start + p * length;
+    const total = spec.scroll.reduce((sum, [, share]) => sum + share, 0);
+    let before = 0;
+    let from = 0;
+    for (const [to, share] of spec.scroll) {
+      if (to > from && value <= to) {
+        before += share * ((value - from) / (to - from));
+        break;
+      }
+      before += share;
+      from = to;
+    }
+    return start + (before / total) * length;
   }
   function scrollToFrame(value) {
     drivenY = scrollFor(value);
@@ -273,8 +292,8 @@ export function initializeCourse() {
     labels.hidden = true;
     if (!sheets.supported) return;
     try {
-      const response = await fetch('media/course-' + next + '-sequence.json');
-      if (!response.ok) throw new Error('Unavailable course sequence');
+      const response = await fetch(`media/${name}-${next}-sequence.json`);
+      if (!response.ok) throw new Error('Unavailable sequence');
       const loaded = await response.json();
       if (layout !== next) return;
       spec = loaded;

@@ -1,6 +1,6 @@
 import { initializeFigures } from './plots.js';
 import { initializeVault } from './vault.js';
-import { initializeCourse } from './course.js';
+import { initializeStages } from './stage.js';
 import { initializeSimulator } from './simulator.js';
 import { motionMedia } from './web_demo/src/motion-media.js';
 
@@ -11,7 +11,7 @@ const rail = byId('motion-rail');
 const motionDialog = byId('motion-dialog');
 const runInSimulator = initializeSimulator();
 initializeVault();
-initializeCourse();
+initializeStages();
 const video = byId('motion-video');
 const previewToggle = byId('toggle-previews');
 const visiblePreviews = new Set();

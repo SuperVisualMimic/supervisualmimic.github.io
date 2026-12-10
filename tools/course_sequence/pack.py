@@ -4,8 +4,8 @@
 
 ``FRAMES_DIR`` holds ``wide/`` and ``tall/`` as ``render.py`` wrote them. Each
 frame is laid over the studio's dark backdrop, the one behind the motion
-library's renders, and four frames go on one sheet. Needs NumPy and Pillow
-with WebP.
+library's renders, and four frames go on one sheet (``packing.py``). Needs
+NumPy and Pillow with WebP.
 
 Writes into ``MEDIA_DIR``:
   course-<framing>-<n>.webp       sheets of frames
@@ -22,7 +22,8 @@ import re
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+
+from packing import SIZES, points, sheet_spec, write_sheets
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("frames", type=Path)
@@ -33,9 +34,9 @@ parser.add_argument("--quality", type=int, default=76)
 parser.add_argument("--metadata-only", action="store_true", help="rewrite the JSON, keep the sheets")
 args = parser.parse_args()
 
-SIZES = {"wide": (1440, 810), "tall": (720, 960)}
-COLUMNS = ROWS = 2
-BACKDROP = (15, 18, 17)  # behind the floor, as in the motion library's renders
+# Screens of scrolling given to the build, to the rollout, and to the finished
+# course at rest: the page pins the picture for their sum.
+SCROLL = (96, 352, 32)
 KINDS = (
     ("Dash vault", "dashvault", "dash_vault"),
     ("Speed vault", "speedvault", "speed_vault"),
@@ -75,49 +76,22 @@ transitions = [
 ]
 
 
-def finished(path, size):
-    """A frame over the backdrop, at the size it is served at."""
-    image = Image.open(path).convert("RGBA")
-    out = Image.new("RGBA", image.size, (*BACKDROP, 255))
-    out.alpha_composite(image)
-    out = out.convert("RGB")
-    return out if out.size == size else out.resize(size, Image.LANCZOS)
-
-
-def points(values):
-    """Image positions in thousandths of the frame, or None when behind the camera."""
-    return [None if v is None else [round(v[0] * 1000), round(v[1] * 1000)] for v in values]
-
-
 args.media.mkdir(parents=True, exist_ok=True)
 summary = {}
 for framing, size in SIZES.items():
     source = args.frames / framing
     timeline = json.loads((source / "timeline.json").read_text())
     count, intro, stride = timeline["frameCount"], timeline["introFrames"], timeline["stride"]
-    files = [source / f"f_{i:04d}.png" for i in range(count)]
-    missing = [f.name for f in files if not f.exists()]
-    if missing:
-        raise SystemExit(f"{framing}: {len(missing)} frames missing, first {missing[0]}")
-    per_sheet = COLUMNS * ROWS
-    sheets, total = [], 0
-    for first in range(0, count, per_sheet):
-        name = f"course-{framing}-{first // per_sheet}.webp"
-        if args.metadata_only:
-            total += (args.media / name).stat().st_size
-            sheets.append(name)
-            continue
-        sheet = Image.new("RGB", (size[0] * COLUMNS, size[1] * ROWS))
-        for local, path in enumerate(files[first : first + per_sheet]):
-            frame = finished(path, size)
-            sheet.paste(frame, ((local % COLUMNS) * size[0], (local // COLUMNS) * size[1]))
-            if first + local == 0:
-                frame.save(args.media / f"course-{framing}-lineup.webp", quality=84, method=6)
-            if first + local == intro - 1:
-                frame.save(args.media / f"course-{framing}-poster.webp", quality=84, method=6)
-        sheet.save(args.media / name, quality=args.quality, method=6)
-        total += (args.media / name).stat().st_size
-        sheets.append(name)
+    sheets, total = write_sheets(
+        source,
+        args.media,
+        "course",
+        framing,
+        count,
+        args.quality,
+        {0: f"course-{framing}-lineup.webp", intro - 1: f"course-{framing}-poster.webp"},
+        args.metadata_only,
+    )
 
     def frame_of(step):
         return intro + int(step) // stride
@@ -149,16 +123,9 @@ for framing, size in SIZES.items():
     ]
     frames = timeline["frames"]
     spec = {
-        "width": size[0],
-        "height": size[1],
-        "frameCount": count,
-        "fps": timeline["fps"],
-        "columns": COLUMNS,
-        "rows": ROWS,
-        "framesPerSheet": per_sheet,
-        "order": "row-major",
-        "background": "#%02x%02x%02x" % BACKDROP,
-        "sheets": sheets,
+        **sheet_spec(framing, count, timeline["fps"], sheets),
+        # The frame each stretch of the pinned scroll ends on, and its share of the scroll.
+        "scroll": [[intro - 1, SCROLL[0]], [count - 1, SCROLL[1]], [count - 1, SCROLL[2]]],
         "lineup": f"course-{framing}-lineup.webp",
         "poster": f"course-{framing}-poster.webp",
         "posterFrame": intro - 1,

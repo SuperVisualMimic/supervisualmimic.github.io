@@ -1,0 +1,49 @@
+{
+  "clip": "high_roll_134__run_forward_0.8s_step1.0s",
+  "split": "held-out test clips",
+  "policy": {
+    "checkpoint": "ours_seed2",
+    "iteration": 100000,
+    "trainingSeed": 2,
+    "interface": "vision",
+    "commandMode": "clock",
+    "rolloutSeed": 13,
+    "terrainVariant": 8
+  },
+  "recording": {
+    "method": "Fresh simulator rollout with the evaluated checkpoint. Blender renders every second recorded robot pose from the run-up to the top of the wall. While the picture stands still at one control step, the camera moves and the drawing of the probes builds up. Probe positions, clearances and normals are read at every recorded step from the project's TerrainProbe, the module the world model is trained with.",
+    "controlHz": 50.0,
+    "shownFromSeconds": 1.82,
+    "stoppedAtSeconds": 3.06,
+    "shownThroughSeconds": 6.02,
+    "wallHeightMeters": 1.34,
+    "obstaclesCleared": 1,
+    "obstacles": 1,
+    "finished": true,
+    "overWallFromSeconds": 4.2
+  },
+  "probes": {
+    "count": 48,
+    "placement": "centres of the collision spheres and both end centres of the collision capsules",
+    "reachMeters": 0.25,
+    "featuresPerProbe": 4,
+    "withinReachAtStop": 33,
+    "shownInCloseView": {
+      "index": 5,
+      "body": "left_knee_link",
+      "radiusMeters": 0.045,
+      "clearanceMeters": 0.0833,
+      "normal": [
+        -0.999,
+        0.049,
+        0.0
+      ],
+      "features": [
+        0.333,
+        -0.648,
+        0.037,
+        -0.15
+      ]
+    }
+  }
+}
