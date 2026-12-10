@@ -1,14 +1,9 @@
 const byId = (id) => document.getElementById(id);
-const colors = [
-  '#77aeff',
-  '#f797a5',
-  '#70d9b0',
-  '#c8a1ff',
-  '#f6c36f',
-  '#76dae5',
-  '#e39edb',
-  '#dce3f1',
-];
+// Series colours for the dark chart tile, in a fixed order: SuperVisualMimic first. Neighbours were
+// checked for separation under colour-vision deficiency, so reorder only with that check.
+const colors = ['#e76624', '#338ced', '#00a888', '#9887ef', '#d28e05', '#e24d8b', '#0aac23'];
+// Chart furniture. These match the tile and text colours in site.css.
+const tone = { surface: '#161617', fg: '#f5f5f7', note: '#86868b', axis: '#6e6e73', grid: '#2c2c2e' };
 const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 3 });
 const fmt = (value) => number.format(value);
@@ -65,7 +60,7 @@ function renderChart(panel, area, id, story) {
         x2: right,
         y1: y,
         y2: y,
-        stroke: '#343a46',
+        stroke: tone.grid,
         'stroke-dasharray': tick === 0 ? 'none' : '3 4',
       },
       svg,
@@ -94,7 +89,7 @@ function renderChart(panel, area, id, story) {
       xTicks.replaceChildren();
       for (const tick of ticks) {
         const group = svgNode('g', {}, xTicks);
-        svgNode('line', { x1: 0, x2: 0, y1: bottom, y2: bottom + 4, stroke: '#535c6a' }, group);
+        svgNode('line', { x1: 0, x2: 0, y1: bottom, y2: bottom + 4, stroke: tone.axis }, group);
         svgNode(
           'text',
           {
@@ -115,7 +110,7 @@ function renderChart(panel, area, id, story) {
     );
   }
   setDomain(displayedMax);
-  svgNode('line', { x1: left, x2: right, y1: bottom, y2: bottom, stroke: '#535c6a' }, svg);
+  svgNode('line', { x1: left, x2: right, y1: bottom, y2: bottom, stroke: tone.axis }, svg);
   svgNode(
     'text',
     { x: (left + right) / 2, y: height - 4, 'text-anchor': 'middle', class: 'chart-axis' },
@@ -133,21 +128,21 @@ function renderChart(panel, area, id, story) {
   if (story) {
     teacherLine = svgNode(
       'line',
-      { x1: left, y1: 41, y2: 41, stroke: '#8891a0', 'stroke-dasharray': '4 3' },
+      { x1: left, y1: 41, y2: 41, stroke: tone.note, 'stroke-dasharray': '4 3' },
       annotations,
     );
-    teacherCap = svgNode('path', { stroke: '#8891a0' }, annotations);
+    teacherCap = svgNode('path', { stroke: tone.note }, annotations);
     svgNode('text', { x: left, y: 34, class: 'phase-label' }, annotations, story.teacherLabel);
     cursor = svgNode(
       'line',
-      { y1: top, y2: bottom, stroke: '#c0cede', 'stroke-dasharray': '2 4', opacity: 0.38 },
+      { y1: top, y2: bottom, stroke: tone.fg, 'stroke-dasharray': '2 4', opacity: 0.38 },
       annotations,
     );
   }
   const firstHits = (panel.firstPerfect || []).map(({ seed, hours }) => {
     const dot = svgNode(
       'circle',
-      { r: 3, cy: py(40), fill: '#a4caff', stroke: '#0a182b', 'stroke-width': 1 },
+      { r: 3.2, cy: py(40), fill: tone.surface, stroke: colors[0], 'stroke-width': 1.6 },
       annotations,
     );
     svgNode('title', {}, dot, `Seed ${seed} first scored 40/40 at ${hours} GPU-hours`);
@@ -175,7 +170,7 @@ function renderChart(panel, area, id, story) {
       const intervals = series.points.filter((p) => p.length >= 4);
       if (intervals.length) {
         const envelope = scalePoints(intervals, 2).concat(scalePoints(intervals, 3).reverse());
-        svgNode('polygon', { points: coordinates(envelope), fill: color, opacity: 0.13 }, trace);
+        svgNode('polygon', { points: coordinates(envelope), fill: color, opacity: 0.18 }, trace);
       }
       svgNode(
         'polyline',
@@ -197,7 +192,7 @@ function renderChart(panel, area, id, story) {
       }
       const dot = svgNode(
         'circle',
-        { r: 3.4, fill: color, stroke: '#fff', 'stroke-width': 1.1, visibility: 'hidden' },
+        { r: 3.4, fill: color, stroke: tone.surface, 'stroke-width': 1.1, visibility: 'hidden' },
         clipped,
       );
       const shortName = story?.endLabels?.[series.name];
@@ -240,7 +235,7 @@ function renderChart(panel, area, id, story) {
             {
               d: `M${middle},${a}V${b} M${middle - 3},${a}h6 M${middle - 3},${b}h6`,
               fill: 'none',
-              stroke: '#e3e8f0',
+              stroke: tone.fg,
               'stroke-width': 1.3,
             },
             group,
@@ -329,9 +324,9 @@ function renderChart(panel, area, id, story) {
     'circle',
     {
       r: 4.3,
-      stroke: '#23321c',
+      stroke: tone.surface,
       'stroke-width': 2,
-      fill: '#fff',
+      fill: tone.fg,
       visibility: 'hidden',
       'pointer-events': 'none',
     },
