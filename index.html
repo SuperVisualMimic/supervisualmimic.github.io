@@ -87,7 +87,7 @@
   <p class="eyebrow">Experimental results</p>
   <h2 id="results-title">How fast can the G1<br><em>learn parkour?</em></h2>
   <p class="lede">Start with five public motion datasets. Then follow the same learning approach across sixteen obstacle skills and into courses the policy has never seen.</p>
-  <nav class="results-links" aria-label="Explore the results"><a href="#php-benchmark">Training time</a><a href="#learning-paradigms">Full benchmark</a><a href="#terrain-contact">Obstacle contact</a><a href="#joint-training">Joint training</a><a href="#command-following">Commands</a><a href="#simulator-transfer">Simulators</a><a href="#unseen-courses">New courses</a></nav>
+  <nav class="results-links" aria-label="Explore the results"><a href="#php-benchmark">Training time</a><a href="#learning-paradigms">Full benchmark</a><a href="#unseen-courses">New courses</a><a href="#terrain-contact">Obstacle contact</a><a href="#joint-training">Joint training</a><a href="#command-following">Commands</a><a href="#simulator-transfer">Simulators</a></nav>
 </section>
 <div id="study-sequence" class="studies" aria-busy="true">
   <article class="study featured" id="php-benchmark" aria-labelledby="php-title">
@@ -102,6 +102,37 @@
     <div class="featured-slot"></div>
   </article>
 </div>
+<article class="study staged result-case" id="unseen-courses" aria-labelledby="courses-title">
+  <header class="study-head"><p class="eyebrow">Generalization · Project evaluation</p><h3 id="courses-title">What happens on a new course?</h3>
+    <p class="lede">We recombine familiar obstacles into unfamiliar routes. A completion counts only when the policy clears the entire course and finishes standing.</p></header>
+  <div class="stage-row">
+    <div class="stage-track" data-stage="course" style="--scroll: 480">
+      <div class="stage-pin">
+        <div class="stage" role="group" aria-labelledby="courses-title" aria-describedby="course-description">
+          <div class="stage-frame">
+            <picture>
+              <source media="(max-aspect-ratio: 19/25)" srcset="media/course-tall-poster.webp" width="720" height="960">
+              <img src="media/course-wide-poster.webp" alt="Course 065 seen from above on a dark studio floor: a lit route runs from the start through the dash-vault box, the speed-vault box and the low-climb platform to the finish ring." width="1440" height="810" loading="lazy" decoding="async">
+            </picture>
+            <canvas class="stage-canvas" aria-hidden="true" hidden></canvas>
+            <div class="stage-labels" aria-hidden="true" hidden></div>
+          </div>
+          <p class="stage-line" aria-hidden="true"></p>
+          <div class="stage-controls" hidden>
+            <button class="stage-play square" type="button" aria-label="Play"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+            <input class="stage-scrub" type="range" min="0" max="647" value="0" aria-label="Scrub through the course">
+            <div class="film-chapters" aria-label="Jump to a moment in the course" role="group"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="stage-side course-scores"><div><strong>82.0<span>%</span></strong><p>of 99 courses completed with previously unseen obstacle pairs.</p></div><p class="evidence-note">Mean full-course completion across three training seeds.</p>
+      <a id="results-build" class="scene-launch" href="#demo" aria-haspopup="dialog">Build your own scene</a></div>
+  </div>
+  <div class="stage-rest">
+    <p id="course-description" class="sr-only">An animation of course 065 from the unseen-pair set. Three obstacles from training, a dash vault, a speed vault and a low climb, line up and are chained along a new route. Neither transition between them appears in the 406 training courses. The seed-2 policy then runs the course once: the G1 clears all three obstacles and finishes upright.</p>
+  </div>
+</article>
 <article class="study staged result-case" id="terrain-contact" aria-labelledby="contact-title">
   <header class="study-head"><p class="eyebrow">Ablation · Obstacle contact</p><h3 id="contact-title">What helps the G1 handle obstacle contact?</h3>
     <p class="lede">During training, body-centric probes tell the world model where nearby surfaces are. We change that input and measure both the model’s prediction error and the policy’s course completions.</p></header>
@@ -159,35 +190,6 @@
   <div class="result-table"><table class="evidence-table"><caption>Successful trials of the same exported policy</caption><thead><tr><th scope="col">Simulator</th><th scope="col">All<br><small>of 185</small></th><th scope="col">Single obstacle<br><small>of 83</small></th><th scope="col">Courses<br><small>of 102</small></th></tr></thead>
       <tbody><tr><th scope="row">MuJoCo Warp (training)</th><td>173</td><td>83</td><td>90</td></tr><tr><th scope="row">MuJoCo</th><td>165.7</td><td>80.3</td><td>85.3</td></tr><tr><th scope="row">Genesis</th><td>157.3</td><td>80.0</td><td>77.3</td></tr><tr><th scope="row">Isaac Sim</th><td>138.3</td><td>72.3</td><td>66.0</td></tr></tbody></table>
     <p class="evidence-note">The checkpoint is seed 2 and every simulator uses the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats.</p></div>
-</article>
-<article class="study staged result-case" id="unseen-courses" aria-labelledby="courses-title">
-  <header class="study-head"><p class="eyebrow">Generalization · Project evaluation</p><h3 id="courses-title">What happens on a new course?</h3>
-    <p class="lede">We recombine familiar obstacles into unfamiliar routes. A completion counts only when the policy clears the entire course and finishes standing.</p></header>
-  <div class="stage-track" data-stage="course" style="--scroll: 480">
-    <div class="stage-pin">
-      <div class="stage" role="group" aria-labelledby="courses-title" aria-describedby="course-description">
-        <div class="stage-frame">
-          <picture>
-            <source media="(max-aspect-ratio: 19/25)" srcset="media/course-tall-poster.webp" width="720" height="960">
-            <img src="media/course-wide-poster.webp" alt="Course 065 seen from above on a dark studio floor: a lit route runs from the start through the dash-vault box, the speed-vault box and the low-climb platform to the finish ring." width="1440" height="810" loading="lazy" decoding="async">
-          </picture>
-          <canvas class="stage-canvas" aria-hidden="true" hidden></canvas>
-          <div class="stage-labels" aria-hidden="true" hidden></div>
-        </div>
-        <p class="stage-line" aria-hidden="true"></p>
-        <div class="stage-controls" hidden>
-          <button class="stage-play square" type="button" aria-label="Play"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
-          <input class="stage-scrub" type="range" min="0" max="647" value="0" aria-label="Scrub through the course">
-          <div class="film-chapters" aria-label="Jump to a moment in the course" role="group"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="stage-rest">
-    <div class="course-scores"><div><strong>82.0<span>%</span></strong><p>of 99 courses completed with previously unseen obstacle pairs.</p></div><p class="evidence-note">Mean full-course completion across three training seeds.</p></div>
-    <p id="course-description" class="sr-only">An animation of course 065 from the unseen-pair set. Three obstacles from training, a dash vault, a speed vault and a low climb, line up and are chained along a new route. Neither transition between them appears in the 406 training courses. The seed-2 policy then runs the course once: the G1 clears all three obstacles and finishes upright.</p>
-    <a id="results-build" class="scene-launch" href="#demo" aria-haspopup="dialog">Build your own scene</a>
-  </div>
 </article>
 </main>
 <footer><div class="wide footer-inner"><a class="wordmark" href="#overview"><svg aria-hidden="true"><use href="#brand"/></svg>SuperVisualMimic</a><span>Learning Perceptive Humanoid Control in Hours</span><a href="#overview">Back to top</a></div></footer>
