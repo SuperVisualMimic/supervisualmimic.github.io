@@ -4,14 +4,14 @@ import { DepthCamera } from './depth.js';
 import { Policy } from './policy.js';
 import { Robot } from './robot.js';
 import { Viewer, depthColor } from './viewer.js';
-import { Commander, commandsOf, withRoutes, RUN, WALK } from './commander.js';
+import { Commander, commandsOf, headingOf, withRoutes, RUN, WALK } from './commander.js';
 import { Crossings, obstacleNames, ROLL_CLIMB_COURSE } from './crossing.js';
 import { exampleLayout, obstacleLibrary } from './course-builder.js';
 import { setupCourseEditor } from './course-editor.js';
 import { CourseRun, recordedCourseCommands } from './course-run.js';
 import { ObstacleReplay } from './obstacle-replay.js';
 import { report } from './selftest.js';
-import { showPanel } from '../mobile.js?v=5';
+import { showPanel } from '../mobile.js?v=6';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -19,8 +19,14 @@ const embedded = window.parent !== window && params.get('embed') === '1';
 let embedVisible = !embedded;
 if (embedded) document.documentElement.dataset.embedded = 'true';
 
-// The commands that light each key of the pad: at a walk and at a run.
-const PAD = { KeyW: [1, 6], KeyA: [2, 7], KeyQ: [3, 8], KeyD: [4, 9], KeyE: [5, 10], KeyS: [11] };
+// The commands that light each key of the pad: at a walk and at a run. A and D
+// light for the route's sharp turns as well as for the gentle ones they give.
+const PAD = { KeyW: [1, 6], KeyA: [2, 7, 3, 8], KeyD: [4, 9, 5, 10], Space: [11] };
+// The jump: the cue the policy was given to roll off a platform; the longest it
+// is held once the robot has left the top, and in all (control steps: the
+// recorded courses hold it for about 175); and how high a box has to be for it
+// (metres: the platforms it was trained to leave are 0.78 and 0.9 high).
+const LEAP = 11, LEAP_STEPS = 150, LEAP_LIMIT = 450, LEDGE = 0.6;
 const CAMERAS = ['follow', 'chase', 'side', 'free', 'director'];
 const SPEEDS = [1, 0.5, 0.25];
 
@@ -37,6 +43,7 @@ const state = {
   paused: false,
   busy: false,
   keys: new Set(),
+  leap: null,  // the jump under way: how many steps it has been cued, and whether the robot has gone over
   command: 0,
   clock: 0,
   debt: 0,
@@ -66,9 +73,6 @@ function setStatus(text, share) {
 // The direction command the pressed keys ask for.
 function keyCommand(gait) {
   const { keys } = state;
-  if (keys.has('KeyS')) return 11;
-  if (keys.has('KeyQ')) return gait + 2;
-  if (keys.has('KeyE')) return gait + 4;
   if (keys.has('KeyA')) return gait + 1;
   if (keys.has('KeyD')) return gait + 3;
   if (keys.has('KeyW')) return gait;
@@ -239,6 +243,7 @@ async function main() {
     $('source').querySelector('[value="clip"]').disabled = !!customRun;
     if (customRun && state.chosen === 'clip') state.chosen = 'commander';
     state.keys.clear();
+    state.leap = null;
     state.command = 0;
     state.course = course;
     state.commands = commandsOf(course);
@@ -395,6 +400,7 @@ async function main() {
     if (event.detail.open) return setSource('keys');
     if (state.source !== 'keys' || state.chosen === 'keys') return;
     state.keys.clear();
+    state.leap = null;
     const over = state.chosen === 'clip'
       ? state.step >= state.commands.length - 1
       : commander.done || state.step >= commander.cfg.time_limit * state.commands.length;
@@ -419,11 +425,45 @@ async function main() {
     else if ($('record').lastElementChild.textContent === 'Record') startRecording();
   });
 
+  // Is the robot standing on top of a box high enough to jump from? The jump's
+  // cue was only ever given there, so that is the only place its key works.
+  function onBox() {
+    const qpos = sim.data.qpos, x = qpos[0], y = qpos[1], height = qpos[2];
+    if (1 - 2 * (qpos[4] ** 2 + qpos[5] ** 2) < 0.75) return false;
+    return state.course.boxes.some((box) => {
+      const top = box[2] + box[9] / 2;
+      if (top < LEDGE || height < top + 0.5 || height > top + 1.1) return false;
+      const yaw = headingOf(box.slice(3, 7)), dx = x - box[0], dy = y - box[1];
+      const along = Math.cos(yaw) * dx + Math.sin(yaw) * dy, across = Math.cos(yaw) * dy - Math.sin(yaw) * dx;
+      return Math.abs(along) <= box[7] / 2 + 0.1 && Math.abs(across) <= box[8] / 2 + 0.1;
+    });
+  }
+  function startLeap() {
+    if (state.leap || state.paused || !robot.policy || customRun?.result || !onBox()) return;
+    setSource('keys');
+    state.leap = { steps: 0, total: 0, over: false };
+  }
+  // Once begun the jump is seen through: the cue is held while the robot walks
+  // to the edge, goes over, rolls and gets up again, as the route's own
+  // commands hold it. The count starts when it leaves the top of the box.
+  function leapCommand() {
+    const qpos = sim.data.qpos, leap = state.leap;
+    const upright = 1 - 2 * (qpos[4] ** 2 + qpos[5] ** 2);
+    if (upright < 0 && qpos[2] < 0.7) leap.over = true;
+    if (leap.steps || !onBox()) leap.steps++;
+    if ((leap.over && upright > 0.78 && qpos[2] > 0.6) || leap.steps > LEAP_STEPS || ++leap.total > LEAP_LIMIT) {
+      state.leap = null;
+      return keyCommand(selectedGait());
+    }
+    return LEAP;
+  }
+
   // The pad's keys can be held with the pointer as well as on the keyboard.
   for (const button of document.querySelectorAll('.key[data-key]')) {
     const release = () => state.keys.delete(button.dataset.key);
     button.addEventListener('pointerdown', (event) => {
       event.preventDefault();
+      if (button.dataset.key === 'Space') return startLeap();
       state.keys.add(button.dataset.key);
       setSource('keys');
     });
@@ -433,14 +473,19 @@ async function main() {
   }
   window.addEventListener('keydown', (event) => {
     if ($('builder').open || replayDialog.open || event.target.tagName === 'SELECT' || event.metaKey || event.ctrlKey) return;
-    if (event.code in PAD) {
+    if (event.code === 'Space') {
+      // On a control that has the focus, Space is that control's own key.
+      const focused = event.target.closest?.('button, a, input, summary');
+      if (focused && !focused.matches('.key[data-key]')) return;
+      startLeap();
+    } else if (event.code in PAD) {
       state.keys.add(event.code);
       setSource('keys');
     } else if (event.repeat) {
       // Held keys only matter for driving.
     } else if (event.code === 'KeyR') {
       toggleGait();
-    } else if (event.code === 'Space') {
+    } else if (event.code === 'KeyP') {
       if (!customRun?.result) state.paused = !state.paused;
     } else if (event.code === 'Backspace') {
       reset();
@@ -456,6 +501,10 @@ async function main() {
     event.preventDefault();
   });
   window.addEventListener('keyup', (event) => state.keys.delete(event.code));
+  // A button pressed with the pointer does not keep the keyboard: the next Space is the jump, not that button again.
+  document.addEventListener('click', (event) => {
+    if (event.detail) event.target.closest?.('button')?.blur();
+  });
   window.addEventListener('blur', () => state.keys.clear());
 
   async function controlStep() {
@@ -470,7 +519,8 @@ async function main() {
       state.command = state.commands[state.step];
       if (state.step >= state.commands.length - 1) finish();
     }
-    if (state.source === 'keys') state.command = keyCommand(selectedGait());
+    if (state.source !== 'keys') state.leap = null;
+    else state.command = state.leap ? leapCommand() : keyCommand(selectedGait());
     if (!await robot.step(state.command)) return;
     if (customRun) {
       const result = customRun.observe(sim.data.qpos, sim.data.qvel, dt, state.source === 'commander');
@@ -527,7 +577,10 @@ async function main() {
     for (const button of document.querySelectorAll('.key[data-key]')) {
       button.classList.toggle('active', PAD[button.dataset.key].includes(command));
     }
-    $('stand').classList.toggle('active', command === 0);
+    // The jump's key is lit where it can be used, and while the jump is under way.
+    const ready = Boolean(state.leap) || (Boolean(robot.policy) && onBox());
+    $('leap').classList.toggle('ready', ready);
+    $('leap').querySelector('.key').setAttribute('aria-disabled', String(!ready));
     const moving = command >= 1 && command <= 10;
     for (const pill of document.querySelectorAll('.gait')) {
       const run = pill.dataset.gait === 'run';

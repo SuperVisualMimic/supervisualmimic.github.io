@@ -203,22 +203,114 @@ html[data-embedded] #compact-menu .scene-launch {
     width: max-content;
     padding: 6px;
   }
-  #pad .keys {
-    grid-template-columns: repeat(5, min(12vw, 43px));
-    gap: 5px;
+  /* The keys become thumb buttons in the two bottom corners: turning on the
+     left, going and the jump on the right, the middle left to the robot. */
+  #pad {
+    inset: 0;
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
   }
-  #pad .key {
-    height: 39px;
-    border-radius: 7px;
-    touch-action: none;
+  #pad .pad-row {
+    position: absolute;
+    gap: 0;
+    pointer-events: auto;
+  }
+  #pad .caps {
+    width: auto;
+    gap: 6px;
+  }
+  #pad .what,
+  #pad .hint,
+  #pad .key kbd {
+    display: none;
   }
   #pad .key svg {
-    width: 18px;
-    height: 18px;
+    display: block;
   }
-  #pad .key small,
-  #pad .hint {
+  #pad .cap,
+  #pad .pace {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(14px) saturate(1.3);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  }
+  #pad .cap {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    touch-action: none;
+  }
+  #pad .key.active {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+  #pad .leap.ready .key:not(.active) {
+    border-color: var(--accent);
+  }
+  #pad .turn {
+    left: 8px;
+    bottom: 84px;
+  }
+  #pad .go {
+    right: 8px;
+    bottom: 84px;
+  }
+  #pad .go .cap {
+    width: 110px;
+  }
+  #pad .leap {
+    right: 8px;
+    bottom: 142px;
+  }
+  #pad .leap .cap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    width: 110px;
+    height: 44px;
+  }
+  #pad .leap b {
+    display: block;
+  }
+  #pad .pace {
+    left: 8px;
+    bottom: 142px;
+    width: 110px;
+    height: 38px;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  #pad .pace .caps {
     display: none;
+  }
+  #pad .pace .what {
+    display: flex;
+    width: 100%;
+    height: 100%;
+  }
+  #pad .pace .gait {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.04em;
+  }
+  #pad .pace .gait::before {
+    content: none;
+  }
+  #pad .pace .gait.active {
+    background: var(--accent);
+    color: var(--accent-ink);
   }
   #toast {
     top: 85px;
@@ -276,45 +368,27 @@ html[data-theme='dark'][data-embedded] {
     display: none;
   }
 }
-#compact-menu button.embed-drive,
-#pad .embed-hint {
+#compact-menu button.embed-drive {
   display: none;
 }
 html[data-embedded] #compact-menu .embed-drive {
   display: flex;
 }
-html[data-embedded] #pad .embed-hint {
-  display: block;
-  /* As wide as the keys, without widening the bar they sit in. */
-  width: 0;
-  min-width: 100%;
-  margin-top: 8px;
-  text-wrap: balance;
-  text-align: center;
-  font-size: 12.5px;
-  color: var(--muted);
-}
-/* A keyboard is only worth naming where there is likely to be one. */
-@media (hover: none) {
-  #pad .embed-hint .with-keyboard {
-    display: none;
-  }
-}
 html[data-embedded] #run-hud {
   min-width: min(300px, 95vw);
 }
-html[data-embedded] #pad {
-  display: none;
-}
-html[data-embedded] #pad.compact-open {
-  display: block;
-}
+/* In the embed the keys come out with "Control it yourself". */
+html[data-embedded] #pad:not(.compact-open),
 html[data-embedded] #pad .hint {
   display: none;
 }
-html[data-embedded] #pad .keys {
-  gap: 5px;
-  justify-content: center;
+/* On its own page the simulator keeps its view controls in the bottom right
+   corner, so the keys take the bottom left. */
+@media (min-width: 831px) and (min-height: 526px), (min-width: 1001px) {
+  html:not([data-embedded]) #pad {
+    right: auto;
+    left: 16px;
+  }
 }
 @media (max-width: 830px) {
   html[data-embedded] #chips {

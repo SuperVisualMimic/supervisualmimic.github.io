@@ -19,7 +19,7 @@ export function initializeSimulator() {
       frame.title = 'Interactive G1 parkour policy and scene builder';
       frame.allow = 'display-capture; fullscreen';
       // The version makes a browser fetch the simulator's page again after it changes.
-      frame.src = 'web_demo/?embed=1&theme=dark&v=5';
+      frame.src = 'web_demo/?embed=1&theme=dark&v=6';
       box.append(frame);
     }
     if (ready && pending) {

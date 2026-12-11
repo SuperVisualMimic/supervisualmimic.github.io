@@ -1,9 +1,11 @@
 // The simulator's controls as a stack of pill buttons. A pill opens its card
 // right under itself and the pills below move down, one card at a time.
-// "Control it yourself" is a mode of its own: its keys stay while a card is open.
+// "Control it yourself" is a mode of its own: its keys, a legend in a corner,
+// stay while a card is open.
 const menu = document.querySelector('#compact-menu');
 const toggles = [...menu.querySelectorAll('[aria-controls]')];
 const hud = document.querySelector('#run-hud');
+const pad = document.querySelector('#pad');
 const panelOf = (button) => document.getElementById(button.getAttribute('aria-controls'));
 const isMode = (button) => button.classList.contains('embed-drive');
 const isOpen = (button) => button.getAttribute('aria-expanded') === 'true';
@@ -30,8 +32,13 @@ function place() {
     .reduce((sum, button) => sum + button.offsetHeight + gap, 0);
   card.style.setProperty('--card-top', `${top}px`);
   card.style.setProperty('--card-left', `${left}px`);
-  const bar = hud.getBoundingClientRect();
-  const floor = (left + card.offsetWidth + gap > bar.left ? bar.top : innerHeight) - gap;
+  // Whatever stands further down in the card's way: the route bar, and on a phone the keys.
+  const right = left + card.offsetWidth + gap;
+  const tops = [hud, ...pad.querySelectorAll('.pad-row')]
+    .map((piece) => piece.getBoundingClientRect())
+    .filter((box) => box.width && box.left < right && box.right > left && box.top > top)
+    .map((box) => box.top);
+  const floor = Math.min(innerHeight, ...tops) - gap;
   card.style.setProperty('--card-max', 'none');
   const whole = card.offsetHeight;
   // Where the card and the pills below it do not both fit, on a phone with the
@@ -50,6 +57,8 @@ menu.addEventListener('click', (event) => {
   // The scene builder's pill opens its dialog by itself.
   if (!toggles.includes(button)) return;
   const open = !isOpen(button);
+  // A pill pressed with the pointer gives the keyboard back to the simulator: Space is the jump, not this pill again.
+  if (event.detail) button.blur();
   if (!isMode(button)) return showPanel(open ? button.getAttribute('aria-controls') : null);
   set(button, open);
   place();

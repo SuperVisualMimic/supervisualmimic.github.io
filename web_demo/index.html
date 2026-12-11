@@ -19,7 +19,7 @@
   }
 </script>
 <link rel="stylesheet" href="./src/course-editor.css">
-<link rel="modulepreload" href="./src/main.js?v=5">
+<link rel="modulepreload" href="./src/main.js?v=6">
 <link rel="modulepreload" href="./src/load.js">
 <link rel="modulepreload" href="./src/sim.js">
 <link rel="modulepreload" href="./src/depth.js">
@@ -140,21 +140,36 @@
   #replay-depth-panel { top: 10px; right: 10px; padding: 8px 12px; font-size: 13px; }
   #replay-depth-panel summary { cursor: pointer; }
   #replay-depth { display: block; margin-top: 6px; width: min(180px, 36vw); image-rendering: pixelated; }
-  #pad { margin-top: 8px; }
-  #pad .keys { display: grid; grid-template-columns: repeat(5, 56px); gap: 8px; }
-  .key { height: 56px; padding: 0; display: grid; place-items: center; position: relative; border-radius: 12px; }
-  .key svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.4;
+  /* The keys: a legend in a corner, out of the robot's way. Every cap is also a button to hold. */
+  #pad { right: 16px; bottom: 16px; display: grid; gap: 7px; padding: 12px 14px; }
+  .pad-row { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; background: none;
+    color: inherit; font: inherit; text-align: left; }
+  .pad-row .caps { display: flex; justify-content: center; gap: 5px; flex: none; width: 77px; }
+  .cap { display: grid; place-items: center; width: 36px; height: 32px; padding: 0; border: 1px solid var(--line);
+    border-bottom-width: 3px; border-radius: 8px; background: var(--key); color: var(--ink);
+    font: 650 12px ui-monospace, "SF Mono", Menlo, monospace; }
+  .cap.long { width: 77px; }
+  .cap kbd { font: inherit; border: 0; padding: 0; }
+  .key svg { display: none; width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.4;
     stroke-linecap: round; stroke-linejoin: round; }
-  .key small { position: absolute; right: 6px; bottom: 3px; font: 600 10px ui-monospace, monospace; color: var(--muted); }
+  .key b { display: none; font: 650 13px system-ui, -apple-system, sans-serif; }
   .key.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
     box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent); }
-  .key.active small { color: var(--accent-ink); }
-  .key.wide { grid-column: span 2; display: flex; gap: 0; padding: 0; overflow: hidden; }
-  .gait { flex: 1; height: 100%; display: grid; place-items: center; font-size: 12px; font-weight: 650;
-    letter-spacing: 0.06em; color: var(--muted); }
-  .gait.armed { color: var(--ink); }
-  .gait.active { background: var(--accent); color: var(--accent-ink); }
-  #pad .hint { margin-top: 8px; text-align: center; font-size: 11.5px; color: var(--muted); }
+  .what { font-size: 13px; line-height: 1.25; white-space: nowrap; }
+  .what small { display: block; font-size: 11px; color: var(--muted); }
+  /* The jump only means something on top of a box: dim elsewhere, lit where it can be used. */
+  .leap { transition: opacity 0.2s; }
+  .leap:not(.ready) { opacity: 0.42; }
+  .leap:not(.ready) .key { cursor: default; }
+  .leap.ready .key:not(.active) { border-color: var(--accent); animation: ready 1.4s ease-in-out infinite; }
+  @keyframes ready { 50% { box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 60%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .leap.ready .key:not(.active) { animation: none; } }
+  .pace { cursor: pointer; }
+  .gait { color: var(--muted); }
+  .gait + .gait::before { content: "\00b7"; margin: 0 6px; color: var(--muted); font-weight: 400; }
+  .gait.armed { color: var(--ink); font-weight: 650; }
+  .gait.active { color: var(--accent); }
+  #pad .hint { margin-top: 4px; max-width: 236px; font-size: 11.5px; color: var(--muted); }
   kbd { font: 600 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 
   #loading { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); z-index: 5; }
@@ -173,8 +188,8 @@
 
   @media (max-width: 1100px) { #chips { max-width: 40vw; } #eye { width: 222px; } #eye canvas { width: 200px; height: 133px; } }
 </style>
-<link rel="stylesheet" href="mobile.css?v=5">
-<link rel="stylesheet" href="scene-launch.css?v=5">
+<link rel="stylesheet" href="mobile.css?v=6">
+<link rel="stylesheet" href="scene-launch.css?v=6">
 </head>
 <body>
 <div id="view"></div>
@@ -248,20 +263,26 @@
     </div>
     <button id="replay-last" aria-haspopup="dialog" aria-controls="replay" hidden>Replay last obstacle</button>
   </div>
-  <div id="pad">
-    <div class="keys">
-      <button class="key" data-key="KeyQ" title="turn sharply left"><svg viewBox="0 0 24 24" style="transform: rotate(-90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>Q</small></button>
-      <button class="key" data-key="KeyA" title="turn left"><svg viewBox="0 0 24 24" style="transform: rotate(-45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>A</small></button>
-      <button class="key" data-key="KeyW" title="forward"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>W</small></button>
-      <button class="key" data-key="KeyD" title="turn right"><svg viewBox="0 0 24 24" style="transform: rotate(45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>D</small></button>
-      <button class="key" data-key="KeyE" title="turn sharply right"><svg viewBox="0 0 24 24" style="transform: rotate(90deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>E</small></button>
-      <button class="key wide" id="gait" title="walk or run (R)"><span class="gait" data-gait="walk">WALK</span><span class="gait" data-gait="run">RUN</span><small>R</small></button>
-      <button class="key" id="stand" title="stand"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></button>
-      <button class="key wide" data-key="KeyS" title="backward"><svg viewBox="0 0 24 24" style="transform: rotate(180deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><small>S</small></button>
-    </div>
-    <div class="embed-hint">Hold an arrow to steer<span class="with-keyboard">, or press <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> on a keyboard</span>. Close this and the policy follows its route again.</div>
-    <div class="hint">the lit key is the command the policy is given · <kbd>Space</kbd> pause · <kbd>⌫</kbd> restart · <kbd>C</kbd> camera · <kbd>T</kbd> slow motion</div>
+</div>
+
+<div id="pad" class="panel" role="group" aria-label="Keys">
+  <div class="pad-row go">
+    <span class="caps"><button class="key cap" data-key="KeyW" aria-label="Forward" title="forward (W)"><svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg><kbd>W</kbd></button></span>
+    <span class="what">Forward</span>
   </div>
+  <div class="pad-row turn">
+    <span class="caps"><button class="key cap" data-key="KeyA" aria-label="Turn left" title="turn left (A)"><svg viewBox="0 0 24 24" style="transform: rotate(-45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><kbd>A</kbd></button><button class="key cap" data-key="KeyD" aria-label="Turn right" title="turn right (D)"><svg viewBox="0 0 24 24" style="transform: rotate(45deg)"><path d="M12 19V5M5 12l7-7 7 7"/></svg><kbd>D</kbd></button></span>
+    <span class="what">Turn</span>
+  </div>
+  <div class="pad-row leap" id="leap">
+    <span class="caps"><button class="key cap long" data-key="Space" aria-label="Jump off the box" aria-disabled="true" title="jump off the box the robot is standing on (Space)"><svg viewBox="0 0 24 24"><path d="M2 10h8v10M9 6c6-1 10 3 10 9M16 12l3 3 3-3"/></svg><b>Jump off</b><kbd>Space</kbd></button></span>
+    <span class="what">Jump off the box<small>on top of a box only</small></span>
+  </div>
+  <button class="pad-row pace" id="gait" title="walk or run (R)">
+    <span class="caps"><kbd class="cap">R</kbd></span>
+    <span class="what"><span class="gait" data-gait="walk">Walk</span><span class="gait" data-gait="run">Run</span></span>
+  </button>
+  <div class="hint">the lit key is the command the policy is given · <kbd>P</kbd> pause · <kbd>⌫</kbd> restart · <kbd>C</kbd> camera · <kbd>T</kbd> slow motion</div>
 </div>
 
 <dialog id="replay" aria-labelledby="replay-title">
@@ -325,6 +346,6 @@
     <button id="run-course">Run course</button>
   </footer>
 </dialog>
-<script type="module" src="./src/main.js?v=5"></script>
+<script type="module" src="./src/main.js?v=6"></script>
 </body>
 </html>
