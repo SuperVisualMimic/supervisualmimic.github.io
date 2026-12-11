@@ -7,11 +7,11 @@ import { Viewer, depthColor } from './viewer.js';
 import { Commander, commandsOf, headingOf, withRoutes, RUN, WALK } from './commander.js';
 import { Crossings, obstacleNames, ROLL_CLIMB_COURSE } from './crossing.js';
 import { exampleLayout, obstacleLibrary } from './course-builder.js';
-import { setupCourseEditor } from './course-editor.js';
+import { setupCourseEditor } from './course-editor.js?v=7';
 import { CourseRun, recordedCourseCommands } from './course-run.js';
 import { ObstacleReplay } from './obstacle-replay.js';
 import { report } from './selftest.js';
-import { showPanel } from '../mobile.js?v=6';
+import { showPanel } from '../mobile.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -224,11 +224,15 @@ async function main() {
   }
   for (const button of builders) button.onclick = openScene;
 
-  function setSource(source) {
+  // `byHand`: the person took the keys (a key, the pill, the menu), as against
+  // being handed them when a route has run out.
+  function setSource(source, byHand = true) {
     state.source = source;
     $('source').value = source;
     // The embed's "Control it yourself" pill shows whether the keys have the commands.
     $('compact-menu').dataset.source = source;
+    // Under the keys there is no route to complete, so its bar goes.
+    document.documentElement.dataset.driving = String(source === 'keys' && byHand);
   }
 
   function reset(name) {
@@ -357,7 +361,7 @@ async function main() {
     const total = course.obstacles.length;
     const crossed = total ? `<b>${crossings.count} of ${total}</b> obstacle${total > 1 ? 's' : ''} crossed · ` : '';
     toast(`${crossed}stopped ${away.toFixed(1)} m from the route's end · the keyboard is yours`);
-    setSource('keys');
+    setSource('keys', false);
     // A video of a scripted run ends a moment after the run does.
     if (film.recorder) film.closing = setTimeout(stopRecording, 3000);
   }
@@ -404,7 +408,9 @@ async function main() {
     const over = state.chosen === 'clip'
       ? state.step >= state.commands.length - 1
       : commander.done || state.step >= commander.cfg.time_limit * state.commands.length;
+    // With the route run out the keys keep the commands, and the route's bar shows how it ended.
     if (customRun ? !customRun.result : !over) setSource(state.chosen);
+    else setSource('keys', false);
   });
   $('reset').addEventListener('click', () => reset());
   $('pause').addEventListener('click', () => { state.paused = !state.paused; });

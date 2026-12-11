@@ -177,7 +177,7 @@ export function setupCourseEditor(library, meta, layout, onRun, onClose) {
     canvas.classList.toggle('placing', !!tool);
     $('placement-tip').textContent = cost > remaining ? 'Uses ' + cost + ' terrain boxes. ' + remaining + ' available.' :
       tool ? 'Click the map to place it, or press Enter on the map.' :
-      notice || 'Add to course leaves room for the approach and landing. Drag markers to move them.';
+      notice || 'Add to course leaves room for the approach and landing. Drag markers to move them; Delete removes the selected obstacle.';
     const count = layout.obstacles.length;
     $('course-summary').textContent = count + (count === 1 ? ' obstacle' : ' obstacles') + ' · ' + course.boxes.length + ' / ' + meta.boxes.mocap.length + ' terrain boxes';
     $('course-issues').innerText = course.issues.map(i => i.message).join('\n');
@@ -275,7 +275,29 @@ export function setupCourseEditor(library, meta, layout, onRun, onClose) {
       update();
     };
   }
-  $('remove-item').onclick = () => { layout.obstacles.splice(selected, 1); selected = 'finish'; update(); };
+  // Take the selected obstacle out. From the button the finish is selected
+  // next; from the keyboard the obstacle that takes its place is, so that a
+  // run of them can be cleared with one key.
+  function remove(thenNext = false) {
+    if (!obstacle()) return;
+    const label = course.obstacles[selected].label;
+    layout.obstacles.splice(selected, 1);
+    const left = layout.obstacles.length;
+    selected = thenNext && left ? Math.min(selected, left - 1) : 'finish';
+    update(label + ' removed.');
+  }
+  $('remove-item').onclick = () => remove();
+  // Delete removes the selected obstacle (a Mac's delete key is Backspace).
+  // In a field the key edits the number, as it always does.
+  window.addEventListener('keydown', e => {
+    if (!dialog.open || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+    if ((e.key !== 'Delete' && e.key !== 'Backspace') || e.target.closest?.('input, select, textarea') || !obstacle()) return;
+    e.preventDefault();
+    const fromOrder = $('course-order').contains(document.activeElement);
+    remove(true);
+    // The list of the course's items is drawn afresh: put the focus back in it.
+    if (fromOrder) $('course-order').querySelector('[aria-pressed="true"]')?.focus();
+  });
   function closeEditor() { video.pause(); dialog.close(); }
   $('close-builder').onclick = closeEditor;
   $('run-course').onclick = () => {

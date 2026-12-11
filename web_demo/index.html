@@ -19,7 +19,7 @@
   }
 </script>
 <link rel="stylesheet" href="./src/course-editor.css">
-<link rel="modulepreload" href="./src/main.js?v=6">
+<link rel="modulepreload" href="./src/main.js?v=7">
 <link rel="modulepreload" href="./src/load.js">
 <link rel="modulepreload" href="./src/sim.js">
 <link rel="modulepreload" href="./src/depth.js">
@@ -188,8 +188,8 @@
 
   @media (max-width: 1100px) { #chips { max-width: 40vw; } #eye { width: 222px; } #eye canvas { width: 200px; height: 133px; } }
 </style>
-<link rel="stylesheet" href="mobile.css?v=6">
-<link rel="stylesheet" href="scene-launch.css?v=6">
+<link rel="stylesheet" href="mobile.css?v=7">
+<link rel="stylesheet" href="scene-launch.css?v=7">
 </head>
 <body>
 <div id="view"></div>
@@ -333,7 +333,7 @@
           <label id="item-height-field" hidden>Height (cm)<input type="number" id="item-height"></label>
         </div>
         <div id="item-actions" class="builder-buttons">
-          <button id="earlier">Earlier</button><button id="later">Later</button><button id="remove-item">Remove</button>
+          <button id="earlier">Earlier</button><button id="later">Later</button><button id="remove-item" title="Remove this obstacle (Delete)" aria-keyshortcuts="Delete Backspace">Remove</button>
         </div>
       </div>
     </section>
@@ -346,6 +346,6 @@
     <button id="run-course">Run course</button>
   </footer>
 </dialog>
-<script type="module" src="./src/main.js?v=6"></script>
+<script type="module" src="./src/main.js?v=7"></script>
 </body>
 </html>
