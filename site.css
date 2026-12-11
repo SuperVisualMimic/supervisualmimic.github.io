@@ -221,7 +221,7 @@ nav,
    is seen to move. */
 .hero-track {
   position: relative;
-  height: 550svh;
+  height: 585svh;
   margin-top: calc(0px - var(--nav));
   background: var(--bg);
   --hero-size: clamp(1.9rem, min(8.6vw, 11.5svh), 6.9rem);

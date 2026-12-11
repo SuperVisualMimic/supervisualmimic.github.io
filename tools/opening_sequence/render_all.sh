@@ -6,7 +6,7 @@ BLENDER=$1; SCENE=$2; VISOR=$3; SKILLS=$4; OUT=$5
 HERE=$(dirname "$(realpath "$0")")
 mkdir -p "$OUT"; rm -f "$OUT/render.done"
 for framing in wide tall; do
-  "$BLENDER" -b "$SCENE" --python "$HERE/render_opening.py" -- "$SKILLS" "$OUT" --visor "$VISOR" --framing $framing --samples 96 > "$OUT/render-$framing.log" 2>&1
+  "$BLENDER" -b "$SCENE" --python "$HERE/render_opening.py" -- "$SKILLS" "$OUT" --visor "$VISOR" --framing $framing --samples 128 > "$OUT/render-$framing.log" 2>&1
   echo "$framing exit $? frames $(ls "$OUT/$framing" 2>/dev/null | wc -l)" >> "$OUT/render.status"
 done
 touch "$OUT/render.done"

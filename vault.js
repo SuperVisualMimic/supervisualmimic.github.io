@@ -3,9 +3,10 @@ import { createSheets } from './sheets.js';
 const clamp = (value) => Math.max(0, Math.min(1, value));
 
 // The opening: one rendered shot that follows the scroll. The vault fills the
-// screen, the camera draws back over every skill to the graphics card they
-// stand on, and the card turns. Then the picture itself draws back to its
-// frame above the name.
+// screen, the camera draws back over every skill and on over 4,096
+// environments to the chip whose face they stand on, and the graphics card
+// closes over it and turns. Then the picture itself draws back to its frame
+// above the name.
 export function initializeVault() {
   const track = document.querySelector('.hero-track');
   const pin = track.querySelector('.hero-pin');

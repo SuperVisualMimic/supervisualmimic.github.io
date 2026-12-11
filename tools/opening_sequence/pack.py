@@ -10,7 +10,7 @@ Needs Pillow with WebP.
 Writes into ``MEDIA_DIR``:
   opening-<framing>-<n>.webp       sheets of frames
   opening-<framing>-first.webp     first frame: the run-up to the vault
-  opening-<framing>-final.webp     last frame: the card, its fans to the camera
+  opening-<framing>-final.webp     last frame: the card, closed, its fans to the camera
   opening-<framing>-sequence.json  what the page needs to play them
   opening-rollout.json             the record of what the shot is made of
 """
@@ -30,8 +30,11 @@ args = parser.parse_args()
 
 # Frames to a sheet, as columns by rows, kept under the size a browser decodes at once.
 LAYOUT = {"wide": (2, 2), "tall": (4, 2)}
+# The parts that show the field of environments are fine detail all over and
+# pass quickly: they are packed a little harder than the rest.
+HARDER = {"sixteen": 12, "grid": 12, "chip": 12}
 # Screens of scrolling, in hundredths, given to each part of the shot.
-SCROLL = {"vault": 80, "reveal": 56, "field": 50, "card": 40, "clear": 28, "turn": 84, "rest": 8}
+SCROLL = {"vault": 80, "sixteen": 50, "grid": 54, "chip": 44, "build": 76, "turn": 60, "rest": 8}
 
 timeline = json.loads((args.frames / "timeline.json").read_text())
 count, starts, parts = timeline["frameCount"], timeline["starts"], timeline["parts"]
@@ -61,7 +64,8 @@ for framing, (columns, rows) in LAYOUT.items():
             sheet = Image.new("RGB", (width * columns, height * rows), (0, 0, 0))
             for local, path in enumerate(files[first : first + per_sheet]):
                 sheet.paste(finished(path), ((local % columns) * width, (local // columns) * height))
-            sheet.save(args.media / name, quality=args.quality, method=6)
+            part = max((p for p in starts if starts[p] <= first), key=lambda p: starts[p])
+            sheet.save(args.media / name, quality=args.quality - HARDER.get(part, 0), method=6)
         total += (args.media / name).stat().st_size
         sheets.append(name)
     if not args.metadata_only:
@@ -92,11 +96,16 @@ rollout = {
         "recorded with the project's evaluator and rendered in Blender as one shot. Every robot pose is a "
         "recorded pose, at every second control step. The rollouts were recorded separately; setting them side "
         "by side on one floor, and timing them to cross their obstacles one after another, is the picture's "
-        "arrangement. The floor is the back of a graphics card drawn for the page, in the manner of a two-fan "
-        "flagship card and with no maker's marks; the card is an illustration.",
+        "arrangement. The 4,096 environments that the camera draws back over are the same sixteen rollouts "
+        "repeated, each copy on a clock of its own and starting again when its run ends: they stand for the "
+        "4,096 environments the policy trains in at once and are not a recording of training. The chip whose "
+        "face they stand on, its board and the graphics card that closes over it were modelled for the page, "
+        "after the two-fan flow-through card the policies were trained on and with no maker's marks; they are "
+        "an illustration.",
         "controlHz": 50,
         "framesPerSecond": timeline["fps"],
         "parts": starts,
+        "environments": timeline["environments"],
     },
     "stations": timeline["stations"],
     "heldOut": "Thirteen of the sixteen types have held-out clips, which are the ones used. Jump 35, low roll 78 "
