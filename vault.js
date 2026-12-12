@@ -14,6 +14,8 @@ export function initializeVault() {
   const mast = document.querySelector('.masthead');
   const details = track.querySelector('.hero-details');
   const controls = track.querySelector('.vault-controls');
+  const captions = track.querySelector('.shot-captions');
+  const lines = [...captions.children];
   const letters = track.querySelector('.name-letters');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const portrait = matchMedia('(max-aspect-ratio: 19/25)');
@@ -142,12 +144,30 @@ export function initializeVault() {
     stop();
     sheets.clear();
     canvas.hidden = true;
+    captions.hidden = true;
     playback.hidden = true;
+    pin.classList.remove('running');
+  }
+  // Follow the frame that actually reached the screen, even on slow connections.
+  function caption() {
+    const { sixteen, grid, build, rest } = spec.starts;
+    const cuts = [sixteen + 5, grid + 14, build + 8, rest - 17];
+    const index = lines.findIndex((_, i) => frame >= cuts[i] && frame < cuts[i + 1]);
+    captions.hidden = index < 0;
+    if (captions.hidden) return;
+    const enter = stage(frame, cuts[index], cuts[index] + 12);
+    const leave = stage(frame, cuts[index + 1] - 12, cuts[index + 1]);
+    captions.style.setProperty('--caption-opacity', enter - leave);
+    captions.style.setProperty('--caption-rise', (1 - enter - leave) * 66 + '%');
+    lines.forEach((line, i) => {
+      line.hidden = i !== index;
+    });
   }
   function paint(direction = 1) {
     if (!spec || playback.hidden || still) return;
     if (frame === spec.posterFrame) {
       canvas.hidden = true;
+      caption();
       pin.classList.remove('running');
       if (track.getBoundingClientRect().bottom > 0) sheets.load(frame);
       return;
@@ -155,6 +175,7 @@ export function initializeVault() {
     if (!sheets.draw(frame, direction)) return;
     canvas.hidden = false;
     canvas.dataset.frame = frame;
+    caption();
     // The still first picture under the canvas would show as a hairline at its edge.
     pin.classList.add('running');
   }
@@ -190,6 +211,7 @@ export function initializeVault() {
     track.style.setProperty('--name-open', stage(p, ...NAME).toFixed(4));
     track.style.setProperty('--detail-opacity', detail.toFixed(4));
     track.style.setProperty('--controls-opacity', chrome.toFixed(4));
+    track.style.setProperty('--shade-opacity', (1 - stage(p, 0.68, SHOT)).toFixed(4));
     details.classList.toggle('ready', detail > 0);
     details.inert = detail < 0.2;
     controls.inert = chrome < 0.1;
@@ -210,6 +232,8 @@ export function initializeVault() {
     spec = null;
     sheets.use(null);
     stop();
+    captions.hidden = true;
+    pin.classList.remove('running');
     canvas.hidden = true;
     playback.hidden = true;
     if (!sheets.supported) return;
@@ -271,6 +295,10 @@ export function initializeVault() {
     track.classList.toggle('still', still);
     if (still) {
       stop();
+      for (const name of ['--title-opacity', '--name-open', '--detail-opacity']) {
+        track.style.removeProperty(name);
+      }
+      details.inert = false;
       box.style.transform = 'none';
       canvas.hidden = true;
     } else {

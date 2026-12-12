@@ -406,25 +406,72 @@ h4 {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.vault-controls {
-  opacity: var(--controls-opacity);
+.hero-pin::after {
+  content: '';
   position: absolute;
+  inset: auto 0 0;
+  height: clamp(130px, 28svh, 310px);
+  background: linear-gradient(transparent, #000b);
+  pointer-events: none;
+  opacity: var(--shade-opacity, 1);
+}
+.still .hero-pin::after,
+.still .shot-captions {
+  display: none;
+}
+.shot-captions,
+.vault-controls {
+  position: absolute;
+  z-index: 1;
   left: 0;
   right: 0;
   bottom: clamp(20px, 4.2vh, 50px);
+}
+.shot-captions {
+  overflow: clip;
+  pointer-events: none;
+  text-shadow: 0 2px 16px #0007;
+  font-size: clamp(1.12rem, 2.1vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.shot-captions p {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+  line-height: 1.12;
+  opacity: var(--caption-opacity, 0);
+  transform: translateY(var(--caption-rise));
+}
+.shot-captions p[hidden] {
+  display: none;
+}
+.shot-captions strong {
+  font-size: 2.55em;
+  font-weight: inherit;
+  letter-spacing: -0.046em;
+  transform: translateY(calc(var(--caption-rise) * 0.5));
+}
+@media (max-width: 380px) {
+  .shot-captions {
+    font-size: 4.7vw;
+  }
+}
+.vault-controls {
+  opacity: var(--controls-opacity);
   justify-content: space-between;
   gap: 1.5rem;
 }
 .scroll-cue {
   gap: 0.55rem;
-  color: var(--soft);
+  color: var(--fg);
   font-size: 0.88rem;
 }
 .scroll-icon {
   width: 15px;
   height: 23px;
   fill: none;
-  stroke: var(--muted);
+  stroke: var(--soft);
   stroke-width: 1.35;
 }
 .scroll-icon path {
@@ -479,7 +526,7 @@ h4 {
   font-size: 0.85rem;
 }
 .vault-timeline label span {
-  color: var(--muted);
+  color: #d0d0d4;
 }
 .vault-timeline input {
   width: 100%;
@@ -802,6 +849,9 @@ th {
 }
 .motion-rail {
   --gap: 1.25rem;
+  --card-name-size: 1.31rem;
+  --card-top: 1.05rem;
+  --card-bottom: 1.3rem;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: calc((100% - var(--gap) * 2) / 3);
@@ -813,11 +863,20 @@ th {
   margin: -3px;
   padding: 3px;
 }
+/* Reserve a card while the library metadata loads. Direct links below the
+   rail should arrive at the same place before and after the cards appear. */
+.motion-rail:empty::before {
+  content: '';
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  padding-bottom: calc(var(--card-top) + var(--card-name-size) * 1.5 + var(--card-bottom));
+}
 .motion-rail::-webkit-scrollbar {
   display: none;
 }
 .motion-rail li {
   min-width: 0;
+  container-type: inline-size;
   scroll-snap-align: start;
 }
 .motion-card {
@@ -877,11 +936,11 @@ th {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 1.05rem 1.4rem 1.3rem;
+  padding: var(--card-top) 1.4rem var(--card-bottom);
   gap: 0.6rem;
 }
 .card-name {
-  font-size: 1.31rem;
+  font-size: var(--card-name-size);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
@@ -889,8 +948,324 @@ th {
   font-size: 0.88rem;
   color: var(--muted);
 }
+@container (max-width: 306px) {
+  .card-info {
+    padding-inline: 0.75rem;
+  }
+  .card-name {
+    font-size: min(var(--card-name-size), 6.6cqw);
+    line-height: calc(var(--card-name-size) * 1.5);
+  }
+  .card-category {
+    font-size: min(0.88rem, 4.7cqw);
+  }
+}
 .motion-detail p {
   color: var(--muted);
+}
+
+/* Camera replay. The studio fades to the black page around the points. */
+.vision {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr);
+  gap: 2vw;
+  align-items: center;
+  padding-top: clamp(48px, min(9vw, 15svh), 140px);
+}
+.vision h2 {
+  font-size: clamp(3rem, 5.1vw, 5rem);
+  letter-spacing: -0.035em;
+  margin: 0.6rem 0 1.25rem;
+}
+.vision .lede {
+  max-width: 23em;
+  text-wrap: pretty;
+}
+.vision-story {
+  display: grid;
+}
+.vision-story p {
+  grid-area: 1 / 1;
+}
+.vision.at-limit .vision-story p:last-child {
+  animation: hero-appear 0.35s ease-out;
+}
+.vision:not(.at-limit) .vision-story p:last-child,
+.vision.at-limit .vision-story p:first-child,
+.vision:not(.ready) :is(.vision-switch, .vision-jump, .vision-controls) {
+  visibility: hidden;
+}
+.vision-jump {
+  display: block;
+  border: 0;
+  padding: 0.9rem 0;
+  color: var(--blue);
+}
+.vision-jump::after {
+  content: '\203A';
+  margin-left: 0.34em;
+}
+.vision-jump:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.vision-switch {
+  display: inline-flex;
+  position: relative;
+  margin-top: 1.75rem;
+  padding: 4px;
+  border-radius: 99px;
+  background: var(--tile);
+}
+.vision-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.44rem;
+  border: 0;
+  border-radius: 99px;
+  color: var(--soft);
+  font-size: 0.94rem;
+  font-weight: 600;
+  padding: 0.65rem 1.05rem;
+  transition: color 0.2s, background-color 0.2s;
+}
+.vision-switch button[aria-pressed="false"]:hover {
+  color: white;
+}
+.vision-switch [aria-pressed="true"] {
+  color: black;
+  background: var(--fg);
+}
+.vision-frame {
+  position: relative;
+  aspect-ratio: 8 / 5;
+  mask-image: linear-gradient(to right, transparent, black 9%, black 91%, transparent),
+    linear-gradient(to bottom, transparent, black 7%, black 91%, transparent);
+  mask-composite: intersect;
+}
+.vision-frame img,
+.vision-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.vision-frame canvas[tabindex] {
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+.vision-frame canvas[tabindex]:active {
+  cursor: grabbing;
+}
+.orbit-hint {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--soft);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.vision.ready .vision-frame.show-hint .orbit-hint {
+  opacity: 1;
+}
+.vision-figure:has(canvas:focus-visible) {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+  border-radius: var(--r);
+}
+.vision-frame canvas:focus-visible {
+  outline: none;
+}
+.vision-figure figcaption,
+.vision-scale,
+.vision-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.vision-controls .stage-scrub {
+  height: 36px;
+}
+.vision-figure figcaption {
+  min-height: 44px;
+  flex-wrap: wrap;
+  gap: 1rem 2.2rem;
+  color: var(--soft);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.vision-scale {
+  gap: 0.6rem;
+}
+.vision-scale i {
+  width: clamp(84px, 8vw, 130px);
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(to right, #fff3ae, #ff943d, #ff5e81, #a673ff, #428aff);
+}
+.vision-controls {
+  gap: 0.85rem;
+  flex: 0 1 340px;
+}
+.vision-play .icon {
+  width: 13px;
+}
+.vision-phase {
+  width: 5.4em;
+}
+@media (min-aspect-ratio: 9/5) and (min-height: 521px) {
+  .vision {
+    padding-top: 4svh;
+  }
+  .vision-frame {
+    max-width: calc((100svh - 160px) * 1.6);
+    margin-inline: auto;
+  }
+}
+@media (max-width: 900px) and (max-aspect-ratio: 5/4), (max-width: 760px) {
+  .vision {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 680px;
+    gap: 0.5rem;
+    text-align: center;
+  }
+  .vision .lede {
+    max-width: 32em;
+    margin-inline: auto;
+  }
+  .vision h2 br {
+    display: none;
+  }
+  .vision-switch {
+    margin-top: 1.25rem;
+  }
+  .vision-jump {
+    margin-inline: auto;
+    padding: 0.65rem 0;
+    font-size: 0.94rem;
+  }
+  .vision-figure figcaption {
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .vision-controls {
+    flex: none;
+    width: min(360px, 100%);
+    text-align: left;
+  }
+}
+@media (max-width: 540px) {
+  .vision h2 br {
+    display: block;
+  }
+  .vision-switch button {
+    padding: 0.55rem 0.85rem;
+    font-size: 0.875rem;
+  }
+  .vision-frame {
+    margin-inline: -18px;
+  }
+}
+@media (max-width: 540px) and ((max-height: 765px) or (min-aspect-ratio: 8/15)) {
+  .vision {
+    padding-top: 4.5svh;
+    gap: 0;
+  }
+  .vision h2 {
+    font-size: 8.25vw;
+    margin-block: 0.35rem 0.8rem;
+  }
+  .vision h2 br {
+    display: none;
+  }
+  .vision .lede {
+    font-size: 1rem;
+  }
+  .vision-switch {
+    margin-top: 0.8rem;
+  }
+  .vision-figure figcaption {
+    gap: 0.6rem;
+  }
+}
+@media (max-width: 540px) and ((max-height: 610px) or (min-aspect-ratio: 3/5)) {
+  .vision .eyebrow {
+    display: none;
+  }
+  .vision {
+    padding-top: 0.5rem;
+  }
+  .vision .lede {
+    font-size: 0.94rem;
+  }
+  .vision-switch {
+    margin-top: 0.5rem;
+  }
+  .vision-jump {
+    padding-block: 0.4rem;
+  }
+}
+/* Keep the replay and its controls together when a phone turns sideways. */
+@media (min-width: 550px) and (max-height: 520px) {
+  .vision {
+    max-width: max(550px, 175svh);
+    grid-template-columns: minmax(244px, 1fr) minmax(0, 1.4fr);
+    gap: 1rem;
+    text-align: left;
+    padding-top: 2svh;
+  }
+  .vision .eyebrow {
+    display: none;
+  }
+  .vision h2 {
+    font-size: clamp(1.875rem, 9.5svh, 3rem);
+    margin-block: 0 0.65rem;
+  }
+  .vision h2 br {
+    display: initial;
+  }
+  .vision .lede {
+    font-size: clamp(0.875rem, 3.8svh, 1.0625rem);
+  }
+  .vision-switch {
+    margin-top: 0.8rem;
+  }
+  .vision-switch button {
+    font-size: 0.875rem;
+    padding: 0.5rem;
+    gap: 0.3rem;
+  }
+  .vision-jump {
+    margin-inline: 0;
+    padding-block: 0.5rem;
+    font-size: 0.9rem;
+  }
+  .vision-frame {
+    max-width: max(240px, calc((100svh - 152px) * 1.6));
+    margin-inline: auto;
+  }
+  .vision-figure figcaption {
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .vision-controls {
+    flex: none;
+    width: min(340px, 100%);
+  }
+}
+@media (max-width: 319px) {
+  .mast-name,
+  .vision-switch .icon,
+  .scroll-cue .scroll-icon {
+    display: none;
+  }
 }
 
 footer {
@@ -1709,13 +2084,13 @@ body:has(dialog[open]) {
   }
   .motion-rail {
     --gap: 0.75rem;
+    --card-name-size: 1.12rem;
+    --card-top: 0.8rem;
+    --card-bottom: 1rem;
     grid-auto-columns: 84%;
   }
   .card-info {
-    padding: 0.8rem 1.05rem 1rem;
-  }
-  .card-name {
-    font-size: 1.12rem;
+    padding-inline: 1.05rem;
   }
   .demo-section {
     padding-top: 90px;
@@ -1898,6 +2273,7 @@ body:has(dialog[open]) {
   .hero-details {
     visibility: visible;
   }
+  .hero-pin::after,
   .vault-controls {
     display: none;
   }

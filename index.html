@@ -33,7 +33,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="masthead"><div class="wide mast-inner">
   <a class="wordmark" href="#overview" aria-label="SuperVisualMimic home"><svg aria-hidden="true"><use href="#brand"/></svg><span class="mast-name">SuperVisualMimic</span></a>
-  <nav id="main-nav" aria-label="Main navigation"><a href="#results">Experiments</a><a href="#motions">Motions</a></nav>
+  <nav id="main-nav" aria-label="Main navigation"><a href="#motions">Motions</a><a href="#vision">Vision</a><a href="#results">Experiments</a></nav>
   <a class="nav-demo" href="#demo"><svg class="icon"><use href="#play"/></svg>Live demo</a>
   <button class="mobile-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation"><svg class="icon"><use href="#menu"/></svg></button>
 </div></header>
@@ -66,6 +66,11 @@
         </div>
       </div>
     </div>
+    <div class="wide shot-captions" hidden aria-hidden="true">
+      <p><strong>16</strong> obstacle skills</p>
+      <p><strong>4,096</strong> parallel environments</p>
+      <p><strong>1</strong> GPU for training</p>
+    </div>
     <div class="wide vault-controls">
       <div class="scroll-cue"><svg class="scroll-icon" aria-hidden="true" viewBox="0 0 20 30"><rect x="3" y="2" width="14" height="25" rx="7"/><path d="M10 8v4"/></svg><span>Scroll to vault</span></div>
       <div class="vault-playback">
@@ -92,6 +97,36 @@
     <div class="rail-controls" role="group" aria-label="Motion library controls"><button id="toggle-previews" class="square" aria-label="Pause motion previews" title="Pause motion previews"><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button><button id="previous-cards" class="square" aria-label="Previous motions"><svg class="icon"><use href="#left"/></svg></button><button id="next-cards" class="square" aria-label="Next motions"><svg class="icon"><use href="#right"/></svg></button></div>
   </div>
   <ul id="motion-rail" class="motion-rail" aria-label="G1 parkour motions"></ul>
+</section>
+<section class="vision wide" id="vision" aria-labelledby="vision-title">
+  <div class="vision-copy">
+    <p class="eyebrow">What the G1 sees</p>
+    <h2 id="vision-title">A vault in<br> <em>5,046 pixels.</em></h2>
+    <div class="vision-story lede" aria-live="polite">
+      <p>Fifty times a second, the policy combines an 87&nbsp;×&nbsp;58 depth image with joint feedback and a direction command.</p>
+      <p>As the G1 leans back, the camera points up. For six frames (0.12 seconds), every pixel reaches the 3&nbsp;m limit.</p>
+    </div>
+    <div class="vision-switch" role="group" aria-label="View of the vault">
+      <button type="button" aria-pressed="true" data-view="scene"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>3D scene</button>
+      <button type="button" aria-pressed="false" data-view="image"><svg class="icon" aria-hidden="true"><use href="#scan"/></svg>Depth image</button>
+    </div>
+    <button type="button" class="vision-jump">Pause mid-vault</button>
+  </div>
+  <figure class="vision-figure">
+    <div class="vision-frame">
+      <img src="media/vision-vault.webp" width="1440" height="900" loading="lazy" alt="The G1’s view during a box vault. Each dot represents one depth measurement, from warm colors nearby to blue at the 3 m limit.">
+      <canvas hidden role="slider" aria-label="Rotate the scene" aria-valuemin="-60" aria-valuemax="60" aria-valuenow="0"></canvas>
+      <span class="orbit-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M9 16c-4-.6-7-2.1-7-4s4.5-4.5 10-4.5S22 10 22 12s-3.5 4-9 4.5m3-3.5-3.5 3.5L16 20"/></svg>Drag to rotate</span>
+    </div>
+    <figcaption>
+      <div class="vision-scale"><span>0.3 m</span><i></i><span>3 m and beyond</span></div>
+      <div class="vision-controls">
+        <button type="button" class="square vision-play" aria-label="Play vault at half speed"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+        <input class="stage-scrub" type="range" min="0" max="100" value="0" aria-label="Scrub through the depth camera recording">
+        <span class="vision-phase" aria-hidden="true">Approach</span>
+      </div>
+    </figcaption>
+  </figure>
 </section>
 <section id="results" class="results-intro wrap" aria-labelledby="results-title">
   <p class="eyebrow">Experimental results</p>

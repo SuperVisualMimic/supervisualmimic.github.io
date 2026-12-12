@@ -12,6 +12,22 @@ const motionDialog = byId('motion-dialog');
 const runInSimulator = initializeSimulator();
 initializeVault();
 initializeStages();
+
+// Keep the optional replay and its dependencies out of the opening's download.
+const vision = new IntersectionObserver(([entry], observer) => {
+  if (!entry.isIntersecting) return;
+  observer.disconnect();
+  const section = entry.target;
+  import('./vision.js')
+    .then(({ initializeVision }) => initializeVision(section))
+    .catch(() => {
+      // Leave the still and explanation in place if the replay cannot load.
+      section.querySelector('canvas').hidden = true;
+      section.classList.remove('ready');
+    });
+}, { rootMargin: '320px 0px' });
+vision.observe(byId('vision'));
+
 const video = byId('motion-video');
 const previewToggle = byId('toggle-previews');
 const visiblePreviews = new Set();
