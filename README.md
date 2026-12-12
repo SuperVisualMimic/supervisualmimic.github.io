@@ -22,6 +22,47 @@ This is a two-second excerpt of the browser demo’s seed-2 policy on `dash_vaul
 
 The replay loads near the viewport and reconstructs depth with the demo’s camera code. It runs without loading the policy or physics engine. Reduced motion disables the automatic transition and makes view changes and the mid-vault jump immediate. Without JavaScript, WebGL 2 or replay data, the page shows `media/vision-vault.webp`, a still of the first pose.
 
+## Training loop
+
+The [Method section](http://127.0.0.1:8055/#method) follows Figure 2 over 42 seconds. **Film** shows a dash vault. **Diagram** traces the corresponding inputs, predictions and updates. Both views share a clock and scrubber.
+
+| Time | Stage | What to look for |
+| --- | --- | --- |
+| 0–10 s | A · Simulator | The depth camera and the motion clip guide equal groups of robots. The orange outline shows the reference pose at hand contact. |
+| 10–16 s | B · World model | Eight recorded actions lead to a predicted hand position, shown in cyan over the simulator result. |
+| 16–22 s | C · Imagine | A saved pose starts 32 steps of practice in the fitted world model. |
+| 22–30 s | C · Align codes | At the handplant, the tracker gives vision a target for the code that the shared motor decoder reads. |
+| 30–36 s | C · Update | The tracking score trains both branches. The backward pass stops at the depth image. |
+| 36–42 s | On the G1 | The trained visual encoder and motor decoder generate joint targets. Try the same vault in the simulator. |
+
+During playback a stage button jumps to its start. When paused it selects an annotated frame. The diagram pauses when a stage is selected. **How does the tracker help vision?** opens the comparison directly and holds it for reading. **Replay the comparison** plays just that segment. The three views of C illustrate parts of one joint update.
+
+The film plays once on arrival and pauses off screen. Reduced motion and the browser’s data saver start with a still and defer the film download until requested. Without a playable video the diagram and chapter text remain available. Without JavaScript there is a poster and a summary. The player supports both byte-range hosting and simple preview servers that return the entire movie for a range request.
+
+### Reading the film
+
+- The silver G1 replays the held-out `dash_vault__run_forward_1.0s` terrain variant 8 from the paper’s seed-2 checkpoint at 100,000 iterations. The 4,096 marks represent parallel simulations. Vision controls 2,048 robots and a motion tracker controls the other 2,048. The two encoders train together from scratch through a shared motor decoder. The same split applies to the 4,096 imagined rollouts per update. Only the visual half needs depth images in either phase.
+- At step 185 the film compares the simulator’s depth input with the corresponding pose in the reference clip. The outline comes from a separate render of that reference pose through the same camera as the silver G1.
+- The film freezes at right-palm contact on step 185. The markers are the 48 terrain probes at that pose. The cyan overlay is the world model’s prediction after replaying the preceding eight actions. Only the model and critic get the probe readings.
+- Imagined practice starts earlier, on step 168. The cyan G1 takes 32 actions inside the model over 0.64 seconds of modeled time. The recording includes the 32 delayed depth inputs that produced those actions. The final pose holds the last input. The line follows the palm. The orange pulse illustrates the direction of the policy gradient, without encoding its magnitude. The simulator replay resumes from step 168 for the last shot. No simulated or predicted poses are interpolated.
+- **Align codes** pairs the delayed depth input for imagined step 17 with the reference pose for the same instant (168 + 17 = 185). Each encoder produces 32 numbers. The amber bars illustrate the motion code. Its outline moves onto the cyan row to show the target. The bar heights are schematic. The alignment loss is applied only during imagined visual rollouts. It treats the motion code as a fixed target and updates only the visual encoder. The tracking score still trains both encoders and the shared motor decoder.
+- The G1 keeps the visual encoder and shared motor decoder as one policy. It generates joint targets at 50 Hz from depth, a directional command and recent proprioceptive observations. The tracker, reference motions and world model are used only during training.
+- Figure 7 compares the first mean score of 150 successes in 185 trials on the main benchmark. The [joint training data](data/featured-provenance.md) give 5.010 versus 8.330 GPU-hours, about 1.7×. Figure 8 fixes 25,000 iterations on PHP and compares stopping at the depth image with differentiating through the renderer. Runs average 1.9 versus 4.2 GPU-hours, about 2.2×. These are separate experiments.
+
+### Rebuilding the animation
+
+Use the paper’s Figure 2 archive from `figures/parkour_pipeline/vault.npz`, Blender 5.1 with NumPy, Node 22 and FFmpeg with libx264. The archive stays outside the published assets. Run the following from the site root with `blender` on the path. Use an empty temporary folder for each new render. The renderer skips frames already in that folder.
+
+```sh
+build=$(mktemp -d)
+npm install --prefix "$build" --no-audit --no-fund @napi-rs/canvas@1.2.1
+blender -b --factory-startup --python-exit-code 1 -P tools/method_sequence/render.py -- \
+  paper/figures/parkour_pipeline/vault.npz "$build"
+NODE_PATH="$build/node_modules" node tools/method_sequence/pack.cjs "$build" media
+```
+
+`poses.mjs` runs forward kinematics through the demo’s MuJoCo build. `render.py` checks the transforms against all saved mesh poses, renders the studio shots and writes the projected coordinates and depth samples. Add `--proof` to the Blender command to check a few frames first. `pack.cjs` draws the synchronized labels and overlays and writes `media/method.mp4` and `media/method.webp`. The page only needs those two assets to play the film.
+
 ## Research assets
 
 - The opening is one rendered shot of 368 frames that follows the scroll (`media/opening-*`). It begins on the seed-2 policy clearing a held-out 76 cm box, alone on a dark floor. The camera then draws back: fifteen more G1s cross the benchmark’s other obstacle types around it, and the sixteen repeat until 4,096 environments run side by side, the number the policy trains in at once. Their floor is the face of a chip. The camera goes on out over the chip’s package and its board, and a graphics card closes over them part by part (body, fins, vapour chamber, fans, lid), spins up its fans and turns them to the camera. After the shot the picture settles into a frame above the name, where the scroll reveals **SuperMimic** and opens **Visual**, in the depth-image gradient, between the two words. Every robot pose is a recorded pose of the 100,000-iteration seed-2 checkpoint, one rollout for each of the sixteen obstacle types; thirteen use held-out clips, and jump 35, low roll 78 and low roll 90, which exist only as training clips, use those. Setting the sixteen rollouts on one floor and timing them to cross one after another is the picture’s arrangement. The 4,096 environments are those sixteen rollouts repeated, each copy on its own clock and starting again when its run ends; they stand for the parallel environments of training and are not a recording of it. The chip, its board and the card are an illustration: modelled for the page after the two-fan flow-through card the policies were trained on, with no maker’s marks and no number on them. The [shot’s record](media/opening-rollout.json) lists the clips. Wide and portrait framings are separate renders; in portrait the camera goes round to the card’s end and the card finishes upright. The play button and the slider run the vault alone. With reduced motion, or without scripting, the page shows the end of the shot as a still over the name.

@@ -13,11 +13,16 @@ const runInSimulator = initializeSimulator();
 initializeVault();
 initializeStages();
 
-// Keep the optional replay and its dependencies out of the opening's download.
-const vision = new IntersectionObserver(([entry], observer) => {
-  if (!entry.isIntersecting) return;
-  observer.disconnect();
-  const section = entry.target;
+// Keep the optional replays and their dependencies out of the opening's download.
+function whenNear(id, load) {
+  const observer = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    load(entry.target);
+  }, { rootMargin: '320px 0px' });
+  observer.observe(byId(id));
+}
+whenNear('vision', (section) => {
   import('./vision.js')
     .then(({ initializeVision }) => initializeVision(section))
     .catch(() => {
@@ -25,8 +30,12 @@ const vision = new IntersectionObserver(([entry], observer) => {
       section.querySelector('canvas').hidden = true;
       section.classList.remove('ready');
     });
-}, { rootMargin: '320px 0px' });
-vision.observe(byId('vision'));
+});
+whenNear('method', (section) => {
+  import('./method.js')
+    .then(({ initializeMethod }) => initializeMethod(section, runInSimulator))
+    .catch(() => section.classList.remove('ready'));
+});
 
 const video = byId('motion-video');
 const previewToggle = byId('toggle-previews');

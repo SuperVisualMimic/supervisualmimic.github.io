@@ -1010,14 +1010,16 @@ th {
   text-underline-offset: 0.2em;
 }
 .vision-switch {
+  margin-top: 1.75rem;
+}
+.view-switch {
   display: inline-flex;
   position: relative;
-  margin-top: 1.75rem;
   padding: 4px;
   border-radius: 99px;
   background: var(--tile);
 }
-.vision-switch button {
+.view-switch button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1030,10 +1032,10 @@ th {
   padding: 0.65rem 1.05rem;
   transition: color 0.2s, background-color 0.2s;
 }
-.vision-switch button[aria-pressed="false"]:hover {
+.view-switch button[aria-pressed="false"]:hover {
   color: white;
 }
-.vision-switch [aria-pressed="true"] {
+.view-switch [aria-pressed="true"] {
   color: black;
   background: var(--fg);
 }
@@ -1972,7 +1974,7 @@ body:has(dialog[open]) {
     width: 100%;
   }
   .mast-inner {
-    gap: 0.65rem;
+    gap: clamp(0.1rem, 22vw - 4.3rem, 0.65rem);
   }
   .wordmark {
     font-size: 1.06rem;
@@ -1997,9 +1999,10 @@ body:has(dialog[open]) {
     border-bottom: 1px solid var(--line);
     padding: 0.9rem 18px;
     justify-content: space-around;
+    gap: 0.75rem;
   }
   .mast-inner nav a {
-    font-size: 0.88rem;
+    font-size: clamp(0.8rem, 3.7vw, 0.88rem);
   }
   .mast-inner nav.open {
     display: flex;

@@ -12,6 +12,7 @@
   <title>SuperVisualMimic · Learning perceptive humanoid control in hours</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="method.css">
   <link rel="stylesheet" href="web_demo/scene-launch.css?v=7">
   <script type="module" src="site.js"></script>
 </head>
@@ -33,7 +34,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="masthead"><div class="wide mast-inner">
   <a class="wordmark" href="#overview" aria-label="SuperVisualMimic home"><svg aria-hidden="true"><use href="#brand"/></svg><span class="mast-name">SuperVisualMimic</span></a>
-  <nav id="main-nav" aria-label="Main navigation"><a href="#motions">Motions</a><a href="#vision">Vision</a><a href="#results">Experiments</a></nav>
+  <nav id="main-nav" aria-label="Main navigation"><a href="#motions">Motions</a><a href="#vision">Vision</a><a href="#method">Method</a><a href="#results">Experiments</a></nav>
   <a class="nav-demo" href="#demo"><svg class="icon"><use href="#play"/></svg>Live demo</a>
   <button class="mobile-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation"><svg class="icon"><use href="#menu"/></svg></button>
 </div></header>
@@ -106,7 +107,7 @@
       <p>Fifty times a second, the policy combines an 87&nbsp;×&nbsp;58 depth image with joint feedback and a direction command.</p>
       <p>As the G1 leans back, the camera points up. For six frames (0.12 seconds), every pixel reaches the 3&nbsp;m limit.</p>
     </div>
-    <div class="vision-switch" role="group" aria-label="View of the vault">
+    <div class="vision-switch view-switch" role="group" aria-label="View of the vault">
       <button type="button" aria-pressed="true" data-view="scene"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></svg>3D scene</button>
       <button type="button" aria-pressed="false" data-view="image"><svg class="icon" aria-hidden="true"><use href="#scan"/></svg>Depth image</button>
     </div>
@@ -127,6 +128,254 @@
       </div>
     </figcaption>
   </figure>
+</section>
+<section id="method" class="method" aria-labelledby="method-title">
+  <div class="wide">
+    <header class="method-head">
+      <div>
+        <p class="eyebrow">How training works</p>
+        <h2 id="method-title">One training loop. <em>One policy.</em></h2>
+      </div>
+      <div class="view-switch method-switch" role="group" aria-label="Training loop view">
+        <button type="button" data-view="film" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Film</button>
+        <button type="button" data-view="diagram" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="6" rx="1"/><path d="M12 8v4m-7 4v-4h14v4"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="16" y="16" width="6" height="6" rx="1"/></svg>Diagram</button>
+      </div>
+    </header>
+    <div class="method-body">
+      <div class="method-chapters" role="group" aria-label="Training stages and deployment">
+        <button type="button" data-jump="0" aria-current="step"><span aria-hidden="true">A</span>Simulator</button>
+        <button type="button" data-jump="1"><span aria-hidden="true">B</span>World model</button>
+        <button type="button" data-jump="2"><span aria-hidden="true">C</span><span class="stage-name">Policy learning</span><span class="stage-short">Learn</span></button>
+        <button type="button" data-jump="5"><span aria-hidden="true"><svg class="icon"><use href="#right"/></svg></span>On the G1</button>
+      </div>
+      <div class="method-player">
+        <div class="method-screen">
+          <img src="media/method.webp" alt="At the handplant, the vision group receives a depth image. The motion tracker follows a reference vault shown by the orange outline. Each group controls 2,048 simulated robots." loading="lazy" width="1440" height="810">
+          <video muted playsinline preload="none" width="1440" height="810" aria-label="How the G1 learns a dash vault" aria-describedby="method-description"></video>
+          <svg class="method-map" viewBox="0 0 1000 560" role="img" aria-label="Training loop" aria-describedby="method-description">
+            <defs>
+              <marker id="map-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M1 1l7 4-7 4" stroke="#a1b5ce" stroke-width="1.6" fill="none"/>
+              </marker>
+              <marker id="map-camera" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M1 1l7 4-7 4" stroke="var(--forward)" stroke-width="1.6" fill="none"/>
+              </marker>
+              <marker id="map-guide" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                <path d="M1 1l7 4-7 4" stroke="var(--backward)" stroke-width="1.6" fill="none"/>
+              </marker>
+            </defs>
+            <!-- A and C use the same row for each source of information. -->
+            <g data-steps="03">
+              <g class="map-vision">
+                <rect x="34" y="42" width="264" height="126"/>
+                <text x="166" y="94">Depth image</text>
+                <text class="detail" x="166" y="132">Command, feedback</text>
+                <path d="M298 105H362"/>
+                <rect x="366" y="42" width="270" height="126"/>
+              </g>
+              <g class="map-tracker">
+                <rect x="34" y="268" width="264" height="126"/>
+                <text x="166" y="320">Motion clip</text>
+                <text class="detail" x="166" y="358">Upcoming poses</text>
+                <path d="M298 331H362"/>
+                <rect x="366" y="268" width="270" height="126"/>
+              </g>
+            </g>
+            <g data-steps="0">
+              <text x="501" y="94">Visual encoder</text>
+              <text class="detail" x="501" y="132">2,048 robots</text>
+              <text x="501" y="320">Motion tracker</text>
+              <text class="detail" x="501" y="358">2,048 robots</text>
+              <path class="map-vision" d="M636 105H665Q678 105 678 118V186Q678 199 691 199H715"/>
+              <path class="map-tracker" d="M636 331H665Q678 331 678 318V250Q678 237 691 237H715"/>
+              <rect x="719" y="145" width="247" height="146"/>
+              <text x="842" y="190">Shared motor</text><text x="842" y="226">decoder</text>
+              <text class="detail" x="842" y="264">+ joint history</text>
+              <path d="M842 291V339M842 390V432"/>
+              <text class="detail" x="842" y="373">Joint targets</text>
+              <rect x="719" y="436" width="247" height="92"/>
+              <text x="842" y="493">Simulator</text>
+              <path d="M719 482H300"/>
+              <rect x="34" y="436" width="262" height="92"/>
+              <text x="165" y="493">Replay buffer</text>
+              <text class="detail" x="505" y="464">Save actions and poses</text>
+            </g>
+            <!-- B replays saved actions and compares the two results. -->
+            <g data-steps="1">
+              <rect x="35" y="46" width="287" height="126"/>
+              <text x="178" y="99">Replay buffer</text><text x="178" y="138" class="detail">Pose + 8 actions</text>
+              <path d="M322 109H372"/>
+              <rect x="376" y="46" width="260" height="126"/>
+              <text x="506" y="99">World model</text><text x="506" y="138" class="detail">Predict 8 steps</text>
+              <path class="map-vision" d="M636 109H689"/>
+              <g class="map-vision">
+                <rect x="693" y="46" width="272" height="126"/>
+                <text x="829" y="99">Predicted</text><text x="829" y="137">hand position</text>
+                <path d="M829 172V224"/>
+              </g>
+              <rect x="693" y="228" width="272" height="105"/>
+              <text x="829" y="291">Compare</text>
+              <path d="M829 392V337"/>
+              <rect x="693" y="392" width="272" height="126"/>
+              <text x="829" y="446">Recorded</text><text x="829" y="484">hand position</text>
+              <path d="M178 172V441Q178 455 192 455H689"/>
+              <text x="424" y="434" class="detail">Same eight actions</text>
+              <path class="map-tracker" d="M693 280H632Q617 280 617 265V176"/>
+              <text x="620" y="326" class="detail warm">Error</text>
+              <g class="map-vision">
+                <rect x="221" y="211" width="293" height="116"/>
+                <text x="367" y="259">Terrain probes</text><text class="detail" x="367" y="298">48 body points</text>
+                <path d="M421 211V176"/>
+              </g>
+            </g>
+            <!-- C includes the forward pass, a comparison during visual rollouts and the policy update. -->
+            <g data-steps="24">
+              <rect x="34" y="140" width="241" height="118"/>
+              <text x="154" y="192">Depth</text><text x="154" y="230">renderer</text>
+              <path class="map-vision" d="M275 177H367"/>
+              <rect x="371" y="140" width="247" height="118"/>
+              <text x="494" y="192">Visual</text><text x="494" y="230">encoder</text>
+              <rect x="34" y="383" width="241" height="118"/>
+              <text x="154" y="435">Reference</text><text x="154" y="473">motion</text>
+              <path d="M275 442H367"/>
+              <rect x="371" y="383" width="247" height="118"/>
+              <text x="494" y="435">Motion</text><text x="494" y="473">tracker</text>
+              <path d="M618 177H655Q669 177 669 191V301H714"/>
+              <path d="M618 420H655Q669 420 669 406V342H714"/>
+              <rect x="718" y="264" width="248" height="114"/>
+              <text x="842" y="312">Shared</text><text x="842" y="350">decoder</text>
+              <path d="M792 264V187"/>
+              <rect x="718" y="78" width="248" height="105"/>
+              <text x="842" y="141">World model</text>
+              <text class="detail" x="842" y="231">Action</text>
+              <rect x="718" y="428" width="248" height="105"/>
+              <text x="842" y="471">Tracking</text><text x="842" y="509">score</text>
+            </g>
+            <g data-steps="2">
+              <path class="map-vision" d="M842 78V49Q842 35 828 35H168Q154 35 154 49V136"/>
+              <text x="417" y="83" class="detail cool">Predicted pose feeds the camera</text>
+              <path d="M966 130H973Q985 130 985 144V467Q985 480 973 480H969"/>
+              <text x="310" y="330" class="detail">The tracker skips the renderer</text>
+            </g>
+            <g data-steps="3">
+              <text x="501" y="94">Visual code</text><text class="detail" x="501" y="132">32 numbers</text>
+              <text x="501" y="320">Tracker’s code</text><text class="detail" x="501" y="358">32 numbers</text>
+              <path class="map-vision" d="M636 105H715"/>
+              <path class="map-tracker" d="M395 268V172"/>
+              <text class="warm" x="519" y="229">Target</text>
+              <rect x="719" y="42" width="247" height="126"/>
+              <text x="842" y="94">Shared</text><text x="842" y="132">decoder</text>
+              <path d="M842 168V264"/>
+              <rect x="719" y="268" width="247" height="126"/>
+              <text x="842" y="342">Joint targets</text>
+              <text x="500" y="475">Compare both codes at the same instant.</text>
+              <text class="detail" x="500" y="515">The difference updates only the visual encoder.</text>
+            </g>
+            <g data-steps="4" class="map-tracker">
+              <path d="M966 480H972Q985 480 985 467V144Q985 130 972 130H970"/>
+              <path d="M906 183V260"/>
+              <path d="M718 282H703Q692 282 692 270V232Q692 221 681 221H622"/>
+              <path d="M718 360H703Q692 360 692 372V452Q692 464 680 464H622"/>
+              <path d="M371 221H300"/>
+              <path class="stop" d="M295 199V243"/>
+              <text x="308" y="330" class="warm">Gradient stops at the image</text>
+              <text x="500" y="54" class="warm">The tracking score trains both branches</text>
+            </g>
+            <g data-steps="5" class="map-vision">
+              <rect class="map-policy" x="32" y="128" width="620" height="304" rx="28"/>
+              <text x="342" y="99" class="cool">One visual policy</text>
+              <rect x="62" y="179" width="244" height="202"/>
+              <text x="184" y="229">Visual</text><text x="184" y="265">encoder</text>
+              <text class="detail" x="184" y="312">Depth, command,</text><text class="detail" x="184" y="346">joint history</text>
+              <path d="M306 280H375"/>
+              <rect x="379" y="179" width="244" height="202"/>
+              <text x="501" y="247">Motor</text><text x="501" y="283">decoder</text>
+              <text x="501" y="332" class="detail">+ joint history</text>
+              <path d="M623 280H706"/>
+              <rect x="710" y="179" width="253" height="202"/>
+              <text x="837" y="268">Joint targets</text><text class="detail" x="837" y="317">G1 · 50 Hz</text>
+            </g>
+          </svg>
+        </div>
+        <div class="method-controls">
+          <button type="button" class="square method-play" aria-label="Play training loop"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+          <input type="range" class="stage-scrub" min="0" max="42" step="0.04" value="0" aria-label="Scrub through the training loop">
+          <span class="method-time" aria-hidden="true"><span>0:00</span> / 0:42</span>
+        </div>
+        <p class="method-source">Figure 2 · A held-out dash vault illustrates the training loop.</p>
+      </div>
+      <div class="method-copy">
+        <p class="method-summary lede">In 2,048 simulations, the motion tracker steers the G1 to follow the upcoming poses in an example vault. Another 2,048 robots use depth, a direction command and body feedback. Both groups train the same motor decoder. Their experience teaches a world model to predict the next pose. During practice in that model, the tracker gives the visual encoder a target for how to represent each move. Only the visual encoder and motor decoder run on the G1.</p>
+        <article data-start="0" data-still="8" data-name="Simulator">
+          <h3>4,096 robots in parallel.</h3>
+          <p><strong class="vision-label">Vision</strong> guides 2,048 robots using depth, a direction command and body feedback.</p>
+          <p><strong class="tracker-label">The motion tracker</strong> steers the other 2,048 to follow the next poses in a reference clip.</p>
+          <p>Both groups train the same motor decoder. Only half the robots need depth images.</p>
+          <div class="method-chart">
+            <h4><strong>1.7×</strong> faster to the same score</h4>
+            <div>Joint training<i style="--hours: 5.01"></i><b>5.0 h</b></div>
+            <div>Vision only<i style="--hours: 8.33"></i><b>8.3 h</b></div>
+            <p>GPU-hours to a mean of 150 successes in 185 trials. Three seeds per condition.</p>
+          </div>
+          <button class="method-link" type="button" data-jump="3">How does the tracker help vision? <span aria-hidden="true">→</span></button>
+        </article>
+        <article data-start="10" data-still="14.7" data-name="World model">
+          <h3>Where will the hand land?</h3>
+          <p>The simulator saves both groups’ actions and the poses that follow. We replay eight actions and train a world model to predict the same movement.</p>
+          <div class="method-fact">
+            <h4><strong>48</strong> terrain probes</h4>
+            <p>The probes tell the model how far nearby surfaces are and which way they face. Cyan shows where it predicts the hand will land.</p>
+            <a href="#terrain-contact">See the contact experiment <span aria-hidden="true">↘</span></a>
+          </div>
+        </article>
+        <div class="method-learning">
+          <div class="method-parts" role="group" aria-label="Policy learning in imagination">
+            <button type="button" data-jump="2">Imagine</button>
+            <button type="button" data-jump="3">Align codes</button>
+            <button type="button" data-jump="4">Update</button>
+          </div>
+          <article data-start="16" data-still="21.6" data-name="Imagine">
+            <h3>Practice the vault in the model.</h3>
+            <p>From a saved pose, the world model predicts how each action moves the robot. Predicted poses feed the camera with the same delay as in simulation.</p>
+            <div class="method-fact">
+              <h4><strong>32</strong> steps in imagination</h4>
+              <div class="method-horizon" aria-hidden="true"></div>
+              <p>Half the rollouts use vision and half use the tracker. Both earn a higher score for following the reference motion more closely.</p>
+            </div>
+          </article>
+          <article data-start="22" data-still="26.6" data-name="Align codes">
+            <h3>How does the tracker help vision?</h3>
+            <p>Vision and the tracker each describe the next move with 32 numbers. The same motor decoder reads either code. For the same handplant, we want similar codes.</p>
+            <div class="method-fact">
+              <h4>What is latent alignment?</h4>
+              <p>During imagined practice with vision, the <strong class="tracker-label">tracker’s code</strong> for that moment is the target. We use the difference between the codes to adjust only the <strong class="vision-label">visual encoder</strong>. This helps keep training stable.</p>
+              <button type="button" class="method-link method-replay" data-jump="3">Replay the comparison <span aria-hidden="true">↻</span></button>
+            </div>
+          </article>
+          <article data-start="30" data-still="35.3" data-name="Update">
+            <h3>Learn from the score.</h3>
+            <p>We trace the tracking score back through the world model to improve both encoders and the shared motor decoder. The updated policy returns to the simulator for another round.</p>
+            <div class="method-chart">
+              <h4><strong>2.2×</strong> faster iterations</h4>
+              <div>Stop at image<i style="--hours: 1.9"></i><b>1.9 h</b></div>
+              <div>Through renderer<i style="--hours: 4.2"></i><b>4.2 h</b></div>
+              <p>Stopping at the depth image skips the renderer’s backward pass. GPU-hours for 25,000 PHP iterations (2 vs. 3 seeds).</p>
+            </div>
+          </article>
+        </div>
+        <article data-start="36" data-still="40.5" data-name="On the G1">
+          <h3>Deploy one visual policy.</h3>
+          <p>The G1 runs the visual encoder and shared motor decoder as one policy. It needs no reference clip, motion tracker or world model.</p>
+          <div class="method-fact">
+            <h4>50 times a second</h4>
+            <p>The policy turns depth, a direction command and recent joint feedback into joint targets.</p>
+            <a class="method-run" href="#demo">Try the dash vault <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+      </div>
+    </div>
+    <p id="method-description" class="sr-only">In 4,096 parallel simulations, 2,048 robots learn from depth, a direction command and body feedback. A motion tracker guides the other 2,048 using the next poses in a reference clip. Both groups train together. At the handplant, an orange outline shows the reference pose. The world model predicts the hand’s position after eight recorded actions. Starting from a saved pose, the visual branch then practices for 32 steps in that model. At hand contact, a schematic compares the 32 numbers each encoder would send to the shared motor decoder. The tracker’s numbers serve as a target for the visual encoder. This extra signal updates only the visual encoder. A separate tracking score trains both branches. An orange pulse traces the gradient back to the depth image, where it stops. Only the visual encoder and motor decoder run on the G1.</p>
+  </div>
 </section>
 <section id="results" class="results-intro wrap" aria-labelledby="results-title">
   <p class="eyebrow">Experimental results</p>
