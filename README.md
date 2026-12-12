@@ -24,7 +24,7 @@ The replay loads near the viewport and reconstructs depth with the demo’s came
 
 ## Training loop
 
-The [Method section](http://127.0.0.1:8055/#method) follows Figure 2 over 42 seconds. **Film** shows a dash vault. **Diagram** traces the corresponding inputs, predictions and updates. Both views share a clock and scrubber.
+The [Method section](http://127.0.0.1:8055/#method) uses a 42-second film of a dash vault to explain the training loop in Figure 2.
 
 | Time | Stage | What to look for |
 | --- | --- | --- |
@@ -35,9 +35,9 @@ The [Method section](http://127.0.0.1:8055/#method) follows Figure 2 over 42 sec
 | 30–36 s | C · Update | The tracking score trains both branches. The backward pass stops at the depth image. |
 | 36–42 s | On the G1 | The trained visual encoder and motor decoder generate joint targets. Try the same vault in the simulator. |
 
-During playback a stage button jumps to its start. When paused it selects an annotated frame. The diagram pauses when a stage is selected. **How does the tracker help vision?** opens the comparison directly and holds it for reading. **Replay the comparison** plays just that segment. The three views of C illustrate parts of one joint update.
+During playback a stage button jumps to its start. When paused it selects an annotated frame. **How does the tracker help vision?** opens the comparison directly and holds it for reading. **Replay the comparison** plays just that segment. The three parts of stage C illustrate one joint update.
 
-The film plays once on arrival and pauses off screen. Reduced motion and the browser’s data saver start with a still and defer the film download until requested. Without a playable video the diagram and chapter text remain available. Without JavaScript there is a poster and a summary. The player supports both byte-range hosting and simple preview servers that return the entire movie for a range request.
+The film plays once on arrival and pauses off screen. Reduced motion and the browser’s data saver start with a still and defer the film download until requested. If the film cannot play, the poster stays visible and the stage buttons still navigate the explanations. Without JavaScript there is a poster and a summary. The player supports both byte-range hosting and simple preview servers that return the entire movie for a range request.
 
 ### Reading the film
 

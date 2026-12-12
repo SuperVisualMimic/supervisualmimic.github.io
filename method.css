@@ -1,4 +1,4 @@
-/* A single timeline drives the recorded vault and the map of the training loop. */
+/* The recorded vault sets the pace for the training stages. */
 .method {
   --forward: #72e2e9;
   --backward: #ffb66b;
@@ -11,12 +11,6 @@
 .method[data-step='4'] {
   --signal: var(--backward);
 }
-.method-head {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 1rem;
-}
 .method h2 {
   font-size: clamp(2.25rem, 4.4vw, 4rem);
   letter-spacing: -0.038em;
@@ -24,10 +18,6 @@
 }
 .method h2 em {
   white-space: nowrap;
-}
-.method-switch {
-  flex: none;
-  background: #303032;
 }
 .method-body {
   display: grid;
@@ -101,26 +91,16 @@
   border-radius: var(--r);
   background: #02060c;
   aspect-ratio: 16 / 9;
-  container-type: inline-size;
 }
 .method-screen img,
-.method-screen video,
-.method-map {
+.method-screen video {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.method-screen video,
-.method-map {
-  visibility: hidden;
-}
-.method.has-frame[data-view='film'] .method-screen video,
-.method[data-view='diagram'] .method-map {
-  visibility: visible;
-}
-.method.has-frame .method-screen img,
-.method[data-view='diagram'] .method-screen img {
+.method:not(.has-frame) .method-screen video,
+.method.has-frame .method-screen img {
   visibility: hidden;
 }
 .method-controls {
@@ -210,7 +190,7 @@
 .method-link:hover {
   text-decoration: underline;
 }
-.method:not([data-view='film']) .method-replay {
+.method.unavailable .method-replay {
   display: none;
 }
 .method-copy article > p + p {
@@ -313,8 +293,8 @@
   mask-size: calc(100% / 32) 100%;
 }
 /* The poster and summary are the default if the module never loads. */
-.method:not(.ready) :is(.method-switch, .method-chapters, .method-controls),
-.method.unavailable :is(.method-switch, .method-controls) {
+.method:not(.ready) :is(.method-chapters, .method-controls),
+.method.unavailable .method-controls {
   visibility: hidden;
 }
 .method.ready .method-summary {
@@ -334,78 +314,11 @@
   }
 }
 
-/* The same step selects the shot, notes, and paths from Figure 2. */
-.method-map {
-  background: #070e19;
-  font-size: 31px;
-  font-weight: 620;
-  letter-spacing: -0.02em;
-  text-anchor: middle;
-  fill: #f5f7fa;
-}
-.method-map [data-steps]:not(.lit) {
-  display: none;
-}
-.method-map .detail {
-  fill: #c1cde0;
-  font-size: 26px;
-  font-weight: 500;
-}
-.method-map .map-vision {
-  --stroke: var(--forward);
-  --arrow: url(#map-camera);
-}
-.method-map .map-tracker {
-  --stroke: var(--backward);
-  --arrow: url(#map-guide);
-}
-.method-map .cool,
 .method .vision-label {
-  fill: var(--forward);
   color: var(--forward);
 }
-.method-map .warm,
 .method .tracker-label {
-  fill: var(--backward);
   color: var(--backward);
-}
-.method-map rect {
-  rx: 18px;
-  fill: color-mix(in srgb, var(--stroke, #98b8df) 9%, #070e19);
-  stroke: color-mix(in srgb, var(--stroke, #98b8df) 63%, #070e19);
-  stroke-width: 2;
-}
-.method-map .map-policy {
-  rx: 28px;
-  fill: none;
-  stroke-dasharray: 8 6;
-}
-.method-map [data-steps] path {
-  fill: none;
-  stroke: var(--stroke, #a1b5ce);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  marker-end: var(--arrow, url(#map-arrow));
-}
-.method-map [data-steps] path.stop {
-  marker-end: none;
-  stroke-width: 6;
-}
-.method-map [data-steps='3'] path.map-tracker,
-.method-map [data-steps='4'] path:not(.stop) {
-  stroke-dasharray: 9 8;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .method.playing[data-view='diagram'] .method-map .lit path:not(.stop) {
-    stroke-dasharray: 16 7;
-    animation: method-flow 0.75s linear infinite;
-  }
-}
-@keyframes method-flow {
-  to {
-    stroke-dashoffset: -23;
-  }
 }
 
 @media (max-height: 884px) and (min-width: 861px) {
@@ -448,16 +361,10 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .method-head {
-    flex-direction: column;
-    align-items: center;
     text-align: center;
-    gap: 1.2rem;
   }
   .method h2 {
     font-size: clamp(2.15rem, 6.4vw, 3rem);
-  }
-  .method-switch button {
-    padding: 0.53rem 1rem;
   }
   .method-chapters {
     margin-block: 0.85rem;
@@ -504,9 +411,6 @@
   }
   .method {
     padding-block: 1.25rem;
-  }
-  .method-head {
-    gap: 0.64rem;
   }
   .method-chapters button {
     font-size: clamp(0.72rem, 3.05vw, 1rem);
@@ -594,10 +498,7 @@
     max-width: clamp(560px, calc((100svh - 186px) * 3), 1060px);
   }
   .method-head {
-    flex-direction: row;
-    align-items: center;
     text-align: left;
-    gap: 0.5rem;
   }
   .method-head .eyebrow {
     display: none;
@@ -608,10 +509,6 @@
   }
   .method h2 em {
     display: inline;
-  }
-  .method-switch button {
-    padding: 0.42rem 0.72rem;
-    font-size: 0.82rem;
   }
   .method-chapters {
     margin: 0.32rem 0;

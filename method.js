@@ -1,17 +1,13 @@
-// A silent film is the clock for both views. The map and notes also work if
-// the film cannot play, and the static page has its own poster and summary.
+// Keep the stage notes usable with the poster if the film cannot play.
 export function initializeMethod(section, runInSimulator) {
   const video = section.querySelector('video');
   const play = section.querySelector('.method-play');
   const scrub = section.querySelector('input');
   const elapsed = section.querySelector('.method-time span');
-  const views = section.querySelectorAll('[data-view]');
   const steps = [...section.querySelectorAll('article[data-start]')];
   const stages = section.querySelectorAll('.method-chapters button');
   const parts = section.querySelectorAll('.method-parts button');
-  const map = section.querySelector('.method-map');
   const screen = section.querySelector('.method-screen');
-  const nodes = section.querySelectorAll('[data-steps]');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const duration = Number(scrub.max);
   const autoPlay = () => !reduce.matches && !navigator.connection?.saveData;
@@ -35,16 +31,12 @@ export function initializeMethod(section, runInSimulator) {
     if (index === chapter) return;
     chapter = index;
     section.dataset.step = index;
-    // The three views of Figure 2C explain one joint policy update.
+    // The three parts of Figure 2C explain one joint policy update.
     const stage = index >= 2 && index <= 4 ? 2 : index;
     section.dataset.stage = stage;
     mark(stages, stage);
     mark(parts, index);
     steps.forEach((step, i) => step.classList.toggle('current', i === index));
-    map.setAttribute('aria-label', steps[index].dataset.name + ' diagram');
-    for (const node of nodes) {
-      node.classList.toggle('lit', node.dataset.steps.includes(String(index)));
-    }
   }
 
   function render(time) {
@@ -83,7 +75,7 @@ export function initializeMethod(section, runInSimulator) {
   function fallback() {
     available = playing = false;
     sync();
-    view('diagram');
+    section.classList.remove('has-frame');
     section.classList.add('unavailable');
   }
 
@@ -127,28 +119,17 @@ export function initializeMethod(section, runInSimulator) {
     render(time);
     pending = time;
     if (video.readyState) video.currentTime = time;
-    else if (section.dataset.view === 'film') load();
+    else load();
   }
 
-  function view(name) {
-    section.dataset.view = name;
-    if (name === 'film' && pending && !video.readyState) load();
-    for (const button of views)
-      button.setAttribute('aria-pressed', String(button.dataset.view === name));
-  }
-  views.forEach((button) => button.addEventListener('click', () => view(button.dataset.view)));
   section.querySelectorAll('[data-jump]').forEach((button) =>
     button.addEventListener('click', () => {
       const index = Number(button.dataset.jump);
       stopAt = 0;
-      if (section.dataset.view === 'diagram') playing = false;
       if (button.matches('.method-link')) {
         // Let the comparison settle for reading. With reduced motion, go
         // straight to the annotated still unless replay was requested.
-        playing =
-          available &&
-          section.dataset.view === 'film' &&
-          (button.matches('.method-replay') || autoPlay());
+        playing = available && (button.matches('.method-replay') || autoPlay());
         if (playing) stopAt = Number(steps[index + 1].dataset.start) - 0.45;
       }
       // Paused readers jump straight to an informative frame, past any fades.
@@ -227,7 +208,6 @@ export function initializeMethod(section, runInSimulator) {
     { threshold: [0, 0.4] },
   ).observe(screen);
 
-  view('film');
   render(0);
   section.classList.add('ready');
   video.muted = true;
