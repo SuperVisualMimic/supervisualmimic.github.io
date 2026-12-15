@@ -29,14 +29,21 @@
   <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
   <symbol id="external" viewBox="0 0 24 24"><path d="M14 3h7v7m-1-6L10 14m0-10H4v16h16v-6"/></symbol>
-  <symbol id="menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+  <symbol id="paper" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5M8.5 12h7M8.5 16h5"/></symbol>
+  <symbol id="film" viewBox="0 0 24 24"><rect x="2" y="4.5" width="20" height="15" rx="3"/><path fill="currentColor" stroke="none" d="M10 8.2v7.6l6-3.8z"/></symbol>
+  <symbol id="github" viewBox="0 0 24 24">
+    <path fill="currentColor" stroke="none" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.418-1.305.762-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.4 3-.405 1.02.005 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/>
+  </symbol>
 </defs></svg>
 <a class="skip" href="#main">Skip to content</a>
 <header class="masthead"><div class="wide mast-inner">
   <a class="wordmark" href="#overview" aria-label="SuperVisualMimic home"><svg aria-hidden="true"><use href="#brand"/></svg><span class="mast-name">SuperVisualMimic</span></a>
-  <nav id="main-nav" aria-label="Main navigation"><a href="#motions">Motions</a><a href="#vision">Vision</a><a href="#method">Method</a><a href="#results">Experiments</a></nav>
-  <a class="nav-demo" href="#demo"><svg class="icon"><use href="#play"/></svg>Live demo</a>
-  <button class="mobile-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation"><svg class="icon"><use href="#menu"/></svg></button>
+  <nav id="main-nav" aria-label="Main navigation">
+    <a href="media/supervisualmimic.mp4" type="video/mp4" aria-haspopup="dialog" aria-controls="project-film"><svg class="icon" aria-hidden="true"><use href="#film"/></svg>Video</a>
+    <a href="SuperVisualMimic.pdf" target="_blank" rel="noopener noreferrer" type="application/pdf" aria-label="Paper draft (PDF, opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>Paper</a>
+    <a href="https://github.com/SuperVisualMimic/SuperVisualMimic" target="_blank" rel="noopener noreferrer" aria-label="Code on GitHub (opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
+  </nav>
+  <a class="nav-demo" href="#demo"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Live demo</a>
 </div></header>
 <main id="main">
 <section id="overview" class="hero-track" aria-labelledby="hero-title">
@@ -64,7 +71,9 @@
           <p class="paper-title">Learning perceptive humanoid control in hours.</p>
           <div class="hero-actions">
             <a class="action primary" href="#demo"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Try the policy</a>
-            <a class="action hero-result" href="#results">Explore results<svg class="icon" aria-hidden="true"><use href="#right"/></svg></a>
+            <a class="action" href="media/supervisualmimic.mp4" type="video/mp4" aria-haspopup="dialog" aria-controls="project-film"><svg class="icon" aria-hidden="true"><use href="#film"/></svg>Video</a>
+            <a class="action" href="SuperVisualMimic.pdf" target="_blank" rel="noopener noreferrer" type="application/pdf" aria-label="Paper draft (PDF, opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>Paper (PDF)</a>
+            <a class="action" href="https://github.com/SuperVisualMimic/SuperVisualMimic" target="_blank" rel="noopener noreferrer" aria-label="Code on GitHub (opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
           </div>
           <ul class="authors" role="list" aria-label="Authors">
             <li><a href="https://yilangliu.github.io/" target="_blank" rel="noopener noreferrer">Yilang Liu</a><sup>1*</sup></li>
@@ -369,6 +378,14 @@
 </article>
 </main>
 <footer><div class="wide footer-inner"><a class="wordmark" href="#overview"><svg aria-hidden="true"><use href="#brand"/></svg>SuperVisualMimic</a><span>Learning Perceptive Humanoid Control in Hours</span><a href="#overview">Back to top</a></div></footer>
+<dialog id="project-film" aria-labelledby="film-title">
+  <div class="dialog-head">
+    <h2 id="film-title">SuperVisualMimic</h2>
+    <span class="film-info">46 s · Silent</span>
+    <button class="square" data-close aria-label="Close video"><svg class="icon" aria-hidden="true"><use href="#x"/></svg></button>
+  </div>
+  <video aria-label="SuperVisualMimic project video" muted controls playsinline preload="none"></video>
+</dialog>
 <dialog id="motion-dialog" class="motion-dialog" aria-labelledby="motion-title">
   <div class="dialog-head"><span class="overline">Policy rollout</span><button class="square" data-close aria-label="Close motion"><svg class="icon"><use href="#x"/></svg></button></div>
   <video id="motion-video" aria-labelledby="motion-title" muted controls playsinline loop preload="none"></video>

@@ -9,6 +9,7 @@ const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#${name}
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const rail = byId('motion-rail');
 const motionDialog = byId('motion-dialog');
+const filmDialog = byId('project-film');
 const runInSimulator = initializeSimulator();
 initializeVault();
 initializeStages();
@@ -37,13 +38,12 @@ whenNear('method', (section) => {
     .catch(() => section.classList.remove('ready'));
 });
 
-const video = byId('motion-video');
 const previewToggle = byId('toggle-previews');
 const visiblePreviews = new Set();
 let previewsEnabled = !reducedMotion.matches;
 
 function syncPreviews() {
-  const play = previewsEnabled && !motionDialog.open && !document.hidden;
+  const play = previewsEnabled && !motionDialog.open && !filmDialog.open && !document.hidden;
   for (const clip of visiblePreviews) {
     if (play) {
       if (!clip.hasAttribute('src')) clip.src = clip.dataset.src;
@@ -113,16 +113,30 @@ function moveRail(direction) {
   });
 }
 
+function showVideo(dialog, src) {
+  const video = dialog.querySelector('video');
+  video.src = src;
+  dialog.showModal();
+  syncPreviews();
+  video.play().catch(() => {});
+}
+
+// Regular links also work without scripts and can be opened in a new tab.
+for (const link of document.querySelectorAll('a[aria-controls="project-film"]')) {
+  link.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !filmDialog.showModal) return;
+    event.preventDefault();
+    showVideo(filmDialog, link.href);
+  });
+}
+
 function openMotion(spec, description) {
   byId('motion-title').textContent = spec.label;
   byId('motion-description').textContent = description;
   byId('motion-run').dataset.terrain = spec.source;
   const media = motionMedia(spec.kind);
-  video.poster = media.poster;
-  video.src = media.video;
-  motionDialog.showModal();
-  syncPreviews();
-  video.play().catch(() => {});
+  byId('motion-video').poster = media.poster;
+  showVideo(motionDialog, media.video);
 }
 
 async function populateMotions() {
@@ -163,12 +177,27 @@ populateMotions().catch(() => {
   updateRail();
 });
 
-motionDialog.addEventListener('close', () => {
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
-  syncPreviews();
-});
+for (const dialog of [filmDialog, motionDialog]) {
+  dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (event) => {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (
+      event.clientX < bounds.left ||
+      event.clientX > bounds.right ||
+      event.clientY < bounds.top ||
+      event.clientY > bounds.bottom
+    )
+      dialog.close();
+  });
+  dialog.addEventListener('close', () => {
+    const video = dialog.querySelector('video');
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    syncPreviews();
+  });
+}
 
 byId('results-build').addEventListener('click', () => runInSimulator({ builder: true }));
 
@@ -177,34 +206,7 @@ byId('motion-run').addEventListener('click', (event) => {
   motionDialog.close();
   runInSimulator({ terrain });
 });
-motionDialog.querySelector('[data-close]').addEventListener('click', () => motionDialog.close());
-motionDialog.addEventListener('click', (event) => {
-  if (event.target !== motionDialog) return;
-  const bounds = motionDialog.getBoundingClientRect();
-  if (
-    event.clientX < bounds.left ||
-    event.clientX > bounds.right ||
-    event.clientY < bounds.top ||
-    event.clientY > bounds.bottom
-  )
-    motionDialog.close();
-});
 
-const nav = byId('main-nav');
-const menu = document.querySelector('.mobile-toggle');
-function setMenu(open) {
-  nav.classList.toggle('open', open);
-  menu.setAttribute('aria-expanded', String(open));
-  menu.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
-  menu.querySelector('use').setAttribute('href', open ? '#x' : '#menu');
-}
-menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
-document.querySelector('.masthead').addEventListener('click', (event) => {
-  if (event.target.closest('a')) setMenu(false);
-});
-menu.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') setMenu(false);
-});
 initializeFigures().catch(() => {
   const error = byId('study-sequence');
   error.setAttribute('aria-busy', 'false');
