@@ -36,7 +36,7 @@ for (const part of decodeRobot(meta, unpack('assets/robot.bin'))) {
   surfaces.push({ body: part.body, color: part.color, positions, indices: Array.from(indices) });
 }
 const { courses, variant } = JSON.parse(unpack('assets/courses.json'));
-const course = courses.find((entry) => entry.name === 'dash_vault__run_forward_1.0s');
+const course = courses.find((entry) => entry.name === 'cat_vault__run_forward_1.5s');
 const sim = await Sim.load(unpack('assets/model.mjb'), meta, unpack('vendor/mujoco/mujoco.wasm'));
 const policy = await Policy.load({
   graph: unpack('assets/policy.f32.onnx'),
@@ -53,11 +53,15 @@ const crossings = new Crossings(course);
 sim.placeBoxes(course.boxes);
 sim.setState(course.qpos, course.qvel);
 
-const first = 128;
-const last = 228;
+const first = 141;
+const last = 241;
+// Control steps in this recording. Both hands plant at 189 and the right
+// foot meets the floor beyond the box at 218.
+const phases = [
+  [first, 'Approach'], [183, 'Takeoff'], [189, 'Vault'], [218, 'Landing'], [225, 'Run-out'],
+];
 const bodies = 1 + Math.max(...meta.capsules.bodies, ...meta.robot_mesh.map((part) => part.body));
 const frames = [];
-const saturated = [];
 for (let step = 0; step < course.frames - 1; step++) {
   // Robot.step samples the camera from this pose, then applies an action
   // based on a delayed observation. Show the image at capture time.
@@ -68,23 +72,23 @@ for (let step = 0; step < course.frames - 1; step++) {
     });
   }
   await robot.step(commands[step]);
-  if (step >= first && step <= last && robot.images.at(-1).every((pixel) => pixel === 0.5)) {
-    saturated.push(step);
-  }
   crossings.update(sim.data.qpos[0], sim.data.qpos[1]);
 }
 const [x, y, z] = sim.data.qpos;
 if (!crossings.count || Math.hypot(x - course.end[0], y - course.end[1]) > 1 || Math.abs(z - course.end[2]) > 0.25) {
   throw new Error('Recording did not finish the vault upright.');
 }
-if (saturated.length !== 6 || saturated.at(-1) - saturated[0] !== 5 || meta.control_dt !== 0.02) {
-  throw new Error('The new run differs from the six-frame observation on the page.');
+// Check the end of the displayed excerpt as well as the full simulation.
+const end = frames.at(-1);
+if (end.pos[3 * meta.root_body] < course.boxes[0][0] + 1 ||
+    end.mat[9 * meta.camera.body + 8] < 0.95) {
+  throw new Error('The replay must end upright and clear of the box.');
 }
 
 const record = {
   clip: course.name, variant, lagSeed, first, dt: meta.control_dt, boxes: course.boxes,
-  poster: 0, atLimit: saturated.map((step) => step - first), frames, surfaces,
+  poster: 0, phases, frames, surfaces,
 };
 const bytes = gzipSync(JSON.stringify(record), { level: 9 });
 writeFileSync(new URL('../media/vision-vault.json.gz', import.meta.url), bytes);
-console.log(frames.length, 'poses,', bytes.length, 'bytes. All pixels at far limit on steps', saturated);
+console.log(course.name, frames.length, 'poses,', bytes.length, 'bytes.');

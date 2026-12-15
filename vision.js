@@ -13,13 +13,11 @@ export async function initializeVision(section) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const views = section.querySelectorAll('[data-view]');
   const button = section.querySelector('.vision-play');
-  const jump = section.querySelector('.vision-jump');
   const scrub = section.querySelector('input');
   const label = section.querySelector('.vision-phase');
   const last = record.frames.length - 1;
-  const freeze = record.atLimit[Math.floor(record.atLimit.length / 2)];
   let position = record.poster;
-  let stopAt = null;
+  let playing = false;
   let orbit = 0;
   // The first time the scene comes into view, unfold the image into 3D once.
   let auto = !motion.matches;
@@ -36,32 +34,27 @@ export async function initializeVision(section) {
     request = 0;
     const elapsed = previous ? Math.min(64, now - previous) : 0;
     previous = now;
-    if (stopAt !== null) {
+    if (playing) {
       // Half speed, advancing only through recorded poses.
-      position = Math.min(stopAt, position + elapsed / (2000 * record.dt));
-      if (position === stopAt) playTo(null);
+      position = Math.min(last, position + elapsed / (2000 * record.dt));
+      if (position === last) setPlaying(false);
     }
     const step = elapsed / 1250;
     phase = phase < target ? Math.min(target, phase + step) : Math.max(target, phase - step);
     render();
-    if (stopAt !== null || phase !== target) animate();
+    if (playing || phase !== target) animate();
     else previous = 0;
   }
   function render(force = false) {
     const index = Math.round(position);
-    const atLimit = stopAt === null && record.atLimit.includes(index);
-    if (section.classList.contains('at-limit') !== atLimit) {
-      section.classList.toggle('at-limit', atLimit);
-      jump.textContent = atLimit ? 'Back to approach' : 'Pause mid-vault';
-    }
     canvas.parentElement.classList.toggle('show-hint',
-      !rotated && phase === 0 && index === record.poster && stopAt === null);
+      !rotated && phase === 0 && index === record.poster && !playing);
     // At half speed each pose lasts 40 ms. Avoid redrawing it on every
     // display refresh unless the visitor or the camera is moving.
     if (!force && index === painted && phase === lastPhase && orbit === lastOrbit) return;
     if (index !== painted) {
       const step = record.first + index;
-      const name = step < 158 ? 'Approach' : step < 177 ? 'Takeoff' : step < 203 ? 'Vault' : 'Landing';
+      const [, name] = record.phases.findLast(([start]) => step >= start);
       if (label.textContent !== name) label.textContent = name;
       scrub.value = index;
       scrub.style.setProperty('--progress', (100 * index / last) + '%');
@@ -85,9 +78,8 @@ export async function initializeVision(section) {
     }
     animate();
   }
-  function playTo(end) {
-    stopAt = end;
-    const playing = stopAt !== null;
+  function setPlaying(value) {
+    playing = value;
     button.setAttribute('aria-label', playing ? 'Pause vault' : 'Play vault at half speed');
     button.querySelector('use').setAttribute('href', playing ? '#pause' : '#play');
     if (playing) animate();
@@ -99,26 +91,13 @@ export async function initializeVision(section) {
   button.addEventListener('click', () => {
     auto = false;
     if (position >= last) position = 0;
-    playTo(stopAt === null ? last : null);
-    render();
-  });
-  jump.addEventListener('click', () => {
-    auto = false;
-    if (section.classList.contains('at-limit')) {
-      position = record.poster;
-    } else if (motion.matches || stopAt === freeze) {
-      playTo(null);
-      position = freeze;
-    } else {
-      if (position >= freeze) position = record.poster;
-      playTo(freeze);
-    }
+    setPlaying(!playing);
     render();
   });
   scrub.max = last;
   scrub.addEventListener('input', () => {
     auto = false;
-    playTo(null);
+    setPlaying(false);
     position = Number(scrub.value);
     render();
   });
@@ -130,14 +109,14 @@ export async function initializeVision(section) {
   motion.addEventListener('change', () => {
     if (auto) choose(0);
     auto = false;
-    playTo(null);
+    setPlaying(false);
     phase = target;
     render();
   });
   canvas.addEventListener('webglcontextlost', () => {
-    playTo(null);
+    setPlaying(false);
     canvas.hidden = true;
-    section.classList.remove('ready', 'at-limit');
+    section.classList.remove('ready');
   });
   canvas.addEventListener('webglcontextrestored', () => {
     canvas.hidden = false;
@@ -145,7 +124,7 @@ export async function initializeVision(section) {
     section.classList.add('ready');
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) playTo(null);
+    if (document.hidden) setPlaying(false);
     else animate();
   });
   canvas.hidden = false;
@@ -156,7 +135,7 @@ export async function initializeVision(section) {
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (!visible) {
-      playTo(null);
+      setPlaying(false);
       return;
     }
     if (auto && entry.intersectionRatio >= 0.6) {

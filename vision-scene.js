@@ -76,6 +76,8 @@ function studioFloor(box) {
       center: { value: new THREE.Vector2() },
       feet: { value: [new THREE.Vector3(), new THREE.Vector3()] },
       box: { value: new THREE.Vector2(box[0], box[1]) },
+      halfSize: { value: new THREE.Vector2(box[7] / 2, box[8] / 2) },
+      boxAxis: { value: new THREE.Vector2(box[3] ** 2 - box[6] ** 2, 2 * box[3] * box[6]) },
     },
     vertexShader: `
       varying vec2 floorXY;
@@ -85,7 +87,7 @@ function studioFloor(box) {
       }`,
     fragmentShader: `
       varying vec2 floorXY;
-      uniform vec2 center, box;
+      uniform vec2 center, box, halfSize, boxAxis;
       uniform vec3 feet[2];
       float foot(vec3 at) {
         vec2 delta = (floorXY - at.xy) * vec2(1., 1.6);
@@ -96,7 +98,9 @@ function studioFloor(box) {
         vec2 d = abs(fract(q - .5) - .5) / fwidth(q);
         float grid = 1. - smoothstep(0., 1., min(d.x, d.y));
         float field = length((floorXY - center) * vec2(.85, 1.));
-        float contact = length(max(abs(floorXY - box) - vec2(.24,.58), 0.));
+        vec2 delta = floorXY - box;
+        vec2 local = vec2(dot(delta, boxAxis), dot(delta, vec2(-boxAxis.y, boxAxis.x)));
+        float contact = length(max(abs(local) - halfSize, 0.));
         float shade = 1. - .88 * exp(-11. * contact);
         shade *= 1. - min(.9, foot(feet[0]) + foot(feet[1]));
         vec3 color = vec3(.066,.084,.122) + grid * vec3(.066,.078,.115);
@@ -185,8 +189,7 @@ export function createVisionScene(canvas, meta, record) {
       const z = origin[2] + range * directions[offset + 2];
       positions.setXYZ(i, x, y, z);
       if ((i % width) % 10 === 3 && Math.floor(i / width) % 8 === 4) {
-        // A ray with no return in range fades into the distance. Its
-        // direction is still visible as the camera tilts up over the box.
+        // A ray with no return in range fades into the distance.
         const hit = readings.array[i] < 0.5;
         light.setXYZ(rayCount, 0.07, 0.28, 1);
         if (hit) light.setXYZ(rayCount + 1, 0.15, 0.31, 0.64);
@@ -229,7 +232,7 @@ export function createVisionScene(canvas, meta, record) {
     const side = smooth(offset, -1.2, 0.45) - smooth(offset, 1, 2.5);
     const azimuth = angle - 0.64 + 0.69 * side - 0.55 * smooth(phase, 0, 1);
     eye.position.set(x + 4.35 * Math.sin(azimuth), y - 4.35 * Math.cos(azimuth), 1.8);
-    eye.lookAt(x, y, 0.52 + 0.23 * smooth(offset, -1.45, 0.15));
+    eye.lookAt(x, y, 0.52 + 0.09 * smooth(offset, -1.45, 0.15));
     world.visible = phase < 0.78;
     shade.visible = phase > 0 && world.visible;
     shade.material.opacity = smooth(phase, 0.06, 0.78);

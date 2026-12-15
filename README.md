@@ -16,11 +16,11 @@ Select **Director** in the camera controls, or open `/web_demo/?camera=director`
 
 ## Motion and depth
 
-The opening captions follow the rendered frames for the sixteen skills, the 4,096 environments and the single GPU. They disappear before the title. The [Vision section](http://127.0.0.1:8055/#vision) lets you switch between the G1’s 87 × 58 depth image and the points those pixels measure in 3D. Drag the scene or use the arrow keys to rotate it. Double-click or press Escape to reset the view. Play runs at half speed. **Pause mid-vault** finds the moment when the camera points up and all 5,046 readings reach the 3 m limit.
+The opening captions follow the rendered frames for the sixteen skills, the 4,096 environments and the single GPU. They disappear before the title. The [Vision section](http://127.0.0.1:8055/#vision) lets you switch between the G1’s 87 × 58 depth image and the points those pixels measure in 3D. Drag the scene or use the arrow keys to rotate it. Double-click or press Escape to reset the view. Play runs at half speed. Use the slider to follow the G1 as it plants both hands on the box, tucks its legs through and lands on the far side.
 
-This is a two-second excerpt of the browser demo’s seed-2 policy on `dash_vault__run_forward_1.0s` (variant 8, 76 cm box). Both views use the same pose at camera capture time. The controller receives images three or four steps later. The six consecutive frames at the limit are specific to this run. [The capture script](tools/capture_vision.mjs) records steps 128–228 at 50 Hz, checks the crossing and those six frames, and packs the poses and a simplified visual mesh into `media/vision-vault.json.gz`. Its header gives the rebuild commands.
+This is a two-second excerpt of the browser demo’s seed-2 policy on `cat_vault__run_forward_1.5s` (variant 8, 50 cm box). Both views use the same pose at camera capture time. The controller receives images three or four steps later. [The capture script](tools/capture_vision.mjs) records steps 141–241 at 50 Hz, checks that the G1 crosses and finishes the excerpt upright, and packs the poses, phase labels and a simplified visual mesh into `media/vision-vault.json.gz`. Its header gives the rebuild commands.
 
-The replay loads near the viewport and reconstructs depth with the demo’s camera code. It runs without loading the policy or physics engine. Reduced motion disables the automatic transition and makes view changes and the mid-vault jump immediate. Without JavaScript, WebGL 2 or replay data, the page shows `media/vision-vault.webp`, a still of the first pose.
+The replay loads near the viewport and reconstructs depth with the demo’s camera code. It runs without loading the policy or physics engine. Reduced motion disables the automatic transition and makes view changes immediate. Without JavaScript, WebGL 2 or replay data, the page shows `media/vision-vault.webp`, a still of the first pose.
 
 ## Training loop
 
