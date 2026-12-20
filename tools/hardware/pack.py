@@ -26,11 +26,18 @@ encoding = [
 
 def sequence(name, folder):
     # The close camera pass begins 11 frames into the flight. Hold the
-    # measurements for 38 frames, then reach the lab viewpoint on frame 97.
-    motion = [frames / f"{name}-{i:03d}.png" for i in range(60)]
+    # measurements for 38 frames, then start the approach at 148/60 s.
+    climb = name == "climb"
+    motion = [frames / f"{name}-{i:03d}.png" for i in range(116 if climb else 60)]
     labels = [frames / f"{name}-label-{i:02d}.png"
               for i in [*range(14), *([13] * 18), *range(39, 45)]]
-    timeline = motion[11:36] + labels + motion[36:] + [motion[-1]] * 16
+    timeline = motion[11:36] + labels
+    if climb:
+        # Only the walk is rendered at native 60 fps. Frame 115 is the
+        # reference pose at the cut, after the 80 moving frames.
+        timeline = [frame for frame in timeline for _ in range(2)] + motion[35:115]
+    else:
+        timeline += motion[36:] + [motion[-1]] * 16
     for i, frame in enumerate(timeline):
         if not frame.is_file():
             raise FileNotFoundError(frame)
@@ -40,7 +47,7 @@ def sequence(name, folder):
 # FFmpeg's P decreases from 1 to 0. Signed distance to a slightly inclined
 # plane controls the soft blend, a lime halo and a narrow luminous core.
 scan = (
-    "st(0,X/W+.10*(Y/H-.5)+1.24*(P*P*(3-2*P))-1.12);"
+    "st(0,{plane});"
     "st(1,clip(.5+ld(0)*16,0,1));"
     "st(2,abs(ld(0)));"
     "st(3,.42*exp(-ld(2)*30)+.58*exp(-ld(2)*250));"
@@ -51,34 +58,39 @@ scan = (
 
 def clip(name, path, start=0, duration=None):
     print(name, flush=True)
-    # The last 32 frames of the setup reveal a held lab image. Motion and
-    # the depth clock both begin at 3.8 seconds, exactly as in the raw edit.
+    # Take 3 enters from the left. Sweep from the right and cross the
+    # walking G1 last, just as its recorded motion starts at frame 228.
+    climb = name == "climb"
+    rate = 60 if climb else 30
+    sweep = 24 if climb else 32
+    plane = ("1.07-X/W-.07*(Y/H-.5)-1.14*(1-P)*(1-P)" if climb else
+             "X/W+.10*(Y/H-.5)+1.24*(P*P*(3-2*P))-1.12")
     lut = "lutyuv=y=(val-64)*0.83+64," if path.suffix.lower() == ".mov" else ""
     lab = f"{lut}{scale},format=yuv444p,setsar=1,fps=60,settb=1/60"
-    setup = "scale=1440:810:out_color_matrix=bt709,format=yuv444p,setsar=1,settb=1/30"
+    setup = f"scale=1440:810:out_color_matrix=bt709,format=yuv444p,setsar=1,fps={rate},settb=1/{rate}"
     with tempfile.TemporaryDirectory(dir=dest) as folder:
         sequence(name, Path(folder))
+        result = Path(folder) / f"{name}.mp4"
+        back = Path(folder) / f"{name}-back.mp4"
+        # Reverse the unscanned camera move at double speed, skipping the labels.
+        approach_frames = 40 if climb else 24  # At 30 fps.
         # The expression uses st/ld registers shared across slices in xfade.
         # Evaluate it on one thread to avoid speckling at the scan boundary.
         cmd = ff + ["-filter_complex_threads", "1", "-ss", str(start), "-i", str(path),
                     "-framerate", "30", "-i", str(frames / f"{name}-wide-%03d.png"),
-                    "-framerate", "30", "-i", str(Path(folder) / "%03d.png"),
+                    "-framerate", str(rate), "-i", str(Path(folder) / "%03d.png"),
                     "-filter_complex",
-                    f"[0:v]{lab},tpad=start=32:start_mode=clone[lab];"
+                    f"[0:v]{lab},tpad=start={sweep}:start_mode=clone[lab];"
                     f"[1:v]{setup}[wide];[2:v]{setup}[close];"
-                    "[wide][close]xfade=duration=0.266667:offset=0.366667,fps=60,settb=1/60[render];"
-                    f"[render][lab]xfade=transition=custom:duration=0.533333:offset=3.266667:expr='{scan}'[out]",
+                    "[wide][close]xfade=duration=0.266667:offset=0.366667,fps=60,settb=1/60,split[render][return];"
+                    f"[return]fps=30,select='lt(n,36)+between(n,74,{73+approach_frames})',reverse,settb=1/60,setpts=N[back];"
+                    f"[render][lab]xfade=transition=custom:duration={sweep/60:.6f}:offset={(228-sweep)/60:.6f}:"
+                    f"expr='{scan.format(plane=plane)}'[out]",
+                    "-map", "[back]", "-r", "60", "-frames:v", str(36 + approach_frames), *encoding, back,
                     "-map", "[out]"]
         if duration:
             cmd += ["-t", str(3.8 + duration)]
-        result = Path(folder) / f"{name}.mp4"
         subprocess.run(cmd + encoding + [result], check=True)
-
-        # Reuse the exact trajectory in reverse, omitting the hold and labels.
-        back = Path(folder) / f"{name}-back.mp4"
-        subprocess.run(ff + ["-t", "3.266667", "-i", result, "-vf",
-            "fps=30,select='lt(n,36)+between(n,74,97)',reverse,settb=1/60,setpts=N",
-            "-r", "60", "-frames:v", "60", *encoding, back], check=True)
         # Only one quarter of the panorama moves on hover.
         preview = Path(folder) / f"{name}-hover.mp4"
         subprocess.run(ff + ["-framerate", "20", "-i", frames / f"{name}-hover-%03d.png",

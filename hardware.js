@@ -427,7 +427,7 @@ export function initializeHardware(section) {
   }
   function pullBack() {
     if (!returning) return;
-    compose(flyback, (1 - flyback.currentTime) / .55);
+    compose(flyback, (flyback.duration - flyback.currentTime) / .55);
     returnFrame = requestAnimationFrame(pullBack);
   }
   function allSkills() {
@@ -443,9 +443,12 @@ export function initializeHardware(section) {
     reel.classList.add('returning');
     showDepth = false;
     update();
-    // Skip the return's camera alignment if we're still at the dimension view.
-    flyback.currentTime = camera.currentTime < 2.47 ? Math.max(.4, 1 - camera.currentTime / 2)
-      : Math.max(0, (3.267 - camera.currentTime) / 2);
+    // The return runs at double speed and skips the stationary measurements.
+    // The climb camera keeps moving through the scan to follow the approach.
+    const approachEnd = selected.dataset.skill === 'climb' ? setupSeconds : 196 / fps;
+    const approach = Math.max(0, approachEnd - Math.max(148 / fps, camera.currentTime));
+    const flight = Math.max(0, 72 / fps - camera.currentTime);
+    flyback.currentTime = (approach + flight) / 2;
     returnTimer = setTimeout(finishReturn, 1800);
     flyback.play().then(() => {
       if (!returning) return;

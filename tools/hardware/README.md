@@ -19,9 +19,11 @@ After the first pass, the vault and jump replay at half speed with onboard depth
 
 ## Camera alignment
 
-Each shot finishes at a perspective camera fitted to the visible case corners in the opening video frame, measured at 960 × 540. The two jump platforms are parallel, with the camera fitted to their measured spacing. The mats, handles and corner hardware provide additional landmarks. The final step pose is estimated from the camera view. The climb uses logged joint angles and IMU tilt with the robot's position and heading fitted to the opening frame. These poses illustrate the setup and do not measure tracking error.
+Each shot finishes at a perspective camera fitted to the visible case corners in the opening video frame, measured at 960 × 540. The two jump platforms are parallel, with the camera fitted to their measured spacing. The mats, handles and corner hardware provide additional landmarks. The final step pose is estimated from the camera view. These poses illustrate the setup and do not measure tracking error.
 
-Blender renders two overlapping passes along one camera path. The first shows all four stations. The second follows the same obstacle in the coordinates of its lab camera. The passes overlap for eight frames at 30 fps. The dimensions hold for 38 frames. A lime scan reveals the first lab frame over the final 32 frames at 60 fps. Real motion and the sensor clock start together at 3.8 seconds. The one-second return clip reverses the camera path and skips the labels and scan.
+Blender renders two overlapping passes along one camera path. The first shows all four stations. The second follows the same obstacle in the coordinates of its lab camera. The passes overlap for eight frames at 30 fps. The dimensions hold for 38 frames. A lime scan reveals the first lab frame over the final 32 frames at 60 fps for the vault, jump and step. Camera footage and the sensor clock start together at 3.8 seconds. The return clip reverses the camera path at double speed and skips the labels and scan.
+
+For the climb, Blender uses the 1⅓ seconds of telemetry immediately before the camera recording starts. It samples the joint angles and IMU orientation at 60 fps. The log lacks global position, so the renderer estimates travel from the planted foot and anchors the last pose to the measured camera view. The G1 walks in from the left after the measurements. A right-to-left scan over the last 24 frames reaches the walking robot just as the recording begins.
 
 ## Rebuild
 

@@ -20,18 +20,55 @@ archive, output, *flags = sys.argv[sys.argv.index("--") + 1:]
 out = Path(output)
 out.mkdir(exist_ok=True, parents=True)
 data = np.load(archive)
-# Take 3 starts on the left. Use the joint angles and IMU tilt from the
-# 91.11 s telemetry sample, fitting position and heading to the first frame.
+CLIMB_FRAMES = 80  # Walk at 60 fps, followed by the reference pose at the cut.
+
+
+def selected(shot):
+    return "--only" not in flags or shot in flags[flags.index("--only")+1:]
+
+
+def climb_approach():
+    """Sample the walk up to and including the first frame of Take 3."""
+    log = Path(__file__).resolve().parents[2] / "media/real/box_climb/3_depth/telemetry.npz"
+    with np.load(log) as capture:
+        stamp = capture["stamp"] - capture["stamp"][0]
+        first = np.abs(stamp - 91.11).argmin()
+        time = stamp[first] + np.arange(-CLIMB_FRAMES, 1) / 60
+        angles = capture["imu_rpy"].astype(float)
+        yaw = np.unwrap(angles[:, 2])
+        angles[:, 2] = yaw - yaw[first] - .04346  # Heading fitted to the lab camera.
+        channels = np.column_stack((angles, capture["q"]))
+        values = np.column_stack([np.interp(time, stamp, series) for series in channels.T])
+    # MuJoCo expects WXYZ quaternions. Keep the pelvis at the origin for FK.
+    half = values[:, :3].T / 2
+    sx, sy, sz = np.sin(half)
+    cx, cy, cz = np.cos(half)
+    rotation = np.column_stack((cx*cy*cz + sx*sy*sz, sx*cy*cz - cx*sy*sz,
+                                cx*sy*cz + sx*cy*sz, cx*cy*sz - sx*sy*cz))
+    return np.column_stack((np.zeros((len(time), 3)), rotation, values[:, 3:]))
+
+
+def ground_walk(matrices):
+    """Estimate pelvis travel from foot contacts, anchored at the camera cut."""
+    # The log has no global translation. Vertices within a few millimetres of
+    # the floor contribute most to the planted foot's horizontal displacement.
+    feet = []
+    for side in ("left", "right"):
+        k = data["mesh_names"].tolist().index(f"{side}_ankle_roll_link")
+        m = matrices[:, k]
+        feet.append(data[f"vertices_{k}"] @ m[:, :3, :3].transpose(0, 2, 1) + m[:, None, :3, 3])
+    points = np.concatenate(feet, axis=1)
+    floor = points[:, :, 2].min(axis=1)
+    weight = np.exp((floor[:, None] - points[:, :, 2]) / .003)
+    w = weight[:-1] + weight[1:]
+    delta = (np.diff(points[:, :, :2], axis=0) * w[:, :, None]).sum(axis=1) / w.sum(axis=1)[:, None]
+    # Integrate backwards from the fitted pelvis position at 91.11 seconds.
+    root = np.column_stack((np.full(len(floor), -1.37470), np.full(len(floor), .02616), -floor))
+    root[:-1, :2] += np.cumsum(delta[::-1], axis=0)[::-1]
+    matrices[:, :, :3, 3] += root[:, None, :]
+
+
 # Each row is a MuJoCo pose (root XYZ, quaternion WXYZ, then 29 joints).
-# The poses are illustrative. All contacts in the film are real footage.
-climb_pose = [
-    -1.37470, 0.02616, 0.74305, 0.99898, 0.02171, 0.03267, -0.02241,
-    -0.46595, -0.03154, 0.04496, 0.95414, -0.58741, -0.03439,
-    -0.35025, 0.06629, 0.03606, 0.79954, -0.50881, -0.08581,
-    -0.03001, 0.11668, -0.17452,
-    0.27518, 0.22981, -0.23983, 0.92427, -0.20715, -0.02378, -0.06772,
-    0.42461, -0.39448, 0.15562, 0.87414, -0.00242, -0.06630, -0.15750,
-]
 step_pose = [
     -1.97348, -0.09797, 0.75915, 0.99290, 0.02768, -0.06388, -0.09646,
     -0.40102, 0.04982, 0.07847, 0.69767, 0.01719, 0.12608,
@@ -50,11 +87,16 @@ for i, weight in enumerate(np.linspace(0, 1, 15)):
     run[-15+i, 3:] += k * (np.array(step_pose[3:]) - data["sim"][158, 3:])
     run[-15+i, 3:7] /= np.linalg.norm(run[-15+i, 3:7])
 
+render_walk = selected("climb") and not {"--flight", "--panorama", "--hover"}.intersection(flags)
+motions = [data["sim"], run]
+walk_start = len(data["sim"]) + len(run)
+if render_walk:
+    motions.append(climb_approach())
 fk = Path(__file__).resolve().parents[1] / "method_sequence" / "poses.mjs"
 frames = json.loads(subprocess.check_output(
     ["node", fk], text=True, input=json.dumps({
         **{k: data[k].tolist() for k in ("joints", "reference", "fit", "imagine")},
-        "sim": np.vstack((data["sim"], run, climb_pose)).tolist(),
+        "sim": np.vstack(motions).tolist(),
     })
 ))
 
@@ -66,6 +108,8 @@ sim = homogeneous(frames["sim"])
 contact = int(data["contact"])
 mesh_offsets = np.linalg.inv(sim[contact]) @ homogeneous(data["transforms"][0])
 pose = sim @ mesh_offsets
+if render_walk:
+    ground_walk(pose[walk_start:])
 # Reuse the same G1 finish, obstacle inlays, gridded floor and light rig as
 # the site's unseen-course renderer. The archive supplies the G1's CAD.
 sys.dont_write_bytecode = True
@@ -218,17 +262,11 @@ stations = {
     "climb": ("low_climb_58", 314, 9, (-.06, 0, -.075), 207),
 }
 
-def selected(shot):
-    return "--only" not in flags or shot in flags[flags.index("--only")+1:]
-
-
 # Heading around each box and horizontal camera distance at the dimension hold.
-closeups = {"dash": (.55, 2.53), "gap": (.52, 2.78), "step": (.67, 2.04), "climb": (-.57, 3.54)}
+closeups = {"dash": (.55, 2.53), "gap": (.52, 2.78), "step": (.67, 2.04), "climb": (-.57, 2.40)}
 
 
 def close_offset(shot):
-    if shot == "climb":
-        return Vector((-.66, .02, .53))
     return Vector((0, 0, layouts[shot][2] * .55 + .07))
 
 
@@ -252,11 +290,8 @@ def flight(shot, wide):
     else:
         for ob in sets[shot]:
             ob.hide_render = False
-        for ob, matrix in zip(parts, pose[-1]):
-            ob.hide_render = shot != "climb"
-            ob.matrix_world = Matrix(matrix)
-        for child in head.children:
-            child.hide_render = shot != "climb"
+        for ob in [*parts, *head.children]:
+            ob.hide_render = True
 
     for i in (range(20) if wide else range(11, 35)):
         name = shot + ("-wide" if wide else "")
@@ -412,16 +447,17 @@ def render_shot(shot, dims):
     climb = shot == "climb"
     close_angle, reach = closeups[shot]
     close_angle += yaw
-    for i in range(35, 60):
+    steps = CLIMB_FRAMES if climb else 24
+    for i in range(35, 36 + steps):
         dest = out / f"{shot}-{i:03d}.png"
-        if "--proof" in flags and i not in (35, 49, 59):
+        j = i - 35
+        if "--proof" in flags and j not in (0, 14, 24, 32, 40, 54, 66, 72, 76, steps):
             continue
         if dest.exists() and i != 35:
             continue
-        v = ease((i - 35) / 24)
-        # Hold the first climb pose through the camera alignment.
+        v = ease(j / steps)
         if climb:
-            body = -1
+            body = walk_start + j
             placement = Matrix.Identity(4)
         elif shot == "step":
             body = len(data["sim"]) + i
@@ -437,6 +473,12 @@ def render_shot(shot, dims):
         aim = close.lerp(finish, v)
         angle = close_angle * (1 - v)
         radius = reach * (1 - v) + dist * v
+        if climb:
+            # Back out to reveal the approach on the left, then ease into
+            # the lab framing without interrupting the G1's stride.
+            arc = math.sin(math.pi * j / steps) ** 2
+            aim -= Vector((math.cos(angle), math.sin(angle), 0)) * (.39 * arc)
+            radius += 1.14 * arc
         level = (close.z + reach * .46) * (1 - v) + height * v
         elevation = math.atan2(level - aim.z, radius)
         distance = math.hypot(radius, level - aim.z)
