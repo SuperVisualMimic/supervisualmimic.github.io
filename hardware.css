@@ -9,10 +9,43 @@
 .hardware h2 { margin: .5rem 0 clamp(20px, 3vh, 42px); text-wrap: balance; }
 .hardware button { border: 0; }
 .hw-options, .hw-transport, .hw-options button, .hw-transport button, .hw-source,
-.hw-paging, .hw-skills a span, .hw-back, .hw-switch {
+.hw-paging, .hw-skills a span, .hw-back, .hw-switch, .hw-credit, .hw-credit a {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+.hw-credit {
+  gap: 1em;
+  margin: clamp(1.25rem, 2.2vw, 2.25rem) 1rem 0;
+  color: var(--soft);
+  font-size: clamp(.9rem, 1.1vw, 1rem);
+  line-height: 1.4;
+}
+.hw-credit a { gap: .65em; min-height: 44px; }
+.hw-credit strong { color: var(--fg); font-weight: 600; }
+.hw-credit a:is(:hover, :focus-visible) strong { text-decoration: underline; text-underline-offset: .2em; }
+.hw-credit img {
+  width: 2.35em;
+  height: 2.35em;
+  object-fit: contain;
+  background: white;
+  border-radius: 50%;
+}
+.hw-credit .hw-spark { padding: .36em; }
+@media (max-width: 60rem) {
+  .hw-credit a { text-align: left; }
+  .hw-credit strong { display: block; }
+}
+@media (max-width: 42rem) {
+  .hw-credit {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: .65em;
+    font-size: clamp(.8rem, 3.6vw, .9rem);
+  }
+  .hw-credit > :first-child { grid-column: 1 / -1; }
+  .hw-credit a { flex-direction: column; gap: .45em; text-align: center; }
+  .hw-credit .hw-and { align-self: start; line-height: 2.35; }
 }
 .hw-pan {
   overflow-x: auto;
