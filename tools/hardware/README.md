@@ -1,29 +1,35 @@
-# Hardware replay
+# Hardware demos
 
 Open the [local hardware section](http://127.0.0.1:8055/#hardware). The page serves the photos, clips and depth captures in `media/hardware/`. The original videos and logs in `media/real/` stay local.
 
-The overview shows one frame from each real recording. Hover over a photo or focus it with the keyboard to play a short slow-motion excerpt. Choose **Watch demo** or select the photo to open the replay. **All skills** or Escape returns to the previews. Without JavaScript each link opens the corresponding film directly.
+The overview shows one frame from each real recording. Hover over a photo or focus it with the keyboard to play a short slow-motion excerpt. Choose **Watch demo** or select the photo to expand it into the player. **All skills** or Escape shrinks the player back to the selected photo. The browser animates both directions using the current card position, including on the two-row mobile grid. Without JavaScript each link opens the corresponding film directly.
 
-Each skill shows one take. A 3.1-second Blender setup introduces the obstacle, holds on the measured edges and scans into the first lab frame. The setups share the white G1, charcoal grid, lime inlays and lighting from the [course renderer](../course_sequence/stage.py).
+Each skill shows one take. A Blender setup introduces the obstacle and holds on the measured edges. The setups share the charcoal grid, lime inlays and lighting from the [course renderer](../course_sequence/stage.py).
 
 | Skill | Selected recording | Along path | Across path | Height |
 | --- | --- | ---: | ---: | ---: |
-| Dash vault | Take 2, side | 61.0 cm | 76.2 cm | 50.8 cm |
-| Gap jump | Running take 2, side | 40 cm | 70.3 cm | 40 cm |
-| Box step | Running take 1 | 47.6 cm | 76.2 cm | 38.1 cm |
+| Dash vault | Take 2, wide and side | 61.0 cm | 76.2 cm | 50.8 cm |
+| Gap jump | Running take 2, wide and side | 40 cm | 70.3 cm | 40 cm |
+| Box step | Running take 2, wide and side | 47.6 cm | 76.2 cm | 38.1 cm |
 | Box climb | Take 3, side | 61.0 cm | 76.2 cm | 50.8 cm |
 
 The vault and climb use the same box in the same orientation, with the 20-inch side vertical. The gap jump row gives the size of each platform. The clear distance between their facing edges is 40 cm, so their centres are 80 cm apart.
 
-After the first pass, the vault and jump replay at half speed with onboard depth alongside. The climb replays at full speed with depth. The step replays at full speed without depth. Replay setup restarts the entire sequence. With reduced motion enabled, the first view pauses on the measurements and playback stops after one pass.
+Each demo plays once. The vault, jump and step ease into half speed during the first 0.8 seconds of the approach, giving viewers time to see the obstacle in depth. The climb stays at full speed. The speed button overrides this timing for the selected demo. With reduced motion enabled, the first view pauses on the measurements.
+
+The player shows **Rendered setup** while the dimensions are on screen and the camera moves. The source label fades as the lab comes into view. **Hardware** and **Recorded onboard depth** appear together once the recording fills the frame.
+
+The inset stays in the upper right for every skill, with space beside the footage so the landing stays visible. On phones in portrait orientation, depth appears below the scrubber. The **Depth** switch applies across skills and leaves playback in place. The player holds the last frame until the viewer chooses **Replay demo**, scrubs back or changes skills.
 
 ## Camera alignment
 
-Each shot finishes at a perspective camera fitted to the visible case corners in the opening video frame, measured at 960 × 540. The two jump platforms are parallel, with the camera fitted to their measured spacing. The mats, handles and corner hardware provide additional landmarks. The final step pose is estimated from the camera view. These poses illustrate the setup and do not measure tracking error.
+Each shot finishes at a perspective camera fitted to the visible case corners in the opening video frame, measured at 960 × 540. The two jump platforms are parallel, with the camera fitted to their measured spacing. The mats, handles and corner hardware provide additional landmarks.
 
-The edit starts on frame 21 of the Blender camera move, with only the selected obstacle in view. The camera moves in for 15 frames and holds the dimensions for 38 frames at 30 fps. A lime scan reveals the first lab frame over the final 32 frames at 60 fps for the vault, jump and step. Camera footage and the sensor clock start together at frame 186 (3.1 seconds). The return clip reverses the camera path at double speed and skips the labels and scan.
+The film opens on frame 21 of the Blender flight. It moves in for 15 frames and holds the measurements for another 38 at 30 fps. The rest of the sequence runs at 60 fps. After the measurements fade, the camera pulls back and turns toward the lab viewpoint. It eases to a stop over 39 frames. The last 15 frames of this 48-frame transition dissolve into the lab, starting slightly earlier on the left where the G1 enters.
 
-For the climb, Blender uses the 1⅓ seconds of telemetry immediately before the camera recording starts. It samples the joint angles and IMU orientation at 60 fps. The log lacks global position, so the renderer estimates travel from the planted foot and anchors the last pose to the measured camera view. The G1 walks in from the left after the measurements. A right-to-left scan over the last 24 frames reaches the walking robot just as the recording begins.
+The first fully real frame is 154 (about 2.57 seconds). The running skills use extra wide-camera footage for the dissolve. That leaves all 80 frames preceding the side camera’s time zero available for the approach with depth. The cut to the side view comes later, at a matched pose in both recordings. Box climb has one camera with no earlier footage, so it dissolves into the opening frame and plays from there.
+
+The side clip is the time origin for depth. It corresponds to film frame 234 for the running skills and 154 for the climb. Each skill uses a single video, so changing speed or seeking keeps the depth samples on the same timeline through the camera change.
 
 ## Rebuild
 
@@ -41,9 +47,9 @@ overview=$(mktemp -d /tmp/g1-overview.XXXXXX)
 cwebp -q 92 -m 6 "$overview/overview.png" -o media/hardware/overview.webp
 ```
 
-### Films, hover previews and returns
+### Films and hover previews
 
-Run both Blender passes into one directory. The packer extracts the posters and hover clips from the hardware part of each completed film. The `preview` function sets the first frame relative to the start of the recording, the number of frames, the horizontal crop and the slow-motion playback rate.
+Run both Blender passes into one directory. The packer extracts the posters and hover clips from temporary camera-only videos. The `preview` function sets the first frame relative to the start of the recording, the number of frames, the horizontal crop and the slow-motion playback rate.
 
 ```sh
 shots=$(mktemp -d /tmp/g1-hardware.XXXXXX)
@@ -59,12 +65,23 @@ python3 tools/hardware/annotate.py "$shots"
   tools/hardware/pack.py "$shots"
 ```
 
-Append `--proof` to a render command to inspect a few frames. To rebuild just the jump, pass `--only gap` to both Blender passes and add `gap` after the output directory in the annotation and packing commands. The renderer skips existing frames, so use a fresh directory when changing the scene. Blender projects the measured edges into each shot for the SVG annotation pass. If dimensions change, also update the corresponding `data-size` in `index.html`. Keep `setupSeconds` and the return timing in `hardware.js` aligned with the video edit in `pack.py`.
+Append `--proof` to a render command to inspect a few frames. To rebuild just the step, pass `--only step` to both Blender passes and add `step` after the output directory in the annotation and packing commands. The renderer skips existing frames, so use a fresh directory when changing the scene. Blender projects the measured edges into each shot for the SVG annotation pass. If dimensions change, also update the corresponding `data-size` in `index.html`.
+
+Keep `fps`, `realStart` and the running lead in `hardware.js` aligned with `FPS`, `REAL_START` and `LEAD_FRAMES` in `shots.py`.
 
 ## Recorded depth
 
-Camera and sensor alignment is approximate. The offsets in `pack.py` use the visible poses and IMU impacts. The camera and the robot did not share a timecode. Playback follows the capture timestamps without modeling control latency.
+Camera and sensor alignment is approximate. The camera and the robot did not share a timecode. The offsets in `shots.py` use the visible poses and IMU impacts. Playback follows the capture timestamps without modeling control latency.
+
+The step pairs `box_step/run_mode/2.mp4` with `box_step/run_mode/depth/telemetry.npz` under `media/real/`. The footfalls put the start of the video about 55.16 seconds into the log.
 
 The climb pairs `box_climb/3.mp4` with `box_climb/3_depth/telemetry.npz` under `media/real/`. The video starts about 91.11 seconds into the log. Both feet return to floor level around 8.68 seconds in the film and 99.79 seconds in the log. The page uses the recorded 87 × 58 depth frames with the same color scale as the other skills.
 
-Each depth JSON file gives sample times in milliseconds relative to the first frame of real motion. Each binary file contains one 87 × 58 row-major byte array per timestamp, covering 0.3 to 3 metres. The viewer selects the closest sample and hides depth throughout the setup.
+Each depth JSON file gives sample times in milliseconds relative to the start of the side clip. Negative timestamps cover the wide-camera approach. Each binary file contains one 87 × 58 row-major byte array per timestamp, covering 0.3 to 3 metres. The viewer selects the closest sample and hides depth throughout the rendered setup and dissolve.
+
+To refresh just the depth files from the local logs, run the following from the site root.
+
+```sh
+/Applications/Blender.app/Contents/Resources/5.1/python/bin/python3.13 \
+  tools/hardware/pack.py --depth-only
+```

@@ -21,6 +21,7 @@
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
   <symbol id="brand" viewBox="0 0 35 28"><path fill="currentColor" stroke="none" d="M0 20 14 2h6L6 20zM8 26 27 2h6L14 26zM20 26l12-15 3 5-8 10z"/></symbol>
   <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4.9c0-.8.9-1.3 1.6-.9l12 7.1c.7.4.7 1.4 0 1.8l-12 7.1c-.7.4-1.6-.1-1.6-.9z"/></symbol>
+  <symbol id="hw-replay" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
   <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
   <symbol id="chart" viewBox="0 0 24 24"><path d="M3 4v16h18M6 15l4-5 4 2 6-7"/></symbol>
   <symbol id="left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
@@ -154,39 +155,38 @@
           <div class="hw-camera">
             <canvas class="hw-light" width="48" height="27" aria-hidden="true"></canvas>
             <video class="hw-film" controls muted playsinline preload="none" width="1440" height="810" aria-label="Dash vault on the Unitree G1"></video>
-            <video class="hw-return" muted playsinline preload="none" width="1440" height="810" aria-hidden="true" hidden></video>
-            <span class="hw-source" hidden>Hardware</span>
+            <span class="hw-source" aria-live="polite" hidden>Rendered setup</span>
             <p class="hw-error" role="status" hidden>Video unavailable. Try another recording.</p>
-          </div>
-          <div class="hw-depth" id="hw-depth" hidden>
-            <div class="hw-depth-copy">
-              <h3>Onboard depth</h3>
-              <p>87 × 58 pixels</p>
-            </div>
-            <div class="hw-map">
-              <canvas width="87" height="58" role="img" aria-label="Recorded depth from the G1, warm colors nearby and blue in the distance"></canvas>
-              <span class="hw-map-note" hidden></span>
-            </div>
-            <div class="vision-scale"><span>0.3 m</span><i></i><span>3 m+</span></div>
           </div>
         </div>
         <div class="hw-transport" hidden>
           <button class="square hw-play" type="button" aria-label="Play recording"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
           <span class="hw-time" aria-hidden="true">0.00</span>
-          <input class="stage-scrub" type="range" min="0" max="338" value="0" step="1" disabled aria-label="Recording frame">
-          <span class="hw-duration" aria-hidden="true">5.65 s</span>
+          <input class="stage-scrub" type="range" min="0" max="344" value="0" step="1" disabled aria-label="Recording frame">
+          <span class="hw-duration" aria-hidden="true">5.75 s</span>
           <button class="hw-speed" type="button" aria-label="Play at half speed">1×</button>
           <button class="hw-full" type="button" aria-label="Full screen">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
           </button>
+        </div>
+        <div class="hw-depth" id="hw-depth" hidden>
+          <div class="hw-depth-copy">
+            <h3>Recorded onboard depth</h3>
+            <p>87 × 58 pixels</p>
+          </div>
+          <div class="hw-map">
+            <canvas width="87" height="58" role="img" aria-label="Recorded depth from the G1, warm colors nearby and blue in the distance"></canvas>
+            <span class="hw-map-note" hidden></span>
+          </div>
+          <div class="vision-scale"><span>0.3 m</span><i></i><span>3 m+</span></div>
         </div>
         <figcaption class="hw-options" hidden>
           <span class="hw-size">
             <span class="hw-gap" hidden>Gap <strong>40 cm</strong></span>
             <span><span class="hw-size-label">Obstacle</span> <strong class="hw-dimensions">61.0 × 76.2 × 50.8 cm</strong></span>
           </span>
-          <button class="hw-intro" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>Replay setup</button>
-          <button class="hw-toggle" type="button" aria-controls="hw-depth" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#scan"/></svg><span>Show depth</span></button>
+          <button class="hw-intro" type="button"><svg class="icon" aria-hidden="true"><use href="#hw-replay"/></svg>Replay demo</button>
+          <button class="hw-toggle" type="button" aria-controls="hw-depth" aria-pressed="true" aria-label="Recorded onboard depth"><svg class="icon" aria-hidden="true"><use href="#scan"/></svg>Depth<span aria-hidden="true"></span></button>
         </figcaption>
       </figure>
     </div>

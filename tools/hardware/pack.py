@@ -1,6 +1,7 @@
 """Build web clips and timestamped depth strips from local camera originals.
 
 python3 tools/hardware/pack.py /tmp/shots
+python3 tools/hardware/pack.py --depth-only
 Requires NumPy, FFmpeg with libx264 and cwebp. Originals stay in media/real.
 """
 import json
@@ -11,12 +12,15 @@ import tempfile
 
 import numpy as np
 
+sys.dont_write_bytecode = True
+from shots import (shots, FPS, SETUP_FRAMES, DOLLY_FRAMES, MOVE_FRAMES,
+                   DISSOLVE_FRAMES, REAL_START, LEAD_FRAMES)
+
 root = Path(__file__).resolve().parents[2] / "media"
 src, dest = root / "real", root / "hardware"
 dest.mkdir(exist_ok=True)
-frames = Path(sys.argv[1]).resolve()
-skills = sys.argv[2:] or ("dash", "gap", "step", "climb")
-setup_frames = 186  # At 60 fps, including the scan. Keep hardware.js in sync.
+frames = None if sys.argv[1] == "--depth-only" else Path(sys.argv[1]).resolve()
+skills = sys.argv[2:] or tuple(shots)
 ff = ["ffmpeg", "-nostdin", "-y", "-loglevel", "error"]
 scale = "scale=1440:810:out_color_matrix=bt709:out_primaries=bt709:out_transfer=bt709"
 encoding = [
@@ -28,49 +32,64 @@ encoding = [
 def sequence(name, folder):
     # Start on the selected obstacle. The first 15 frames move into the
     # measured view, then the annotations hold for 38 frames at 30 fps.
-    climb = name == "climb"
-    motion = [frames / f"{name}-{i:03d}.png" for i in range(116 if climb else 60)]
+    motion = [frames / f"{name}-{i:03d}.png" for i in range(21, 36)]
     labels = [frames / f"{name}-label-{i:02d}.png"
               for i in [*range(14), *([13] * 18), *range(39, 45)]]
-    timeline = motion[21:36] + labels
-    if climb:
-        # Only the walk is rendered at native 60 fps. Frame 115 is the
-        # reference pose at the cut, after the 80 moving frames.
-        timeline = [frame for frame in timeline for _ in range(2)] + motion[35:115]
-    else:
-        timeline += motion[36:] + [motion[-1]] * 16
+    timeline = [frame for frame in motion + labels for _ in range(2)]
+    assert len(timeline) == SETUP_FRAMES
+    for j in range(MOVE_FRAMES):
+        timeline.append(frames / f"{name}-{35 + min(j, DOLLY_FRAMES):03d}.png")
     for i, frame in enumerate(timeline):
         if not frame.is_file():
             raise FileNotFoundError(frame)
         (folder / f"{i:03d}.png").symlink_to(frame)
 
 
-# FFmpeg's P decreases from 1 to 0. Signed distance to a slightly inclined
-# plane controls the soft blend, a lime halo and a narrow luminous core.
-scan = (
-    "st(0,{plane});"
-    "st(1,clip(.5+ld(0)*16,0,1));"
-    "st(2,abs(ld(0)));"
-    "st(3,.42*exp(-ld(2)*30)+.58*exp(-ld(2)*250));"
-    "st(4,if(eq(PLANE,0),226,if(eq(PLANE,1),48,113)));"
-    "lerp(lerp(lerp(B,A,ld(1)),ld(4),ld(3)),if(eq(PLANE,0),235,128),clip(1-ld(2)*600,0,1))"
+# Ease in the lab slightly earlier on the runner's side of the frame.
+# xfade's P falls from one to zero. The fitted box stays still as it fades.
+blend = (
+    "st(0,clip(1.45*(1-P)-.45*X/W,0,1));"
+    "lerp(A,B,ld(0)*ld(0)*(3-2*ld(0)))"
 )
 
 
+def approach(wide):
+    # Use extra footage for the dissolve so no recorded approach or depth
+    # is lost. The climb starts at the beginning of its only camera file.
+    if wide is None:
+        return [], f"[side]tpad=start={DISSOLVE_FRAMES}:start_mode=clone[lab]"
+
+    lead = LEAD_FRAMES + DISSOLVE_FRAMES
+    length = lead + wide.cut
+    inputs = ["-ss", str(wide.zero - lead / FPS), "-i", src / wide.camera]
+    width, left, right, top = wide.crop
+    # Follow the G1 over the last 55 frames before cutting to the side view.
+    t = f"clip((n-{length-55})/54,0,1)"
+    x = f"{left}+{right-left}*{t}*{t}*(3-2*{t})"
+    graph = (
+        f"[2:v]fps={FPS},trim=end_frame={length},"
+        f"crop=iw*{width}/1000:ih*{width}/1000:'iw*({x})/1000':ih*{top}/540,"
+        "scale=1440:810:out_color_matrix=bt709,eq=contrast=1.11:brightness=-.028:saturation=1.09,"
+        "format=yuv444p,setsar=1[wide];"
+        f"[wide][side]concat=n=2:v=1:a=0,fps={FPS}[lab]"
+    )
+    return inputs, graph
+
+
 def preview(name, movie, folder):
-    # All offsets are relative to the first real frame. Follow the G1 with
+    # All offsets are relative to the first side camera frame. Follow the G1 with
     # a square crop, starting the slow-motion excerpt on its exact poster.
     #            frame, length, centre at start/end (1440 px wide), playback fps
     first, count, x0, x1, rate = {
         "dash":  (41, 24, 510, 698, 20),
         "gap":   (86, 24, 676, 874, 20),
-        "step":  (40, 18, 570, 666, 18),
+        "step":  (25, 18, 502, 644, 18),
         "climb": (253, 42, 622, 692, 30),
     }[name]
     image = folder / "poster.png"
     film = folder / f"{name}-hover.mp4"
     crop = f"crop=810:810:{x0-405}+{x1-x0}*n/{count-1}:0"
-    subprocess.run(ff + ["-ss", f"{(setup_frames+first)/60:.6f}", "-i", movie,
+    subprocess.run(ff + ["-ss", f"{first/FPS:.6f}", "-i", movie,
         "-filter_complex", f"[0:v]{crop},split[poster][motion];"
         f"[motion]scale=648:648:out_color_matrix=bt709,settb=1/{rate},setpts=N[clip]",
         "-map", "[poster]", "-frames:v", "1", image,
@@ -80,48 +99,52 @@ def preview(name, movie, folder):
     return still, film
 
 
-def clip(name, path, start=0, duration=None):
+def clip(name, take):
     print(name, flush=True)
-    # Take 3 enters from the left. Sweep from the right and cross the
-    # walking G1 last, just as its recorded motion starts.
-    climb = name == "climb"
-    rate = 60 if climb else 30
-    sweep = 24 if climb else 32
-    plane = ("1.07-X/W-.07*(Y/H-.5)-1.14*(1-P)*(1-P)" if climb else
-             "X/W+.10*(Y/H-.5)+1.24*(P*P*(3-2*P))-1.12")
-    lut = "lutyuv=y=(val-64)*0.83+64," if path.suffix.lower() == ".mov" else ""
-    lab = f"{lut}{scale},format=yuv444p,setsar=1,fps=60,settb=1/60"
-    setup = "scale=1440:810:out_color_matrix=bt709,format=yuv444p,setsar=1,fps=60,settb=1/60"
-    with tempfile.TemporaryDirectory(dir=dest) as folder:
-        sequence(name, Path(folder))
-        result = Path(folder) / f"{name}.mp4"
-        back = Path(folder) / f"{name}-back.mp4"
-        # Reverse the unscanned camera move at double speed, skipping the labels.
-        approach_frames = 40 if climb else 24  # At 30 fps.
-        # The expression uses st/ld registers shared across slices in xfade.
-        # Evaluate it on one thread to avoid speckling at the scan boundary.
-        cmd = ff + ["-filter_complex_threads", "1", "-ss", str(start), "-i", str(path),
-                    "-framerate", str(rate), "-i", str(Path(folder) / "%03d.png"),
-                    "-filter_complex",
-                    f"[0:v]{lab},tpad=start={sweep}:start_mode=clone[lab];"
-                    f"[1:v]{setup},split[render][return];"
-                    f"[return]fps=30,select='lt(n,15)+between(n,53,{52+approach_frames})',reverse,settb=1/60,setpts=N[back];"
-                    f"[render][lab]xfade=transition=custom:duration={sweep/60:.6f}:offset={(setup_frames-sweep)/60:.6f}:"
-                    f"expr='{scan.format(plane=plane)}'[out]",
-                    "-map", "[back]", "-r", "60", "-frames:v", str(15 + approach_frames), *encoding, back,
-                    "-map", "[out]"]
-        if duration:
-            cmd += ["-t", str(setup_frames / 60 + duration)]
-        subprocess.run(cmd + encoding + [result], check=True)
-        for movie in (result, back, *preview(name, result, Path(folder))):
+    path = src / take.camera
+    camera = f"{scale},setsar=1,fps={FPS}"
+    extra, approach_graph = approach(take.wide)
+    cut = take.wide.cut if take.wide else 0
+    count = round(take.duration * FPS)
+    # The inputs already run at the film rate. Resampling the padded climb
+    # again would drop the last frame at the source's fractional end time.
+    clock = f"settb=1/{FPS},setpts=N"
+    graph = (
+        f"[0:v]{camera},trim=start_frame={cut}:end_frame={count},setpts=PTS-STARTPTS,format=yuv444p[side];"
+        f"{approach_graph};[lab]{clock}[real];"
+        f"[1:v]scale=1440:810:out_color_matrix=bt709,format=yuv444p,setsar=1,{clock}[render];"
+        f"[render][real]xfade=transition=custom:duration={DISSOLVE_FRAMES/FPS:.6f}:"
+        f"offset={(REAL_START-DISSOLVE_FRAMES)/FPS:.6f}:expr='{blend}'[out]"
+    )
+    with tempfile.TemporaryDirectory(dir=dest) as tmp:
+        folder = Path(tmp)
+        sequence(name, folder)
+        result = folder / f"{name}.mp4"
+        clean = folder / f"{name}-camera.mp4"
+        # Use unblended frames for the gallery. The camera-only intermediate
+        # stays in the temporary directory, since the player uses one film.
+        recording = ["-ss", str(take.start), "-i", path]
+        subprocess.run(ff + recording + ["-t", str(take.duration), "-vf",
+                       camera, *encoding, clean], check=True)
+        # Keep xfade's expression registers on one thread.
+        subprocess.run(ff + ["-filter_complex_threads", "1", *recording,
+            "-framerate", str(FPS), "-i", folder / "%03d.png", *extra,
+            "-filter_complex", graph, "-map", "[out]", *encoding, result], check=True)
+        for movie in [result, *preview(name, clean, folder)]:
             movie.replace(dest / movie.name)
 
-def depth(name, path, zero, duration):
+
+def depth(name, take):
     # Align the external video to the nearest recorded depth capture by time.
     # These are sensor samples, not a reconstruction of network update times.
-    with np.load(path) as d:
-        seconds = d["depth_stamp"] - d["stamp"][0] - zero
-        use = (seconds >= -.04) & (seconds <= duration+.04)
+    with np.load(src / take.telemetry / "telemetry.npz") as d:
+        seconds = d["depth_stamp"] - d["stamp"][0] - take.depth_zero
+        # Timestamps use the side clip as their origin. The wide camera
+        # covers the earlier approach. Keep one spare sample per end.
+        start = -LEAD_FRAMES / FPS if take.wide else 0
+        use = (seconds >= start - .04) & (seconds <= take.duration + .04)
+        if not use.any() or seconds[use][0] > start + .02:
+            raise ValueError(f"{name} is missing depth at the start of the approach")
         pixels = d["depth_frames"][use].reshape(-1,58,87)
         assert np.isfinite(pixels).all() and pixels.min() >= -.501 and pixels.max() <= .501
         time = (seconds[use]*1000).round().astype(int).tolist()
@@ -130,22 +153,9 @@ def depth(name, path, zero, duration):
     (dest / f"{name}.bin").write_bytes(np.rint((pixels+.5)*255).astype("u1").tobytes())
     (dest / f"{name}.json").write_text(json.dumps(time)+"\n")
 
-# Sensor offsets estimate alignment using visible poses and IMU impacts.
-for name, folder, start, length, offset in [
-    ("dash", "dash_vault/sucess_2", 0, 1.85, 52.61),
-    ("gap", "gap_jump/run_mode/success_2", .45, 2.70, 65.365),
-]:
-    if name not in skills:
-        continue
-    run = src / folder
-    clip(name, next(run.glob("side*.mp4")), start, length)
-    depth(name, next(run.glob("*/telemetry.npz")), offset + start, length)
 
-if "step" in skills:
-    clip("step", src / "box_step/run_mode/1.mp4")
-if "climb" in skills:
-    run = src / "box_climb"
-    # Take 3's opening pose matches 91.11 s in the log. Both feet are back
-    # on the floor at about 8.68 s in the video and 99.79 s in telemetry.
-    clip("climb", run / "3.mp4")
-    depth("climb", run / "3_depth/telemetry.npz", 91.11, 10.15)
+for name in skills:
+    take = shots[name]
+    if frames is not None:
+        clip(name, take)
+    depth(name, take)

@@ -1,9 +1,18 @@
-// The setup ends on the first real camera frame in each clip (see pack.py).
+// Match the camera and telemetry timeline in tools/hardware/shots.py.
 const folder = 'media/hardware/';
 const fps = 60;
-const setupSeconds = 3.1;
+// The lab starts after the dimensions and the camera move, including the dissolve.
+const realStart = 154;
 const measuredPose = 1.3;
-const depthReplayRates = { dash: 0.5, gap: 0.5, climb: 1 };
+// Depth timestamps are relative to the side camera. Running takes open on
+// the wide camera 80 frames earlier, then cut to the side during the run.
+const run = { sideStart: realStart + 80, rate: 0.5 };
+const takes = {
+  dash: run,
+  gap: run,
+  step: run,
+  climb: { sideStart: realStart, rate: 1 },
+};
 const cache = new Map();
 
 async function fetchDepth(id) {
@@ -38,7 +47,7 @@ export function initializeHardware(section) {
   const viewer = find('.hw-viewer');
   const reel = find('.hw-reel');
   const frame = find('.hw-camera');
-  const flyback = find('.hw-return');
+  const controls = viewer.querySelectorAll('.hw-viewer-head, .hw-source, .hw-transport, .hw-options, .hw-depth');
   const back = find('.hw-back');
   const grid = find('.hw-skills');
   const player = find('.hw-player');
@@ -62,10 +71,9 @@ export function initializeHardware(section) {
   let selected;
   let returning = false;
   let onScreen = false;
-  let showDepth = false;
-  let autoReplay = false;
+  let showDepth = true;
   let wanted = false;
-  let slow = false;
+  let manualRate = null;
   let resume = false;
   let pending = null;
   let samples;
@@ -111,21 +119,25 @@ export function initializeHardware(section) {
   }
 
   function update() {
+    if (!selected) return;
     const seconds = pending ?? camera.currentTime;
-    const studio = seconds < setupSeconds - 0.001;
+    const take = takes[selected.dataset.skill];
+    const approachFrame = seconds * fps - realStart;
+    const studio = approachFrame < -0.0001;
+    // Slow the run-up while the obstacle is still visible to the G1.
+    const t = Math.min(1, Math.max(0, approachFrame / (0.8 * fps)));
+    const rate = 1 + (take.rate - 1) * t * t * (3 - 2 * t);
+    setRate(manualRate ?? Math.round(rate * 10) / 10);
     const tag = studio ? 'Rendered setup' : 'Hardware';
     if (source.textContent !== tag || source.hidden) {
       source.hidden = false;
       source.classList.toggle('studio', studio);
       source.textContent = tag;
     }
-    // Depth belongs only to the recording, including when scrubbing backwards.
+    // Fade the label through the cut on the film clock, including when seeking.
+    source.style.opacity = reduced.matches ? 1 : Math.min(1, Math.abs(approachFrame) / 12);
     const hideDepth = studio || !showDepth;
-    if (depth.hidden !== hideDepth) {
-      depth.hidden = hideDepth;
-      toggle.setAttribute('aria-expanded', String(!hideDepth));
-      toggle.querySelector('span').textContent = hideDepth ? 'Show depth' : 'Hide depth';
-    }
+    if (depth.hidden !== hideDepth) depth.hidden = hideDepth;
     if (!slider.disabled) {
       const frame = Math.round(seconds * fps);
       slider.value = frame;
@@ -133,7 +145,9 @@ export function initializeHardware(section) {
       slider.setAttribute('aria-valuetext', seconds.toFixed(2) + ' seconds');
       clock.textContent = seconds.toFixed(2);
     }
-    drawDepth(seconds - setupSeconds);
+    // A seek can end on the last frame's timestamp, while uninterrupted
+    // playback ends one frame later. Both display the same camera image.
+    drawDepth(Math.min(seconds, camera.duration - 1 / fps) - take.sideStart / fps);
     if (!viewer.hidden && !returning) compose(camera);
   }
 
@@ -143,8 +157,9 @@ export function initializeHardware(section) {
   }
   function playback() {
     cancelAnimationFrame(raf);
-    label(play, camera.paused ? 'Play recording' : 'Pause recording');
-    play.querySelector('use').setAttribute('href', camera.paused ? '#play' : '#pause');
+    player.classList.toggle('hw-finished', camera.ended);
+    label(play, camera.ended ? 'Replay demo' : camera.paused ? 'Play recording' : 'Pause recording');
+    play.querySelector('use').setAttribute('href', camera.ended ? '#hw-replay' : camera.paused ? '#play' : '#pause');
     tick();
   }
   function sync() {
@@ -154,11 +169,11 @@ export function initializeHardware(section) {
       camera.play().catch(() => playback());
     }
   }
-  function setRate(value) {
-    slow = value;
-    camera.playbackRate = slow ? 0.5 : 1;
-    speed.textContent = slow ? '0.5×' : '1×';
-    label(speed, slow ? 'Play at full speed' : 'Play at half speed');
+  function setRate(rate) {
+    if (camera.playbackRate !== rate) camera.playbackRate = rate;
+    if (speed.textContent === rate + '×') return;
+    speed.textContent = rate + '×';
+    label(speed, rate < 0.75 ? 'Play at full speed' : 'Play at half speed');
   }
   function seek(seconds) {
     if (camera.readyState < 1) {
@@ -176,7 +191,6 @@ export function initializeHardware(section) {
     selected.setAttribute('aria-expanded', 'true');
     const title = button.querySelector('strong').textContent;
     const { skill } = button.dataset;
-    frame.dataset.recording = skill;
     wanted = autoplay;
     resume = false;
     find('#hw-skill-title').textContent = title;
@@ -184,78 +198,65 @@ export function initializeHardware(section) {
     size.querySelector('.hw-size-label').textContent = skill === 'gap' ? 'Each platform' : 'Obstacle';
     size.querySelector('.hw-dimensions').textContent = button.dataset.size;
     camera.setAttribute('aria-label', title + ' on the Unitree G1');
-    toggle.hidden = !Object.hasOwn(depthReplayRates, skill);
-    showDepth = false;
-    autoReplay = !toggle.hidden && !reduced.matches;
+    manualRate = null;
     samples = null;
     lastFrame = -1;
     find('.hw-error').hidden = true;
-    if (camera.src !== button.href || camera.error) {
-      camera.src = button.href;
-      flyback.preload = 'auto';
-      flyback.src = folder + skill + '-back.mp4';
-    }
+    camera.preload = 'auto';
+    if (camera.src !== button.href || camera.error) camera.src = button.href;
+    seek(autoplay ? 0 : measuredPose);
     if (camera.readyState < 1) {
       slider.disabled = true;
       slider.value = 0;
       slider.style.setProperty('--progress', '0%');
       clock.textContent = duration.textContent = '–';
     }
-    camera.preload = 'auto';
-    setRate(false);
-    seek(autoplay ? 0 : measuredPose);
     if (camera.readyState >= 2 && !camera.seeking) showPlayer();
-    if (!toggle.hidden) loadDepth(skill);
+    loadDepth(skill);
     sync();
   }
 
   camera.addEventListener('loadedmetadata', () => {
-    slider.max = Math.max(1, Math.round(camera.duration * fps) - 1);
+    const end = camera.duration;
+    slider.max = Math.max(1, Math.round(end * fps) - 1);
     slider.disabled = false;
-    duration.textContent = camera.duration.toFixed(2) + ' s';
+    duration.textContent = end.toFixed(2) + ' s';
     if (pending !== null) seek(pending);
-    setRate(slow);
     update();
   });
   camera.addEventListener('play', playback);
   camera.addEventListener('pause', playback);
-  camera.addEventListener('seeked', () => { update(); showPlayer(); });
+  camera.addEventListener('seeked', () => { playback(); showPlayer(); });
   camera.addEventListener('error', () => {
     find('.hw-error').hidden = false;
     showPlayer();
   });
   camera.addEventListener('ended', () => {
-    if (reduced.matches) {
-      wanted = false;
-      return;
-    }
-    if (autoReplay) {
-      // Show the same take with its own sensor stream on the second pass.
-      autoReplay = false;
-      showDepth = true;
-      setRate(depthReplayRates[selected.dataset.skill] === 0.5);
-    }
-    seek(setupSeconds);
-    sync();
+    wanted = false;
+    playback();
   });
 
+  function restart() {
+    wanted = true;
+    seek(0);
+    sync();
+  }
   function togglePlay() {
+    if (camera.paused && camera.duration - camera.currentTime <= 1.01 / fps) return restart();
     wanted = camera.paused;
-    if (camera.ended || camera.duration - camera.currentTime <= 1.01 / fps) seek(setupSeconds);
     sync();
   }
   play.addEventListener('click', togglePlay);
   camera.addEventListener('click', togglePlay);
   speed.addEventListener('click', () => {
-    autoReplay = false;
-    setRate(!slow);
+    manualRate = camera.playbackRate < 0.75 ? 1 : 0.5;
+    setRate(manualRate);
   });
   slider.addEventListener('pointerdown', () => {
     resume = !camera.paused;
     camera.pause();
   });
   slider.addEventListener('input', () => {
-    autoReplay = false;
     camera.pause();
     wanted = false;
     seek(Number(slider.value) / fps);
@@ -263,18 +264,18 @@ export function initializeHardware(section) {
   function finishSeek() {
     if (!resume) return;
     resume = false;
+    if (slider.value === slider.max) return;
     wanted = true;
     sync();
   }
   slider.addEventListener('pointerup', finishSeek);
   slider.addEventListener('pointercancel', finishSeek);
   toggle.addEventListener('click', () => {
-    autoReplay = false;
-    showDepth = depth.hidden;
-    if (showDepth && (pending ?? camera.currentTime) < setupSeconds) seek(setupSeconds);
-    else update();
+    showDepth = !showDepth;
+    toggle.setAttribute('aria-pressed', String(showDepth));
+    update();
   });
-  find('.hw-intro').addEventListener('click', () => choose(selected, true));
+  find('.hw-intro').addEventListener('click', restart);
   full.hidden = !document.fullscreenEnabled && !camera.webkitEnterFullscreen;
   full.addEventListener('click', () => {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -287,9 +288,9 @@ export function initializeHardware(section) {
   reduced.addEventListener('change', () => {
     if (reduced.matches) {
       skills.forEach(freeze);
+      stopMotion();
       if (returning) finishReturn();
       wanted = false;
-      autoReplay = false;
       update();
       sync();
     }
@@ -303,22 +304,78 @@ export function initializeHardware(section) {
   function compose(video) {
     if (video.readyState >= 2) light.drawImage(video, 0, 0, 48, 27);
   }
+  // A snapshot keeps the exact hover frame as the square thumbnail
+  // expands. Only the crop changes shape, so the robot stays proportional.
+  const photo = document.createElement('canvas');
+  photo.width = photo.height = 810;
+  photo.className = 'hw-lift';
+  photo.setAttribute('aria-hidden', 'true');
+  function capture(button, hover) {
+    const clip = hover && button.querySelector('video');
+    const still = button.querySelector('img');
+    const source = clip?.readyState >= 2 ? clip : still;
+    const brush = photo.getContext('2d');
+    brush.clearRect(0, 0, photo.width, photo.height);
+    if (source !== still || still.naturalWidth) brush.drawImage(source, 0, 0, photo.width, photo.height);
+  }
+
+  let motion = [];
+  function stopMotion() {
+    for (const effect of motion) effect.cancel();
+    motion = [];
+    photo.remove();
+  }
+
+  function moveCard(closing) {
+    stopMotion();
+    const shot = selected.querySelector('.hw-shot').getBoundingClientRect();
+    const bounds = reel.getBoundingClientRect();
+    const top = frame.offsetTop;
+    const height = frame.offsetHeight;
+    const side = (viewer.offsetWidth - height) / 2;
+    const scale = shot.width / height;
+    const x = shot.left - bounds.left - side * scale;
+    const y = shot.top - bounds.top - top * scale;
+    const clip = `inset(${top}px ${side}px ${viewer.offsetHeight - top - height}px)`;
+    const timing = {
+      duration: closing ? 420 : 540,
+      easing: closing ? 'cubic-bezier(.35,0,.2,1)' : 'cubic-bezier(.22,.65,.22,1)',
+      fill: 'both',
+    };
+    function animate(element, frames) {
+      motion.push(element.animate(closing ? frames.reverse() : frames, timing));
+    }
+    photo.style.top = top + 'px';
+    photo.style.height = height + 'px';
+    frame.parentElement.append(photo);
+    animate(viewer, [
+      { transform: `translate(${x}px,${y}px) scale(${scale})`, clipPath: clip },
+      { transform: 'translate(0,0) scale(1)', clipPath: 'inset(0px)' },
+    ]);
+    // Grow the photo with the widening crop, keeping its edges outside
+    // the player throughout the crossfade.
+    animate(photo, [
+      { opacity: 1, transform: 'scale(1)' },
+      { opacity: 0, transform: `scale(${1 + side / height})` },
+      { opacity: 0, transform: `scale(${viewer.offsetWidth / height})` },
+    ]);
+    animate(grid, [{ opacity: 1 }, { opacity: .25 }, { opacity: 0 }]);
+    animate(reel, [{ height: grid.offsetHeight + 'px' }, { height: viewer.offsetHeight + 'px' }]);
+    for (const control of controls) {
+      animate(control, [{ opacity: 0 }, { opacity: 0 }, { opacity: 0 }, { opacity: 1 }]);
+    }
+    motion[0].onfinish = () => {
+      stopMotion();
+      if (closing) finishReturn();
+    };
+  }
+
   function showPlayer() {
     if (viewer.hidden || returning) return;
     compose(camera);
     if (reel.classList.contains('is-ready')) return;
-    const height = grid.offsetHeight;
-    const left = selected.offsetLeft;
-    const right = grid.offsetWidth - left - selected.offsetWidth;
     reel.classList.add('is-ready');
-    if (!reduced.matches) {
-      const timing = { duration: 430, easing: 'cubic-bezier(.22,.68,.2,1)' };
-      reel.animate([{ height: height + 'px' }, { height: viewer.offsetHeight + 'px' }], timing);
-      viewer.animate([
-        { clipPath: `inset(0 ${right}px 0 ${left}px)`, opacity: .4 },
-        { clipPath: 'inset(0 0 0 0)', opacity: 1 },
-      ], timing);
-    }
+    if (!reduced.matches) moveCard(false);
   }
   camera.addEventListener('loadeddata', showPlayer);
   camera.addEventListener('playing', showPlayer);
@@ -349,9 +406,14 @@ export function initializeHardware(section) {
   function scrollToStage() {
     const bounds = reel.getBoundingClientRect();
     const nav = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
-    const film = Math.min(innerWidth * 9/16, innerHeight - nav - 120);
+    // Measure the final layout before opening, including the depth row on
+    // phones. No further scrolling is needed when the camera takes over.
+    const hidden = depth.hidden;
+    if (showDepth) depth.hidden = false;
+    const height = viewer.offsetHeight;
+    depth.hidden = hidden;
     restoreHeading = false;
-    if (bounds.top < nav || bounds.top + film + 120 > innerHeight) {
+    if (bounds.top < nav || bounds.top + height > innerHeight) {
       restoreHeading = bounds.top > nav;
       reel.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
     }
@@ -375,6 +437,7 @@ export function initializeHardware(section) {
     button.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      if (!reduced.matches) capture(button, button.classList.contains('playing'));
       skills.forEach(freeze);
       viewer.hidden = false;
       grid.inert = true;
@@ -392,60 +455,33 @@ export function initializeHardware(section) {
   backward.addEventListener('click', () => switchSkill(-1));
   forward.addEventListener('click', () => switchSkill(1));
 
-  let returnTimer;
-  let returnFrame;
   function finishReturn() {
-    clearTimeout(returnTimer);
-    cancelAnimationFrame(returnFrame);
-    const height = reel.offsetHeight;
     returning = false;
-    flyback.pause();
-    flyback.hidden = true;
     viewer.hidden = true;
     reel.classList.remove('is-ready', 'returning');
     selected.setAttribute('aria-expanded', 'false');
     grid.inert = false;
-    if (!reduced.matches) {
-      reel.animate([{ height: height + 'px' }, { height: grid.offsetHeight + 'px' }],
-        { duration: 280, easing: 'ease-out' });
-    }
     selected.focus({ preventScroll: true });
     if (restoreHeading && onScreen && reel.getBoundingClientRect().top > 0) {
       section.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
     }
   }
-  function pullBack() {
-    if (!returning) return;
-    compose(flyback);
-    returnFrame = requestAnimationFrame(pullBack);
-  }
+
   function allSkills() {
-    if (viewer.hidden) return;
+    if (viewer.hidden || returning) return;
     if (document.fullscreenElement === player) document.exitFullscreen();
     wanted = false;
     camera.pause();
-    if (returning || reduced.matches || camera.error || camera.currentTime < .2) {
+    if (reduced.matches || motion.length || !reel.classList.contains('is-ready')) {
+      stopMotion();
       finishReturn();
       return;
     }
     returning = true;
     reel.classList.add('returning');
-    showDepth = false;
-    update();
-    // The return runs at double speed and skips the stationary measurements.
-    // The climb camera keeps moving through the scan to follow the approach.
-    const approachEnd = selected.dataset.skill === 'climb' ? setupSeconds : 154 / fps;
-    const approach = Math.max(0, approachEnd - Math.max(106 / fps, camera.currentTime));
-    const flight = Math.max(0, 30 / fps - camera.currentTime);
-    flyback.currentTime = (approach + flight) / 2;
-    returnTimer = setTimeout(finishReturn, 1800);
-    flyback.play().then(() => {
-      if (!returning) return;
-      flyback.hidden = false;
-      pullBack();
-    }).catch(finishReturn);
+    capture(selected, false);
+    moveCard(true);
   }
-  flyback.addEventListener('ended', finishReturn);
   back.addEventListener('click', allSkills);
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && onScreen && !document.fullscreenElement && !document.querySelector('dialog[open]')) {

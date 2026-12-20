@@ -1,4 +1,4 @@
-"""Render short, illustrative approaches to the four measured obstacle layouts.
+"""Render the measured obstacles and match each lab camera for the transition.
 
 Run in Blender 5.1 with --background --factory-startup --python-exit-code 1
 --python tools/hardware/render.py -- work/parkour_pipeline/vault.npz /tmp/shots
@@ -21,99 +21,17 @@ archive, output, *flags = sys.argv[sys.argv.index("--") + 1:]
 out = Path(output)
 out.mkdir(exist_ok=True, parents=True)
 data = np.load(archive)
-CLIMB_FRAMES = 80  # Walk at 60 fps, followed by the reference pose at the cut.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from shots import DOLLY_FRAMES
 
 
 def selected(shot):
     return "--only" not in flags or shot in flags[flags.index("--only")+1:]
 
 
-def climb_approach():
-    """Sample the walk up to and including the first frame of Take 3."""
-    log = Path(__file__).resolve().parents[2] / "media/real/box_climb/3_depth/telemetry.npz"
-    with np.load(log) as capture:
-        stamp = capture["stamp"] - capture["stamp"][0]
-        first = np.abs(stamp - 91.11).argmin()
-        time = stamp[first] + np.arange(-CLIMB_FRAMES, 1) / 60
-        angles = capture["imu_rpy"].astype(float)
-        yaw = np.unwrap(angles[:, 2])
-        angles[:, 2] = yaw - yaw[first] - .04346  # Heading fitted to the lab camera.
-        channels = np.column_stack((angles, capture["q"]))
-        values = np.column_stack([np.interp(time, stamp, series) for series in channels.T])
-    # MuJoCo expects WXYZ quaternions. Keep the pelvis at the origin for FK.
-    half = values[:, :3].T / 2
-    sx, sy, sz = np.sin(half)
-    cx, cy, cz = np.cos(half)
-    rotation = np.column_stack((cx*cy*cz + sx*sy*sz, sx*cy*cz - cx*sy*sz,
-                                cx*sy*cz + sx*cy*sz, cx*cy*sz - sx*sy*cz))
-    return np.column_stack((np.zeros((len(time), 3)), rotation, values[:, 3:]))
-
-
-def ground_walk(matrices):
-    """Estimate pelvis travel from foot contacts, anchored at the camera cut."""
-    # The log has no global translation. Vertices within a few millimetres of
-    # the floor contribute most to the planted foot's horizontal displacement.
-    feet = []
-    for side in ("left", "right"):
-        k = data["mesh_names"].tolist().index(f"{side}_ankle_roll_link")
-        m = matrices[:, k]
-        feet.append(data[f"vertices_{k}"] @ m[:, :3, :3].transpose(0, 2, 1) + m[:, None, :3, 3])
-    points = np.concatenate(feet, axis=1)
-    floor = points[:, :, 2].min(axis=1)
-    weight = np.exp((floor[:, None] - points[:, :, 2]) / .003)
-    w = weight[:-1] + weight[1:]
-    delta = (np.diff(points[:, :, :2], axis=0) * w[:, :, None]).sum(axis=1) / w.sum(axis=1)[:, None]
-    # Integrate backwards from the fitted pelvis position at 91.11 seconds.
-    root = np.column_stack((np.full(len(floor), -1.37470), np.full(len(floor), .02616), -floor))
-    root[:-1, :2] += np.cumsum(delta[::-1], axis=0)[::-1]
-    matrices[:, :, :3, 3] += root[:, None, :]
-
-
-# Each row is a MuJoCo pose (root XYZ, quaternion WXYZ, then 29 joints).
-step_pose = [
-    -1.97348, -0.09797, 0.75915, 0.99290, 0.02768, -0.06388, -0.09646,
-    -0.40102, 0.04982, 0.07847, 0.69767, 0.01719, 0.12608,
-    -0.26075, 0.12245, -0.05987, 1.04001, -0.25754, -0.09780,
-    0.08958, -0.00251, 0.16648,
-    -0.07549, 0.60187, -0.33905, 0.04434, 0.22261, 0.11437, -0.00772,
-    -0.37595, -0.32550, 0.05770, 0.04402, -0.48478, -0.18508, 0.08333,
-]
-
-# Ease the last part of the step run-in into the camera pose before doing
-# forward kinematics, so every bone stays rigid throughout the move.
-run = data["sim"][99:159].copy()
-run[:, :3] += np.array(step_pose[:3]) - run[-1, :3]
-for i, weight in enumerate(np.linspace(0, 1, 15)):
-    k = weight * weight * (3 - 2 * weight)
-    run[-15+i, 3:] += k * (np.array(step_pose[3:]) - data["sim"][158, 3:])
-    run[-15+i, 3:7] /= np.linalg.norm(run[-15+i, 3:7])
-
-render_walk = selected("climb") and not {"--flight", "--panorama", "--hover"}.intersection(flags)
-motions = [data["sim"], run]
-walk_start = len(data["sim"]) + len(run)
-if render_walk:
-    motions.append(climb_approach())
-fk = Path(__file__).resolve().parents[1] / "method_sequence" / "poses.mjs"
-frames = json.loads(subprocess.check_output(
-    ["node", fk], text=True, input=json.dumps({
-        **{k: data[k].tolist() for k in ("joints", "reference", "fit", "imagine")},
-        "sim": np.vstack(motions).tolist(),
-    })
-))
-
-def homogeneous(a):
-    a = np.asarray(a)
-    return np.concatenate([a, np.broadcast_to([0, 0, 0, 1], a.shape[:-2] + (1, 4))], -2)
-
-sim = homogeneous(frames["sim"])
-contact = int(data["contact"])
-mesh_offsets = np.linalg.inv(sim[contact]) @ homogeneous(data["transforms"][0])
-pose = sim @ mesh_offsets
-if render_walk:
-    ground_walk(pose[walk_start:])
 # Reuse the same G1 finish, obstacle inlays, gridded floor and light rig as
 # the site's unseen-course renderer. The archive supplies the G1's CAD.
-sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "course_sequence"))
 import stage
 
@@ -183,19 +101,22 @@ layouts = {
     "step": (.476, .762, .381),
     "climb": VAULT_CLIMB_BOX,
 }
-# Camera fit at 960 x 540. The final column is the location of the first
-# platform, with the second placed from the measured clearance below.
-#            f(px)  distance  height   pitch     roll     yaw     x(m)
+# Placement in the studio grid (yaw in radians, horizontal offset in metres).
+placement = {"dash": (.08655, -.29620), "gap": (-.09562, -.48227),
+             "step": (-.09829, -.11524), "climb": (.02025, -.02398)}
+
+# Perspective fitted to the case corners in the first lab view at 960 x 540.
+#           f(px)    distance  height   pitch    roll      box yaw   box x(m)
 fits = {
-    "dash": (767.273, 2.68157, .67454, -.07174, .06656, .08655, -.29620),
-    "gap": (809.224, 2.8620, .73646, -.03560, -.01256, -.09562, -.48227),
-    "step": (684.879, 2.4173, .63967, -.02339, -.00982, -.07008, -.07900),
-    "climb": (890.533, 3.05937, .75518, .00891, .01181, .02025, -.02398),
+    "dash": (1271.013, 3.48064, 1.36481, .15500, .03497, -.98301, .35525),
+    "gap":  (1267.416, 4.96608, 1.72246, .21179, .03547, -.85949, -.28996),
+    "step": (1219.504, 3.68510, 1.40849, .19774, .02295, -.96638, .01119),
+    "climb": (971.598, 3.28036, .75072, .00903, .01549, .02523, -.02400),
 }
 
 sets = {}
 for shot, dims in layouts.items():
-    yaw, x = fits[shot][-2:]
+    yaw, x = placement[shot]
     origin = Vector((x, 0, 0))
     blocks = platform(shot, origin, yaw, dims)
     if shot == "gap":
@@ -279,7 +200,7 @@ def flight(shot, wide):
     other robots and their shadows dissolve while the chosen box stays put.
     """
     _, _, _, _, rotation = stations[shot]
-    yaw = fits[shot][-2]
+    yaw = placement[shot][0]
     azimuth, reach = closeups[shot]
     # The climb pose in the panorama faces the opposite direction to take 3.
     bearing = math.radians(rotation - 180 if shot == "climb" else rotation)
@@ -364,6 +285,17 @@ def hover(actors, meshes_at):
 def panorama():
     """Stage four recorded G1 poses together, keeping the lab obstacle sizes."""
     root = Path(__file__).resolve().parents[2]
+    # Only the optional panorama needs to calibrate the G1 meshes.
+    fk = root / "tools/method_sequence/poses.mjs"
+    motion = {k: data[k].tolist() for k in ("joints", "reference", "fit", "imagine", "sim")}
+    frames = json.loads(subprocess.check_output(["node", fk], text=True, input=json.dumps(motion)))
+
+    def homogeneous(a):
+        a = np.asarray(a)
+        return np.concatenate([a, np.broadcast_to([0, 0, 0, 1], a.shape[:-2] + (1, 4))], -2)
+
+    contact = homogeneous(frames["sim"][int(data["contact"])])
+    mesh_offsets = np.linalg.inv(contact) @ homogeneous(data["transforms"][0])
     records = root / "work/ad/recordings"
     meta = json.loads((root / "web_demo/assets/meta.json").read_text())
     bodies = [mesh["body"] for mesh in meta["robot_mesh"]]
@@ -437,51 +369,38 @@ def panorama():
 
 
 def render_shot(shot, dims):
-    f, dist, height, pitch, roll, yaw, _ = fits[shot]
     obstacles = sets[shot]
     boxes = [ob for ob in obstacles if not ob.parent]
     center = (boxes[0].location + boxes[-1].location) / 2
     center.z = 0
     for obj in obstacles:
         obj.hide_render = False
+    for obj in [*parts, *head.children]:
+        obj.hide_render = True
 
-    # The packer holds frame 35 while the measurements draw on. The camera
-    # then pulls back into the photographed viewpoint for the scan.
-    climb = shot == "climb"
+    # Leave the measurement pose on the same axis as the opening flight.
+    # Convert the calibrated lab view into the studio's coordinate system.
+    yaw, _ = placement[shot]
     close_angle, reach = closeups[shot]
-    close_angle += yaw
-    steps = CLIMB_FRAMES if climb else 24
-    for i in range(35, 36 + steps):
+    close = center + close_offset(shot)
+    f, dist, height, pitch, roll, box_yaw, x = fits[shot]
+    end_angle = yaw - box_yaw
+    finish = boxes[0].location - x * Vector((math.cos(end_angle), math.sin(end_angle), 0))
+    finish.z = height - dist * math.tan(pitch)
+    for j in range(DOLLY_FRAMES + 1):
+        i = 35 + j
         dest = out / f"{shot}-{i:03d}.png"
-        j = i - 35
-        if "--proof" in flags and j not in (0, 14, 24, 32, 40, 54, 66, 72, 76, steps):
+        if "--proof" in flags and j not in (0, DOLLY_FRAMES // 2, DOLLY_FRAMES):
             continue
-        if dest.exists() and i != 35:
+        if dest.exists() and j:
             continue
-        v = ease(j / steps)
-        if climb:
-            body = walk_start + j
-            placement = Matrix.Identity(4)
-        elif shot == "step":
-            body = len(data["sim"]) + i
-            placement = Matrix.Identity(4)
-        else:
-            body = 99 + i
-            placement = Matrix.Translation((-data["sim"][99, 0] - 4.81, -.08, 0))
-        for ob, matrix in zip(parts, pose[body]):
-            ob.matrix_world = placement @ Matrix(matrix)
 
-        close = center + close_offset(shot)
-        finish = Vector((0, 0, height - dist * math.tan(pitch)))
+        # Ease velocity and acceleration to zero before the lab takes over.
+        t = j / DOLLY_FRAMES
+        v = t**3 * (10 - 15*t + 6*t*t)
         aim = close.lerp(finish, v)
-        angle = close_angle * (1 - v)
-        radius = reach * (1 - v) + dist * v
-        if climb:
-            # Back out to reveal the approach on the left, then ease into
-            # the lab framing without interrupting the G1's stride.
-            arc = math.sin(math.pi * j / steps) ** 2
-            aim -= Vector((math.cos(angle), math.sin(angle), 0)) * (.39 * arc)
-            radius += 1.14 * arc
+        angle = (yaw + close_angle) * (1 - v) + end_angle * v
+        radius = reach * (dist / reach) ** v
         level = (close.z + reach * .46) * (1 - v) + height * v
         elevation = math.atan2(level - aim.z, radius)
         distance = math.hypot(radius, level - aim.z)
@@ -489,13 +408,10 @@ def render_shot(shot, dims):
                         dist=distance, rig=distance*.72, pool=(1.8*distance, 2.5*distance)))
         camera.rotation_euler.rotate_axis("Z", roll * v)
         camera.data.lens = camera.data.sensor_width * (1035 * (1 - v) + f * v) / 960
-        # Match the lab frame's vertical field of view only during the
-        # final camera move. The measurement view uses square pixels.
-        scene.render.pixel_aspect_y = 1 + .11 * v if shot == "gap" else 1
         if i == 35:
             bpy.context.view_layer.update()
             dims_file = out / f"{shot}.json"
-            dims_file.write_text(json.dumps(mark(boxes, dims, right=climb)) + "\n")
+            dims_file.write_text(json.dumps(mark(boxes, dims, right=shot == "climb")) + "\n")
         if not dest.exists():
             scene.render.filepath = str(dest)
             bpy.ops.render.render(write_still=True)
