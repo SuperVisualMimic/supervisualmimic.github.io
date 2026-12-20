@@ -1,10 +1,10 @@
 # Hardware replay
 
-Open the [local hardware section](http://127.0.0.1:8055/#hardware). The page serves the panorama, clips and depth captures in `media/hardware/`. The original videos and logs in `media/real/` stay local.
+Open the [local hardware section](http://127.0.0.1:8055/#hardware). The page serves the photos, clips and depth captures in `media/hardware/`. The original videos and logs in `media/real/` stay local.
 
-The overview is a Blender panorama with four poses sampled from G1 simulations. Hovering over a skill or focusing it with the keyboard plays a short preview from the same simulation. Select a skill to follow the camera into that scene. Swipe to explore on small screens. **All skills** or Escape takes the camera back to the panorama. Without JavaScript each link opens the corresponding film directly.
+The overview shows one frame from each real recording. Hover over a photo or focus it with the keyboard to play a short slow-motion excerpt. Choose **Watch demo** or select the photo to open the replay. **All skills** or Escape returns to the previews. Without JavaScript each link opens the corresponding film directly.
 
-Each skill shows one take. A 3.8-second setup introduces the obstacle, holds on the measured edges and scans into the first lab frame. The setups share the white G1, charcoal grid, lime inlays and lighting from the [course renderer](../course_sequence/stage.py). The poses in the panorama illustrate the skills. The hardware films show the actual experiments.
+Each skill shows one take. A 3.1-second Blender setup introduces the obstacle, holds on the measured edges and scans into the first lab frame. The setups share the white G1, charcoal grid, lime inlays and lighting from the [course renderer](../course_sequence/stage.py).
 
 | Skill | Selected recording | Along path | Across path | Height |
 | --- | --- | ---: | ---: | ---: |
@@ -21,7 +21,7 @@ After the first pass, the vault and jump replay at half speed with onboard depth
 
 Each shot finishes at a perspective camera fitted to the visible case corners in the opening video frame, measured at 960 × 540. The two jump platforms are parallel, with the camera fitted to their measured spacing. The mats, handles and corner hardware provide additional landmarks. The final step pose is estimated from the camera view. These poses illustrate the setup and do not measure tracking error.
 
-Blender renders two overlapping passes along one camera path. The first shows all four stations. The second follows the same obstacle in the coordinates of its lab camera. The passes overlap for eight frames at 30 fps. The dimensions hold for 38 frames. A lime scan reveals the first lab frame over the final 32 frames at 60 fps for the vault, jump and step. Camera footage and the sensor clock start together at 3.8 seconds. The return clip reverses the camera path at double speed and skips the labels and scan.
+The edit starts on frame 21 of the Blender camera move, with only the selected obstacle in view. The camera moves in for 15 frames and holds the dimensions for 38 frames at 30 fps. A lime scan reveals the first lab frame over the final 32 frames at 60 fps for the vault, jump and step. Camera footage and the sensor clock start together at frame 186 (3.1 seconds). The return clip reverses the camera path at double speed and skips the labels and scan.
 
 For the climb, Blender uses the 1⅓ seconds of telemetry immediately before the camera recording starts. It samples the joint angles and IMU orientation at 60 fps. The log lacks global position, so the renderer estimates travel from the planted foot and anchors the last pose to the measured camera view. The G1 walks in from the left after the measurements. A right-to-left scan over the last 24 frames reaches the walking robot just as the recording begins.
 
@@ -29,9 +29,9 @@ For the climb, Blender uses the 1⅓ seconds of telemetry immediately before the
 
 Start in the site root with Blender 5.1, Node 22, Python 3 with NumPy and Playwright, Google Chrome, FFmpeg with libx264, and cwebp. The renderer uses the local paper assets `work/parkour_pipeline/vault.npz` and `work/parkour_pipeline/figure2/recording/visor.py`. On this Mac the Blender Python distribution supplies NumPy.
 
-### Panorama
+### Optional simulation panorama
 
-The panorama also uses `vault.bin`, `jump_35.bin`, `high_step.bin` and `low_climb_58.bin` from `work/ad/recordings/`. The station table in `render.py` defines the frame, heading and placement for each pose. The G1 mesh order comes from `web_demo/assets/meta.json`. To inspect a half-resolution preview, append `--proof` to the Blender command and skip the WebP conversion.
+The [original panorama](../../media/hardware/overview.webp) is available separately. It uses `vault.bin`, `jump_35.bin`, `high_step.bin` and `low_climb_58.bin` from `work/ad/recordings/`. The station table in `render.py` defines the frame, heading and placement for each pose. The G1 mesh order comes from `web_demo/assets/meta.json`. To inspect a half-resolution preview, append `--proof` to the Blender command and skip the WebP conversion.
 
 ```sh
 overview=$(mktemp -d /tmp/g1-overview.XXXXXX)
@@ -43,7 +43,7 @@ cwebp -q 92 -m 6 "$overview/overview.png" -o media/hardware/overview.webp
 
 ### Films, hover previews and returns
 
-Run the three Blender passes into one directory. The flight and hover passes use the same simulation recordings as the panorama.
+Run both Blender passes into one directory. The packer extracts the posters and hover clips from the hardware part of each completed film. The `preview` function sets the first frame relative to the start of the recording, the number of frames, the horizontal crop and the slow-motion playback rate.
 
 ```sh
 shots=$(mktemp -d /tmp/g1-hardware.XXXXXX)
@@ -54,13 +54,12 @@ render_hardware() {
 }
 render_hardware
 render_hardware --flight
-render_hardware --hover
 python3 tools/hardware/annotate.py "$shots"
 /Applications/Blender.app/Contents/Resources/5.1/python/bin/python3.13 \
   tools/hardware/pack.py "$shots"
 ```
 
-Append `--proof` to a render command to inspect a few frames. To rebuild just the jump, pass `--only gap` to all three Blender passes and add `gap` after the output directory in the annotation and packing commands. The renderer skips existing frames, so use a fresh directory when changing the scene. Blender projects the measured edges into each shot for the SVG annotation pass. If dimensions change, also update the corresponding `data-size` in `index.html`. Keep `setupSeconds` and the return timing in `hardware.js` aligned with the video edit in `pack.py`.
+Append `--proof` to a render command to inspect a few frames. To rebuild just the jump, pass `--only gap` to both Blender passes and add `gap` after the output directory in the annotation and packing commands. The renderer skips existing frames, so use a fresh directory when changing the scene. Blender projects the measured edges into each shot for the SVG annotation pass. If dimensions change, also update the corresponding `data-size` in `index.html`. Keep `setupSeconds` and the return timing in `hardware.js` aligned with the video edit in `pack.py`.
 
 ## Recorded depth
 

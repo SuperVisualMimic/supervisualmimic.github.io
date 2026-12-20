@@ -1,8 +1,8 @@
 // The setup ends on the first real camera frame in each clip (see pack.py).
 const folder = 'media/hardware/';
 const fps = 60;
-const setupSeconds = 3.8;
-const measuredPose = 2;
+const setupSeconds = 3.1;
+const measuredPose = 1.3;
 const depthReplayRates = { dash: 0.5, gap: 0.5, climb: 1 };
 const cache = new Map();
 
@@ -40,10 +40,7 @@ export function initializeHardware(section) {
   const frame = find('.hw-camera');
   const flyback = find('.hw-return');
   const back = find('.hw-back');
-  const pan = find('.hw-pan');
-  const paging = find('.hw-paging');
-  const progress = find('.hw-progress');
-  const [previous, next] = paging.querySelectorAll('button');
+  const grid = find('.hw-skills');
   const player = find('.hw-player');
   const camera = find('.hw-film');
   const source = find('.hw-source');
@@ -137,7 +134,7 @@ export function initializeHardware(section) {
       clock.textContent = seconds.toFixed(2);
     }
     drawDepth(seconds - setupSeconds);
-    if (!viewer.hidden && !returning) compose(camera, reduced.matches || camera.error ? 1 : seconds);
+    if (!viewer.hidden && !returning) compose(camera);
   }
 
   function tick() {
@@ -146,7 +143,6 @@ export function initializeHardware(section) {
   }
   function playback() {
     cancelAnimationFrame(raf);
-    reel.classList.toggle('is-paused', camera.paused);
     label(play, camera.paused ? 'Play recording' : 'Pause recording');
     play.querySelector('use').setAttribute('href', camera.paused ? '#play' : '#pause');
     tick();
@@ -175,16 +171,19 @@ export function initializeHardware(section) {
   }
 
   function choose(button, autoplay = !reduced.matches) {
+    selected?.setAttribute('aria-expanded', 'false');
     selected = button;
+    selected.setAttribute('aria-expanded', 'true');
+    const title = button.querySelector('strong').textContent;
     const { skill } = button.dataset;
     frame.dataset.recording = skill;
     wanted = autoplay;
     resume = false;
-    find('#hw-skill-title').textContent = button.textContent;
+    find('#hw-skill-title').textContent = title;
     size.querySelector('.hw-gap').hidden = skill !== 'gap';
     size.querySelector('.hw-size-label').textContent = skill === 'gap' ? 'Each platform' : 'Obstacle';
     size.querySelector('.hw-dimensions').textContent = button.dataset.size;
-    camera.setAttribute('aria-label', button.textContent.trim() + ' on the Unitree G1');
+    camera.setAttribute('aria-label', title + ' on the Unitree G1');
     toggle.hidden = !Object.hasOwn(depthReplayRates, skill);
     showDepth = false;
     autoReplay = !toggle.hidden && !reduced.matches;
@@ -195,8 +194,6 @@ export function initializeHardware(section) {
       camera.src = button.href;
       flyback.preload = 'auto';
       flyback.src = folder + skill + '-back.mp4';
-    } else if (camera.readyState >= 2) {
-      showPlayer();
     }
     if (camera.readyState < 1) {
       slider.disabled = true;
@@ -207,6 +204,7 @@ export function initializeHardware(section) {
     camera.preload = 'auto';
     setRate(false);
     seek(autoplay ? 0 : measuredPose);
+    if (camera.readyState >= 2 && !camera.seeking) showPlayer();
     if (!toggle.hidden) loadDepth(skill);
     sync();
   }
@@ -221,7 +219,7 @@ export function initializeHardware(section) {
   });
   camera.addEventListener('play', playback);
   camera.addEventListener('pause', playback);
-  camera.addEventListener('seeked', update);
+  camera.addEventListener('seeked', () => { update(); showPlayer(); });
   camera.addEventListener('error', () => {
     find('.hw-error').hidden = false;
     showPlayer();
@@ -300,44 +298,27 @@ export function initializeHardware(section) {
   camera.controls = false;
   find('.hw-transport').hidden = find('.hw-options').hidden = false;
 
-  function updatePaging() {
-    setCrop();
-    const travel = pan.scrollWidth - pan.clientWidth;
-    paging.hidden = travel < 1;
-    previous.disabled = pan.scrollLeft <= 1;
-    next.disabled = pan.scrollLeft >= travel - 1;
-    progress.style.setProperty('--fraction', 100 * pan.clientWidth / pan.scrollWidth + '%');
-    progress.style.setProperty('--start', 100 * pan.scrollLeft / pan.scrollWidth + '%');
-  }
-  function move(direction) {
-    pan.scrollBy({ left: direction * skills[0].offsetWidth, behavior: reduced.matches ? 'instant' : 'smooth' });
-  }
-  previous.addEventListener('click', () => move(-1));
-  next.addEventListener('click', () => move(1));
-  pan.addEventListener('scroll', updatePaging, { passive: true });
-  new ResizeObserver(updatePaging).observe(pan);
-
-  // Keep the crop registered to the visible part of the panorama on phones.
-  // Motion through the scene comes from the Blender cameras in the films.
+  // Reveal the player from the chosen photo once its first frame is ready.
   const light = find('.hw-light').getContext('2d');
-  let lastOpen = -1;
-  function compose(video, fraction) {
-    const p = Math.min(1, Math.max(0, fraction));
-    if (lastOpen !== p) {
-      lastOpen = p;
-      reel.style.setProperty('--open', p * p * (3 - 2 * p));
-      frame.classList.toggle('in-flight', p < 1);
-    }
+  function compose(video) {
     if (video.readyState >= 2) light.drawImage(video, 0, 0, 48, 27);
-  }
-  function setCrop() {
-    const offset = (pan.scrollWidth - pan.clientWidth) / 2 - pan.scrollLeft;
-    reel.style.setProperty('--offset', offset + 'px');
   }
   function showPlayer() {
     if (viewer.hidden || returning) return;
+    compose(camera);
+    if (reel.classList.contains('is-ready')) return;
+    const height = grid.offsetHeight;
+    const left = selected.offsetLeft;
+    const right = grid.offsetWidth - left - selected.offsetWidth;
     reel.classList.add('is-ready');
-    compose(camera, reduced.matches || camera.error ? 1 : camera.currentTime);
+    if (!reduced.matches) {
+      const timing = { duration: 430, easing: 'cubic-bezier(.22,.68,.2,1)' };
+      reel.animate([{ height: height + 'px' }, { height: viewer.offsetHeight + 'px' }], timing);
+      viewer.animate([
+        { clipPath: `inset(0 ${right}px 0 ${left}px)`, opacity: .4 },
+        { clipPath: 'inset(0 0 0 0)', opacity: 1 },
+      ], timing);
+    }
   }
   camera.addEventListener('loadeddata', showPlayer);
   camera.addEventListener('playing', showPlayer);
@@ -359,7 +340,7 @@ export function initializeHardware(section) {
       clip.addEventListener('playing', () => {
         if (!clip.paused && viewer.hidden) button.classList.add('playing');
       });
-      button.prepend(clip);
+      button.querySelector('.hw-shot').append(clip);
     }
     clip.currentTime = 0;
     clip.play().catch(() => freeze(button));
@@ -376,6 +357,15 @@ export function initializeHardware(section) {
     }
   }
   for (const button of skills) {
+    button.setAttribute('role', 'button');
+    button.setAttribute('aria-controls', viewer.id);
+    button.setAttribute('aria-expanded', 'false');
+    button.addEventListener('keydown', (event) => {
+      if (event.key === ' ') {
+        event.preventDefault();
+        if (!event.repeat) button.click();
+      }
+    });
     button.addEventListener('pointerenter', () => preview(button));
     button.addEventListener('pointerleave', () => freeze(button));
     button.addEventListener('focus', () => {
@@ -386,10 +376,8 @@ export function initializeHardware(section) {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       skills.forEach(freeze);
-      setCrop();
       viewer.hidden = false;
-      reel.classList.add('is-open');
-      pan.inert = true;
+      grid.inert = true;
       onScreen = true;
       choose(button);
       back.focus({ preventScroll: true });
@@ -399,11 +387,6 @@ export function initializeHardware(section) {
   const [backward, forward] = viewer.querySelectorAll('.hw-switch button');
   function switchSkill(step) {
     const button = skills[(skills.indexOf(selected) + step + skills.length) % skills.length];
-    const x = button.offsetLeft;
-    if (x < pan.scrollLeft || x + button.offsetWidth > pan.scrollLeft + pan.clientWidth) {
-      pan.scrollLeft = x;
-    }
-    setCrop();
     choose(button);
   }
   backward.addEventListener('click', () => switchSkill(-1));
@@ -414,12 +397,18 @@ export function initializeHardware(section) {
   function finishReturn() {
     clearTimeout(returnTimer);
     cancelAnimationFrame(returnFrame);
+    const height = reel.offsetHeight;
     returning = false;
     flyback.pause();
     flyback.hidden = true;
     viewer.hidden = true;
-    reel.classList.remove('is-open', 'is-ready', 'returning');
-    pan.inert = false;
+    reel.classList.remove('is-ready', 'returning');
+    selected.setAttribute('aria-expanded', 'false');
+    grid.inert = false;
+    if (!reduced.matches) {
+      reel.animate([{ height: height + 'px' }, { height: grid.offsetHeight + 'px' }],
+        { duration: 280, easing: 'ease-out' });
+    }
     selected.focus({ preventScroll: true });
     if (restoreHeading && onScreen && reel.getBoundingClientRect().top > 0) {
       section.scrollIntoView({ block: 'start', behavior: reduced.matches ? 'instant' : 'smooth' });
@@ -427,7 +416,7 @@ export function initializeHardware(section) {
   }
   function pullBack() {
     if (!returning) return;
-    compose(flyback, (flyback.duration - flyback.currentTime) / .55);
+    compose(flyback);
     returnFrame = requestAnimationFrame(pullBack);
   }
   function allSkills() {
@@ -445,9 +434,9 @@ export function initializeHardware(section) {
     update();
     // The return runs at double speed and skips the stationary measurements.
     // The climb camera keeps moving through the scan to follow the approach.
-    const approachEnd = selected.dataset.skill === 'climb' ? setupSeconds : 196 / fps;
-    const approach = Math.max(0, approachEnd - Math.max(148 / fps, camera.currentTime));
-    const flight = Math.max(0, 72 / fps - camera.currentTime);
+    const approachEnd = selected.dataset.skill === 'climb' ? setupSeconds : 154 / fps;
+    const approach = Math.max(0, approachEnd - Math.max(106 / fps, camera.currentTime));
+    const flight = Math.max(0, 30 / fps - camera.currentTime);
     flyback.currentTime = (approach + flight) / 2;
     returnTimer = setTimeout(finishReturn, 1800);
     flyback.play().then(() => {

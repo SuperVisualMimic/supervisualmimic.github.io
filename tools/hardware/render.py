@@ -3,7 +3,8 @@
 Run in Blender 5.1 with --background --factory-startup --python-exit-code 1
 --python tools/hardware/render.py -- work/parkour_pipeline/vault.npz /tmp/shots
 Use --proof after the output path to inspect the start, move and end framing.
-Use --panorama for the overview, --flight for the camera moves, --hover for previews.
+Use --flight for camera moves. The optional --panorama and --hover passes
+render the original simulation overview separately from the hardware previews.
 """
 import json
 import math
@@ -293,7 +294,8 @@ def flight(shot, wide):
         for ob in [*parts, *head.children]:
             ob.hide_render = True
 
-    for i in (range(20) if wide else range(11, 35)):
+    first = 11 if "--panorama" in flags else 21
+    for i in (range(20) if wide else range(first, 35)):
         name = shot + ("-wide" if wide else "")
         dest = out / f"{name}-{i:03d}.png"
         if dest.exists() or ("--proof" in flags and i not in (0, 9, 15, 19, 26, 34)):
@@ -504,7 +506,8 @@ if "--flight" in flags:
     for shot in stations:
         if selected(shot):
             flight(shot, False)
-    panorama()
+    if "--panorama" in flags:
+        panorama()
 elif "--panorama" in flags or "--hover" in flags:
     panorama()
 else:

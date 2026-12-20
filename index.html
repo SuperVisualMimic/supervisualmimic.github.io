@@ -40,7 +40,6 @@
 <header class="masthead"><div class="wide mast-inner">
   <a class="wordmark" href="#overview" aria-label="SuperVisualMimic home"><svg aria-hidden="true"><use href="#brand"/></svg><span class="mast-name">SuperVisualMimic</span></a>
   <nav id="main-nav" aria-label="Main navigation">
-    <a href="#hardware" class="hardware-link">Hardware</a>
     <a href="media/supervisualmimic.mp4" type="video/mp4" aria-haspopup="dialog" aria-controls="project-film"><svg class="icon" aria-hidden="true"><use href="#film"/></svg>Video</a>
     <a href="SuperVisualMimic.pdf" target="_blank" rel="noopener noreferrer" type="application/pdf" aria-label="Paper draft (PDF, opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>Paper</a>
     <a href="https://github.com/SuperVisualMimic/SuperVisualMimic" target="_blank" rel="noopener noreferrer" aria-label="Code on GitHub (opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
@@ -119,21 +118,29 @@
     <h2 id="hardware-title">From simulation to <em>hardware.</em></h2>
   </header>
   <div class="hw-reel">
-    <div class="hw-pan">
-      <div class="hw-skills" role="group" aria-label="Choose a skill to watch on the G1">
-        <img class="hw-overview" src="media/hardware/overview.webp" width="3072" height="1152" alt="Four simulated G1 poses on the measured obstacles" loading="lazy" decoding="async">
-        <a href="media/hardware/dash.mp4" data-skill="dash" data-size="50.8 × 61.0 × 76.2 cm"><span>Dash vault</span></a>
-        <a href="media/hardware/gap.mp4" data-skill="gap" data-size="70.3 × 40 × 40 cm"><span>Gap jump</span></a>
-        <a href="media/hardware/step.mp4" data-skill="step" data-size="76.2 × 47.6 × 38.1 cm"><span>Box step</span></a>
-        <a href="media/hardware/climb.mp4" data-skill="climb" data-size="61.0 × 76.2 × 50.8 cm"><span>Box climb</span></a>
-      </div>
+    <div class="hw-skills" role="group" aria-label="Choose a hardware demo">
+      <a href="media/hardware/dash.mp4" data-skill="dash" data-size="50.8 × 61.0 × 76.2 cm">
+        <span class="hw-shot"><img src="media/hardware/dash.webp" width="810" height="810" alt="" loading="lazy"></span>
+        <strong>Dash vault</strong>
+        <span class="hw-watch"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Watch demo</span>
+      </a>
+      <a href="media/hardware/gap.mp4" data-skill="gap" data-size="70.3 × 40 × 40 cm">
+        <span class="hw-shot"><img src="media/hardware/gap.webp" width="810" height="810" alt="" loading="lazy"></span>
+        <strong>Gap jump</strong>
+        <span class="hw-watch"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Watch demo</span>
+      </a>
+      <a href="media/hardware/step.mp4" data-skill="step" data-size="76.2 × 47.6 × 38.1 cm">
+        <span class="hw-shot"><img src="media/hardware/step.webp" width="810" height="810" alt="" loading="lazy"></span>
+        <strong>Box step</strong>
+        <span class="hw-watch"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Watch demo</span>
+      </a>
+      <a href="media/hardware/climb.mp4" data-skill="climb" data-size="61.0 × 76.2 × 50.8 cm">
+        <span class="hw-shot"><img src="media/hardware/climb.webp" width="810" height="810" alt="" loading="lazy"></span>
+        <strong>Box climb</strong>
+        <span class="hw-watch"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Watch demo</span>
+      </a>
     </div>
-    <div class="hw-paging" role="group" aria-label="Explore hardware skills" hidden>
-      <button class="square" type="button" aria-label="Scroll to previous skill"><svg class="icon" aria-hidden="true"><use href="#left"/></svg></button>
-      <div class="hw-progress" aria-hidden="true"></div>
-      <button class="square" type="button" aria-label="Scroll to next skill"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
-    </div>
-    <div class="hw-viewer" role="region" aria-labelledby="hw-skill-title" hidden>
+    <div class="hw-viewer" id="hw-viewer" role="region" aria-labelledby="hw-skill-title" hidden>
       <figure class="hw-player">
         <div class="hw-stage">
           <div class="hw-viewer-head">
