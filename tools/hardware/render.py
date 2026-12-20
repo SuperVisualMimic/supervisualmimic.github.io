@@ -176,17 +176,18 @@ def platform(shot, base, angle, size, second=False):
 # Local axes: X follows the approach, Y crosses the path and Z is vertical.
 # Measurements in metres. The jump uses two identical platforms.
 GAP_CLEARANCE = .40  # Edge to edge, excluding the two platform lengths.
+VAULT_CLIMB_BOX = (.610, .762, .508)
 layouts = {
-    "dash": (.508, .6096, .762),
+    "dash": VAULT_CLIMB_BOX,
     "gap": (.40, .703, .40),
     "step": (.476, .762, .381),
-    "climb": (.610, .762, .508),
+    "climb": VAULT_CLIMB_BOX,
 }
 # Camera fit at 960 x 540. The final column is the location of the first
 # platform, with the second placed from the measured clearance below.
 #            f(px)  distance  height   pitch     roll     yaw     x(m)
 fits = {
-    "dash": (731.770, 2.1352, .90036, -.07544, .06642, .09120, -.24682),
+    "dash": (767.273, 2.68157, .67454, -.07174, .06656, .08655, -.29620),
     "gap": (809.224, 2.8620, .73646, -.03560, -.01256, -.09562, -.48227),
     "step": (684.879, 2.4173, .63967, -.02339, -.00982, -.07008, -.07900),
     "climb": (890.533, 3.05937, .75518, .00891, .01181, .02025, -.02398),
@@ -257,7 +258,7 @@ def mark(boxes, size, right=False):
 # Recording, frame at 50 Hz, heading correction, pelvis offset relative
 # to the box (Z is a lift from the original run), and set rotation.
 stations = {
-    "dash": ("vault", 187, 0, (.185, -.045, .081), -6),
+    "dash": ("vault", 187, 0, (.185, -.045, -.173), -6),
     "gap": ("jump_35", 438, 136, (0, .045, .055), -24),
     "step": ("high_step", 168, -9, (-.175, -.02, .043), -37),
     "climb": ("low_climb_58", 314, 9, (-.06, 0, -.075), 207),

@@ -8,12 +8,12 @@ Each skill shows one take. A 3.1-second Blender setup introduces the obstacle, h
 
 | Skill | Selected recording | Along path | Across path | Height |
 | --- | --- | ---: | ---: | ---: |
-| Dash vault | Take 2, side | 50.8 cm | 61.0 cm | 76.2 cm |
+| Dash vault | Take 2, side | 61.0 cm | 76.2 cm | 50.8 cm |
 | Gap jump | Running take 2, side | 40 cm | 70.3 cm | 40 cm |
 | Box step | Running take 1 | 47.6 cm | 76.2 cm | 38.1 cm |
 | Box climb | Take 3, side | 61.0 cm | 76.2 cm | 50.8 cm |
 
-The vault uses 20 × 24 × 30 inches. The other boxes are oriented to match the video. The gap jump row gives the size of each platform. The clear distance between their facing edges is 40 cm, so their centres are 80 cm apart.
+The vault and climb use the same box in the same orientation, with the 20-inch side vertical. The gap jump row gives the size of each platform. The clear distance between their facing edges is 40 cm, so their centres are 80 cm apart.
 
 After the first pass, the vault and jump replay at half speed with onboard depth alongside. The climb replays at full speed with depth. The step replays at full speed without depth. Replay setup restarts the entire sequence. With reduced motion enabled, the first view pauses on the measurements and playback stops after one pass.
 
