@@ -158,9 +158,6 @@ nav,
 .nav-demo,
 .action,
 .hero-actions,
-.vault-controls,
-.scroll-cue,
-.vault-playback,
 .demo-toolbar,
 .sim-heading,
 .rail-controls,
@@ -221,92 +218,68 @@ nav,
   background: var(--button-hover);
 }
 
-/* Opening scene. The scroll position drives every custom property on the track.
-   The picture fills the screen for the whole shot. When the shot is over it
-   draws back to its frame above the name (vault.js sets the frame's transform),
-   and since its last pictures stand on black, as the page does, only the card
-   is seen to move. */
-.hero-track {
-  position: relative;
-  height: 585svh;
-  margin-top: calc(0px - var(--nav));
-  background: var(--bg);
+/* Full-bleed film. The lower fade backs the title and the page scrolls normally. */
+.hero {
   --hero-size: clamp(2rem, min(10.6vw, 11.6svh), 7.5rem);
-  /* Leave room below the card for the title, author credits and actions. */
-  --frame-limit: clamp(22svh, 100svh - 400px, 48svh);
-  --frame-h: min(var(--frame-limit), 640px, (100vw - 32px) * 9 / 16);
-  --frame-ratio: calc(16 / 9);
-  --title-opacity: 0;
-  --name-open: 0;
-  --detail-opacity: 0;
-  --controls-opacity: 1;
-}
-.hero-pin {
-  position: sticky;
-  isolation: isolate;
-  top: 0;
-  overflow: hidden;
-}
-.hero-stack {
-  /* On very short screens the end of the shot can scroll past the fold. */
   position: relative;
-  min-height: 100svh;
-  z-index: -1;
+  isolation: isolate;
+  overflow: clip;
   display: grid;
-  align-content: center;
   justify-items: center;
-  padding: calc(var(--nav) + 1svh) 16px 2svh;
-  pointer-events: none;
+  align-content: center;
+  min-height: 100svh;
+  margin-top: calc(-1 * var(--nav));
+  padding-bottom: 2svh;
 }
 .hero-frame {
-  width: calc(var(--frame-h) * var(--frame-ratio));
-  height: var(--frame-h);
-  /* The card stands in the middle of its picture, with dark above and below
-     it: the name moves up into the dark below. */
-  margin-block: calc(var(--frame-h) * -0.12) calc(var(--frame-h) * -0.07);
+  position: relative;
+  width: 100%;
+  height: min(56.25vw, 84svh);
+  margin-bottom: max(-10.5vw, -18svh);
 }
-/* Until the script frames the scene, it lies over the whole pin, as a still
-   opening picture does. */
-.hero-scene,
-.hero-scene picture,
-.hero-scene img,
-.hero-scene canvas {
-  position: absolute;
-  inset: 0;
+.hero-frame video {
   width: 100%;
   height: 100%;
-}
-.hero-scene {
-  pointer-events: none;
-}
-.hero-scene img,
-.hero-scene canvas {
   object-fit: cover;
+  object-position: 50% 67%;
+  mask-image: linear-gradient(transparent, black 13%, black 60%, #000b 72%, #0003 86%, transparent);
 }
-.hero-final {
+.hero-frame .square {
+  position: absolute;
+  right: 4.2%;
+  bottom: 26%;
+  color: white;
+  background: #29292bd9;
+}
+.hero-frame .square[hidden] {
   display: none;
 }
-.hero-pin.running .hero-first {
-  visibility: hidden;
+.hero-frame .icon {
+  width: 13px;
+  height: 13px;
 }
-.hero-pin.framed .hero-frame {
-  position: relative;
+.shot-captions {
+  position: absolute;
+  left: 4.2%;
+  bottom: 26%;
+  pointer-events: none;
+  text-shadow: 0 1px 7px #000, 0 2px 20px #000;
+  font-size: clamp(.8rem, 1.35vw, 1.15rem);
+  font-weight: 550;
+  letter-spacing: -.02em;
 }
-@media (max-aspect-ratio: 19/25) {
-  .hero-track {
-    --frame-h: min(var(--frame-limit), 760px, (100vw - 32px) * 5 / 3);
-    --frame-ratio: calc(3 / 5);
-  }
-  .hero-frame {
-    margin-block: calc(var(--frame-h) * -0.1) calc(var(--frame-h) * -0.12);
-  }
+.shot-captions strong {
+  font-size: 1.9em;
+  font-weight: 600;
+  letter-spacing: -.045em;
+  margin-right: .12em;
 }
 .hero-copy {
   position: relative;
   display: grid;
   justify-items: center;
+  padding-inline: 16px;
   text-align: center;
-  pointer-events: none;
 }
 h1,
 h2,
@@ -324,16 +297,13 @@ h4 {
   font-size: var(--hero-size);
   letter-spacing: -0.032em;
   line-height: 1.1;
-  opacity: var(--title-opacity);
-  transform: translateY(calc((1 - var(--title-opacity)) * 22px));
 }
-/* Reflect the depth colors between the card and the name as Visual opens. */
+/* Subtle reflection of the depth colors below the film. */
 .hero-copy h1::before {
   content: '';
   position: absolute;
   inset: -110% -8% -90%;
   z-index: -1;
-  opacity: var(--name-open);
   background:
     radial-gradient(ellipse 33% 50% at 38% 50%, #ff673622, transparent),
     radial-gradient(ellipse 28% 45% at 53% 50%, #e02fa016, transparent),
@@ -353,25 +323,11 @@ h4 {
   }
 }
 .name-slot {
-  display: inline-flex;
-  overflow: clip;
-  margin-inline: calc(0.025em * var(--name-open));
-  width: calc(var(--visual-width, 2.35em) * var(--name-open));
+  margin-inline: .025em;
 }
-.name-letters {
-  flex: none;
-}
-/* The subtitle, actions and credits appear together after the name opens. */
 .hero-details {
   display: grid;
   justify-items: center;
-  visibility: hidden;
-  opacity: var(--detail-opacity);
-  transform: translateY(calc((1 - var(--detail-opacity)) * 12px));
-}
-.hero-details.ready {
-  visibility: visible;
-  pointer-events: auto;
 }
 .eyebrow,
 .overline {
@@ -456,6 +412,14 @@ h4 {
   height: calc(var(--logo-height) * 1.5);
   margin-block: calc(var(--logo-height) * -0.25);
 }
+@media (min-width: 651px) and (min-height: 481px) and (max-height: 870px) {
+  .authors {
+    margin-top: 3.3svh;
+  }
+  .affiliations {
+    margin-top: 2svh;
+  }
+}
 @media (min-width: 1280px) and (min-height: 481px) {
   .authors {
     grid-template-columns: repeat(10, max-content);
@@ -464,8 +428,19 @@ h4 {
   }
 }
 @media (max-width: 650px) {
-  .hero-track {
-    --frame-limit: clamp(15svh, 100svh - 470px - 12vw, 47svh);
+  .hero-frame {
+    height: min(63vw, 46svh);
+    margin-block: var(--nav) -.6rem;
+  }
+  .hero-frame video {
+    mask-image: linear-gradient(transparent, black 14%, black 76%, transparent);
+  }
+  .hero-frame .square {
+    right: 4%;
+    bottom: 9%;
+  }
+  .shot-captions {
+    bottom: 10%;
   }
   .paper-title {
     max-width: 18em;
@@ -547,93 +522,6 @@ h4 {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.hero-pin::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  height: clamp(130px, 28svh, 310px);
-  background: linear-gradient(transparent, #000b);
-  pointer-events: none;
-  opacity: var(--shade-opacity, 1);
-}
-.still .hero-pin::after,
-.still .shot-captions {
-  display: none;
-}
-.shot-captions,
-.vault-controls {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  right: 0;
-  bottom: clamp(20px, 4.2vh, 50px);
-}
-.shot-captions {
-  overflow: clip;
-  pointer-events: none;
-  text-shadow: 0 2px 16px #0007;
-  font-size: clamp(1.12rem, 2.1vw, 2rem);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-.shot-captions p {
-  display: flex;
-  align-items: baseline;
-  gap: 0.55em;
-  line-height: 1.12;
-  opacity: var(--caption-opacity, 0);
-  transform: translateY(var(--caption-rise));
-}
-.shot-captions p[hidden] {
-  display: none;
-}
-.shot-captions strong {
-  font-size: 2.55em;
-  font-weight: inherit;
-  letter-spacing: -0.046em;
-  transform: translateY(calc(var(--caption-rise) * 0.5));
-}
-@media (max-width: 380px) {
-  .shot-captions {
-    font-size: 4.7vw;
-  }
-}
-.vault-controls {
-  opacity: var(--controls-opacity);
-  justify-content: space-between;
-  gap: 1.5rem;
-}
-.scroll-cue {
-  gap: 0.55rem;
-  color: var(--fg);
-  font-size: 0.88rem;
-}
-.scroll-icon {
-  width: 15px;
-  height: 23px;
-  fill: none;
-  stroke: var(--soft);
-  stroke-width: 1.35;
-}
-.scroll-icon path {
-  stroke: var(--fg);
-  animation: scroll-hint 2.5s ease-out infinite;
-}
-@keyframes scroll-hint {
-  0%,
-  25% {
-    transform: translateY(0);
-  }
-  70%,
-  100% {
-    transform: translateY(5px);
-  }
-}
-.vault-playback {
-  gap: 0.8rem;
-}
-/* Round controls: the playback button, carousel paddles and the dialog close button. */
-.vault-playback button,
 .square {
   display: grid;
   place-items: center;
@@ -648,62 +536,9 @@ h4 {
     background-color 0.15s,
     color 0.15s;
 }
-.vault-playback button:hover,
 .square:hover:not(:disabled) {
   background: #48484ad6;
   color: #fff;
-}
-.vault-playback button .icon {
-  width: 12px;
-  height: 12px;
-}
-.vault-timeline {
-  width: clamp(165px, 18vw, 265px);
-}
-.vault-timeline label {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.7rem;
-  font-size: 0.85rem;
-}
-.vault-timeline label span {
-  color: #d0d0d4;
-}
-.vault-timeline input {
-  width: 100%;
-  height: 16px;
-  margin: 0;
-  cursor: ew-resize;
-  display: block;
-  appearance: none;
-  background: transparent;
-  --progress: 0%;
-}
-.vault-timeline input::-webkit-slider-runnable-track {
-  height: 2px;
-  background: linear-gradient(to right, var(--fg) var(--progress), #48484a var(--progress));
-}
-.vault-timeline input::-moz-range-track {
-  height: 2px;
-  background: #48484a;
-}
-.vault-timeline input::-moz-range-progress {
-  height: 2px;
-  background: var(--fg);
-}
-.vault-timeline input::-webkit-slider-thumb {
-  appearance: none;
-  background: #fff;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  margin-top: -3.5px;
-}
-.vault-timeline input::-moz-range-thumb {
-  width: 9px;
-  height: 9px;
-  border: 0;
-  background: #fff;
 }
 @keyframes hero-appear {
   from {
@@ -1366,8 +1201,7 @@ th {
   }
 }
 @media (max-width: 319px) {
-  .vision-switch .icon,
-  .scroll-cue .scroll-icon {
+  .vision-switch .icon {
     display: none;
   }
 }
@@ -2114,26 +1948,6 @@ body:has(dialog[open]) {
     padding-inline: clamp(0.65rem, 4vw, 1.1rem);
     font-size: clamp(0.86rem, 4vw, 0.94rem);
   }
-  .vault-controls {
-    bottom: max(13px, env(safe-area-inset-bottom));
-    gap: 0.45rem;
-  }
-  .scroll-cue {
-    font-size: 0.8rem;
-  }
-  .vault-playback {
-    gap: 0.5rem;
-  }
-  .vault-playback button {
-    width: 30px;
-    height: 30px;
-  }
-  .vault-timeline {
-    width: clamp(125px, 36vw, 200px);
-  }
-  .vault-timeline label {
-    font-size: 0.78rem;
-  }
   .results-intro {
     padding-top: 90px;
   }
@@ -2268,15 +2082,26 @@ body:has(dialog[open]) {
     display: none;
   }
 }
-/* In landscape on a phone, settle the card beside the title and credits. */
-@media (min-width: 560px) and (max-height: 480px) {
-  .hero-track {
-    --frame-h: min(60svh, (100vw - 32rem) * 9 / 16);
+/* Avoid cutting off the top of the vault on wider displays. */
+@media (min-aspect-ratio: 19/10) {
+  .hero-frame video {
+    object-position: center;
   }
-  .hero-stack {
-    grid-template-columns: auto auto;
-    justify-content: center;
-    align-items: center;
+}
+/* Keep the video and primary links visible on short landscape displays. */
+@media (min-width: 560px) and (max-height: 480px) {
+  .hero-frame {
+    height: 80svh;
+    margin-block: 0 -24svh;
+  }
+  .hero-frame video {
+    mask-image: linear-gradient(transparent, black 18%, black 55%, #0004 77%, transparent);
+  }
+  .hero-frame .square {
+    bottom: 35%;
+  }
+  .shot-captions {
+    bottom: 35%;
   }
   .paper-title {
     max-width: none;
@@ -2312,10 +2137,6 @@ body:has(dialog[open]) {
   .hero-actions {
     margin-top: 0.7rem;
   }
-  .vault-controls,
-  .shot-captions {
-    bottom: calc(100% - 100svh + 10px);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -2347,80 +2168,7 @@ body:has(dialog[open]) {
     height: auto;
   }
 }
-.vault-playback[hidden],
-.hero-scene canvas[hidden] {
-  display: none;
-}
-/* With reduced motion the script holds the opening still: the end of the shot,
-   the card with the name under it. The same rules follow for no scripting. */
-.hero-track.still {
-  height: auto;
-  --name-open: 1;
-  --title-opacity: 1;
-  --detail-opacity: 1;
-}
-.still .hero-pin,
-.still .hero-stack {
-  position: static;
-}
-.still .hero-frame {
-  position: relative;
-  transform: none !important;
-}
-.still .hero-first,
-.still .hero-scene canvas {
-  display: none;
-}
-.still .hero-final {
-  display: block;
-}
-.still .hero-copy {
-  pointer-events: auto;
-}
-.still .name-slot {
-  width: auto;
-}
-.still .hero-details {
-  visibility: visible;
-}
-.still .vault-controls {
-  display: none;
-}
 @media (scripting: none) {
-  /* The end of the shot as a still: the card, with the name under it. */
-  .hero-track {
-    height: auto;
-    --name-open: 1;
-    --title-opacity: 1;
-    --detail-opacity: 1;
-  }
-  .hero-pin,
-  .hero-stack {
-    position: static;
-  }
-  .hero-frame {
-    position: relative;
-  }
-  .hero-first,
-  .hero-scene canvas {
-    display: none;
-  }
-  .hero-final {
-    display: block;
-  }
-  .hero-copy {
-    pointer-events: auto;
-  }
-  .name-slot {
-    width: auto;
-  }
-  .hero-details {
-    visibility: visible;
-  }
-  .hero-pin::after,
-  .vault-controls {
-    display: none;
-  }
   .stage-track {
     height: auto;
   }

@@ -13,6 +13,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
   <link rel="stylesheet" href="method.css">
+  <link rel="stylesheet" href="hardware.css">
   <link rel="stylesheet" href="web_demo/scene-launch.css?v=7">
   <script type="module" src="site.js"></script>
 </head>
@@ -39,6 +40,7 @@
 <header class="masthead"><div class="wide mast-inner">
   <a class="wordmark" href="#overview" aria-label="SuperVisualMimic home"><svg aria-hidden="true"><use href="#brand"/></svg><span class="mast-name">SuperVisualMimic</span></a>
   <nav id="main-nav" aria-label="Main navigation">
+    <a href="#hardware" class="hardware-link">Hardware</a>
     <a href="media/supervisualmimic.mp4" type="video/mp4" aria-haspopup="dialog" aria-controls="project-film"><svg class="icon" aria-hidden="true"><use href="#film"/></svg>Video</a>
     <a href="SuperVisualMimic.pdf" target="_blank" rel="noopener noreferrer" type="application/pdf" aria-label="Paper draft (PDF, opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>Paper</a>
     <a href="https://github.com/SuperVisualMimic/SuperVisualMimic" target="_blank" rel="noopener noreferrer" aria-label="Code on GitHub (opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
@@ -46,69 +48,50 @@
   <a class="nav-demo" href="#demo"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Live demo</a>
 </div></header>
 <main id="main">
-<section id="overview" class="hero-track" aria-labelledby="hero-title">
-  <div class="hero-pin">
-    <div class="hero-stack">
-      <!-- The opening's picture. It fills the screen for the whole shot, then
-           draws back to this place above the name. -->
-      <div class="hero-frame">
-        <div class="hero-scene">
-          <picture class="hero-first">
-            <source media="(max-aspect-ratio: 19/25)" srcset="media/opening-tall-first.webp">
-            <img id="vault-poster" src="media/opening-wide-first.webp" alt="The Unitree G1 runs toward a 76 cm vault in simulation." width="1440" height="810" fetchpriority="high">
-          </picture>
-          <picture class="hero-final">
-            <source media="(max-aspect-ratio: 19/25)" srcset="media/opening-tall-final.webp">
-            <img src="media/opening-wide-final.webp" alt="One graphics card, its two fans toward the viewer and lines of light where its frame crosses." width="1440" height="810" loading="lazy" decoding="async">
-          </picture>
-          <canvas id="vault-canvas" aria-hidden="true" hidden></canvas>
-        </div>
-      </div>
-      <p class="sr-only">The opening is one shot. A G1 runs at a 76 cm box and vaults it. The camera draws back: around it, fifteen more G1s cross the benchmark’s other obstacles, climbing, rolling, hurdling and stepping. It keeps drawing back, and the sixteen repeat until 4,096 environments run side by side, as many as the policy trains in at once. Their floor is the face of a chip. The chip’s package comes into view, then the circuit board around it, and a graphics card closes over the board: its body, two stacks of fins, a vapour chamber, two fans, the lid. The fans spin up, lines of light come on, and the one card turns its fans to the viewer.</p>
-      <div class="hero-copy">
-        <h1 id="hero-title" aria-label="SuperVisualMimic"><span aria-hidden="true">Super</span><span class="name-slot" aria-hidden="true"><span class="name-letters">Visual</span></span><span aria-hidden="true">Mimic</span></h1>
-        <div class="hero-details">
-          <p class="paper-title">Learning perceptive humanoid control in hours.</p>
-          <div class="hero-actions">
-            <a class="action primary" href="#demo"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Try the policy</a>
-            <a class="action" href="media/supervisualmimic.mp4" type="video/mp4" aria-haspopup="dialog" aria-controls="project-film"><svg class="icon" aria-hidden="true"><use href="#film"/></svg>Video</a>
-            <a class="action" href="SuperVisualMimic.pdf" target="_blank" rel="noopener noreferrer" type="application/pdf" aria-label="Paper draft (PDF, opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>Paper (PDF)</a>
-            <a class="action" href="https://github.com/SuperVisualMimic/SuperVisualMimic" target="_blank" rel="noopener noreferrer" aria-label="Code on GitHub (opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
-          </div>
-          <ul class="authors" role="list" aria-label="Authors">
-            <li><a href="https://yilangliu.github.io/" target="_blank" rel="noopener noreferrer">Yilang Liu</a><sup>1*</sup></li>
-            <li><a href="https://haoxiangyou.github.io/" target="_blank" rel="noopener noreferrer">Haoxiang You</a><sup>1*</sup></li>
-            <li><a href="https://xihangyu630.github.io/" target="_blank" rel="noopener noreferrer">Xihang Yu</a><sup>2</sup></li>
-            <li><a href="https://ericyangyu.github.io/" target="_blank" rel="noopener noreferrer">Eric Yang Yu</a><sup>2</sup></li>
-            <li><a href="https://yandongji.github.io/" target="_blank" rel="noopener noreferrer">Yandong Ji</a><sup>3</sup></li>
-            <li><a href="https://syzhang092218-source.github.io/" target="_blank" rel="noopener noreferrer">Songyuan Zhang</a><sup>2</sup></li>
-            <li><a href="https://jy-him4u.github.io/jaeyoun/" target="_blank" rel="noopener noreferrer">Jaeyoun Choi</a><sup>2</sup></li>
-            <li><a href="https://citp.princeton.edu/people/zeyu-shen" target="_blank" rel="noopener noreferrer">Zeyu Shen</a><sup>4</sup></li>
-            <li><a href="https://chuchu.mit.edu/" target="_blank" rel="noopener noreferrer">Chuchu Fan</a><sup>2</sup></li>
-            <li><a href="https://profiles.sydney.edu.au/ian.abraham" target="_blank" rel="noopener noreferrer">Ian Abraham</a><sup>1,5</sup></li>
-          </ul>
-          <p class="contribution">* Equal contribution</p>
-          <ul class="affiliations" role="list" aria-label="Affiliations">
-            <li><sup>1</sup><img src="images/logos/yale.svg" width="105" height="47" alt="Yale University"></li>
-            <li><sup>2</sup><img src="images/logos/mit.svg" width="378" height="200" alt="Massachusetts Institute of Technology"></li>
-            <li><sup>3</sup><img src="images/logos/uc-san-diego.png" width="502" height="94" alt="University of California San Diego"></li>
-            <li><sup>4</sup><img src="images/logos/princeton.svg" width="250" height="64" alt="Princeton University"></li>
-            <li><sup>5</sup><img class="sydney-logo" src="images/logos/university-of-sydney.svg" width="168" height="64" alt="The University of Sydney"></li>
-          </ul>
-        </div>
-      </div>
+<section id="overview" class="hero" aria-labelledby="hero-title">
+  <div class="hero-frame">
+    <video id="opening-film" width="1440" height="810" muted loop playsinline preload="none" poster="media/opening-wide-first.webp" aria-label="Simulated dash vault and training environments" aria-describedby="opening-description">
+      <source src="media/opening-loop-small.mp4" media="(max-width: 650px)" type="video/mp4">
+      <source src="media/opening-loop.mp4" type="video/mp4">
+    </video>
+    <p id="opening-description" class="sr-only">A G1 vaults a 76 cm box in simulation. The camera pulls back to show sixteen obstacle skills, then 4,096 parallel environments arranged on the chip of a single graphics card.</p>
+    <div class="shot-captions" aria-hidden="true">
+      <p hidden><strong>16</strong> obstacle skills</p>
+      <p hidden><strong>4,096</strong> parallel environments</p>
+      <p hidden><strong>1</strong> GPU for training</p>
     </div>
-    <div class="wide shot-captions" hidden aria-hidden="true">
-      <p><strong>16</strong> obstacle skills</p>
-      <p><strong>4,096</strong> parallel environments</p>
-      <p><strong>1</strong> GPU for training</p>
-    </div>
-    <div class="wide vault-controls">
-      <div class="scroll-cue"><svg class="scroll-icon" aria-hidden="true" viewBox="0 0 20 30"><rect x="3" y="2" width="14" height="25" rx="7"/><path d="M10 8v4"/></svg><span>Scroll to vault</span></div>
-      <div class="vault-playback">
-        <button id="vault-play" aria-label="Play vault"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
-        <div class="vault-timeline"><label for="vault-frame">Dash vault <span id="vault-phase">Approach</span></label><input id="vault-frame" type="range" min="0" max="63" value="0" aria-label="Scrub through the dash vault"></div>
+    <button type="button" class="square" id="opening-toggle" aria-label="Play opening video" aria-controls="opening-film" hidden><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+  </div>
+  <div class="hero-copy">
+    <h1 id="hero-title" aria-label="SuperVisualMimic"><span aria-hidden="true">Super</span><span class="name-slot" aria-hidden="true"><span class="name-letters">Visual</span></span><span aria-hidden="true">Mimic</span></h1>
+    <div class="hero-details">
+      <p class="paper-title">Learning perceptive humanoid control in hours.</p>
+      <div class="hero-actions">
+        <a class="action primary" href="#demo"><svg class="icon" aria-hidden="true"><use href="#play"/></svg>Try the policy</a>
+        <a class="action" href="media/supervisualmimic.mp4" type="video/mp4" aria-haspopup="dialog" aria-controls="project-film"><svg class="icon" aria-hidden="true"><use href="#film"/></svg>Video</a>
+        <a class="action" href="SuperVisualMimic.pdf" target="_blank" rel="noopener noreferrer" type="application/pdf" aria-label="Paper draft (PDF, opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#paper"/></svg>Paper (PDF)</a>
+        <a class="action" href="https://github.com/SuperVisualMimic/SuperVisualMimic" target="_blank" rel="noopener noreferrer" aria-label="Code on GitHub (opens in a new tab)"><svg class="icon" aria-hidden="true"><use href="#github"/></svg>Code</a>
       </div>
+      <ul class="authors" role="list" aria-label="Authors">
+        <li><a href="https://yilangliu.github.io/" target="_blank" rel="noopener noreferrer">Yilang Liu</a><sup>1*</sup></li>
+        <li><a href="https://haoxiangyou.github.io/" target="_blank" rel="noopener noreferrer">Haoxiang You</a><sup>1*</sup></li>
+        <li><a href="https://xihangyu630.github.io/" target="_blank" rel="noopener noreferrer">Xihang Yu</a><sup>2</sup></li>
+        <li><a href="https://ericyangyu.github.io/" target="_blank" rel="noopener noreferrer">Eric Yang Yu</a><sup>2</sup></li>
+        <li><a href="https://yandongji.github.io/" target="_blank" rel="noopener noreferrer">Yandong Ji</a><sup>3</sup></li>
+        <li><a href="https://syzhang092218-source.github.io/" target="_blank" rel="noopener noreferrer">Songyuan Zhang</a><sup>2</sup></li>
+        <li><a href="https://jy-him4u.github.io/jaeyoun/" target="_blank" rel="noopener noreferrer">Jaeyoun Choi</a><sup>2</sup></li>
+        <li><a href="https://citp.princeton.edu/people/zeyu-shen" target="_blank" rel="noopener noreferrer">Zeyu Shen</a><sup>4</sup></li>
+        <li><a href="https://chuchu.mit.edu/" target="_blank" rel="noopener noreferrer">Chuchu Fan</a><sup>2</sup></li>
+        <li><a href="https://profiles.sydney.edu.au/ian.abraham" target="_blank" rel="noopener noreferrer">Ian Abraham</a><sup>1,5</sup></li>
+      </ul>
+      <p class="contribution">* Equal contribution</p>
+      <ul class="affiliations" role="list" aria-label="Affiliations">
+        <li><sup>1</sup><img src="images/logos/yale.svg" width="105" height="47" alt="Yale University"></li>
+        <li><sup>2</sup><img src="images/logos/mit.svg" width="378" height="200" alt="Massachusetts Institute of Technology"></li>
+        <li><sup>3</sup><img src="images/logos/uc-san-diego.png" width="502" height="94" alt="University of California San Diego"></li>
+        <li><sup>4</sup><img src="images/logos/princeton.svg" width="250" height="64" alt="Princeton University"></li>
+        <li><sup>5</sup><img class="sydney-logo" src="images/logos/university-of-sydney.svg" width="168" height="64" alt="The University of Sydney"></li>
+      </ul>
     </div>
   </div>
 </section>
@@ -129,6 +112,78 @@
     <div class="rail-controls" role="group" aria-label="Motion library controls"><button id="toggle-previews" class="square" aria-label="Pause motion previews" title="Pause motion previews"><svg class="icon" aria-hidden="true"><use href="#pause"/></svg></button><button id="previous-cards" class="square" aria-label="Previous motions"><svg class="icon"><use href="#left"/></svg></button><button id="next-cards" class="square" aria-label="Next motions"><svg class="icon"><use href="#right"/></svg></button></div>
   </div>
   <ul id="motion-rail" class="motion-rail" aria-label="G1 parkour motions"></ul>
+</section>
+<section class="hardware" id="hardware" aria-labelledby="hardware-title">
+  <header>
+    <p class="eyebrow">Real-world experiments</p>
+    <h2 id="hardware-title">From simulation to <em>hardware.</em></h2>
+  </header>
+  <div class="hw-reel">
+    <div class="hw-pan">
+      <div class="hw-skills" role="group" aria-label="Choose a skill to watch on the G1">
+        <img class="hw-overview" src="media/hardware/overview.webp" width="3072" height="1152" alt="Four simulated G1 poses on the measured obstacles" loading="lazy" decoding="async">
+        <a href="media/hardware/dash.mp4" data-skill="dash" data-size="50.8 × 61.0 × 76.2 cm"><span>Dash vault</span></a>
+        <a href="media/hardware/gap.mp4" data-skill="gap" data-size="70.3 × 40 × 40 cm"><span>Gap jump</span></a>
+        <a href="media/hardware/step.mp4" data-skill="step" data-size="76.2 × 47.6 × 38.1 cm"><span>Box step</span></a>
+        <a href="media/hardware/climb.mp4" data-skill="climb" data-size="61.0 × 76.2 × 50.8 cm"><span>Box climb</span></a>
+      </div>
+    </div>
+    <div class="hw-paging" role="group" aria-label="Explore hardware skills" hidden>
+      <button class="square" type="button" aria-label="Scroll to previous skill"><svg class="icon" aria-hidden="true"><use href="#left"/></svg></button>
+      <div class="hw-progress" aria-hidden="true"></div>
+      <button class="square" type="button" aria-label="Scroll to next skill"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+    </div>
+    <div class="hw-viewer" role="region" aria-labelledby="hw-skill-title" hidden>
+      <figure class="hw-player">
+        <div class="hw-stage">
+          <div class="hw-viewer-head">
+            <button type="button" class="hw-back"><svg class="icon" aria-hidden="true"><use href="#left"/></svg>All skills</button>
+            <h3 id="hw-skill-title" aria-live="polite"></h3>
+            <div class="hw-switch">
+              <button class="square" type="button" aria-label="Previous skill"><svg class="icon" aria-hidden="true"><use href="#left"/></svg></button>
+              <button class="square" type="button" aria-label="Next skill"><svg class="icon" aria-hidden="true"><use href="#right"/></svg></button>
+            </div>
+          </div>
+          <div class="hw-camera">
+            <canvas class="hw-light" width="48" height="27" aria-hidden="true"></canvas>
+            <video class="hw-film" controls muted playsinline preload="none" width="1440" height="810" aria-label="Dash vault on the Unitree G1"></video>
+            <video class="hw-return" muted playsinline preload="none" width="1440" height="810" aria-hidden="true" hidden></video>
+            <span class="hw-source" hidden>Hardware</span>
+            <p class="hw-error" role="status" hidden>Video unavailable. Try another recording.</p>
+          </div>
+          <div class="hw-depth" id="hw-depth" hidden>
+            <div class="hw-depth-copy">
+              <h3>Onboard depth</h3>
+              <p>87 × 58 pixels<br>Approximate sync</p>
+            </div>
+            <div class="hw-map">
+              <canvas width="87" height="58" role="img" aria-label="Recorded depth from the G1, warm colors nearby and blue in the distance"></canvas>
+              <span class="hw-map-note" hidden></span>
+            </div>
+            <div class="vision-scale"><span>0.3 m</span><i></i><span>3 m+</span></div>
+          </div>
+        </div>
+        <div class="hw-transport" hidden>
+          <button class="square hw-play" type="button" aria-label="Play recording"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
+          <span class="hw-time" aria-hidden="true">0.00</span>
+          <input class="stage-scrub" type="range" min="0" max="338" value="0" step="1" disabled aria-label="Recording frame">
+          <span class="hw-duration" aria-hidden="true">5.65 s</span>
+          <button class="hw-speed" type="button" aria-label="Play at half speed">1×</button>
+          <button class="hw-full" type="button" aria-label="Full screen">
+            <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+          </button>
+        </div>
+        <figcaption class="hw-options" hidden>
+          <span class="hw-size">
+            <span class="hw-gap" hidden>Gap <strong>40 cm</strong></span>
+            <span><span class="hw-size-label">Obstacle</span> <strong class="hw-dimensions">50.8 × 61.0 × 76.2 cm</strong></span>
+          </span>
+          <button class="hw-intro" type="button"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg>Replay setup</button>
+          <button class="hw-toggle" type="button" aria-controls="hw-depth" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#scan"/></svg><span>Show depth</span></button>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
 </section>
 <section class="vision wide" id="vision" aria-labelledby="vision-title">
   <div class="vision-copy">
@@ -258,7 +313,7 @@
   <p class="eyebrow">Experimental results</p>
   <h2 id="results-title">How fast can the G1<br><em>learn parkour?</em></h2>
   <p class="lede">Start with five public motion datasets. Then follow the same learning approach across sixteen obstacle skills and into courses the policy has never seen.</p>
-  <nav class="results-links" aria-label="Explore the results"><a href="#php-benchmark">Training time</a><a href="#learning-paradigms">Full benchmark</a><a href="#unseen-courses">New courses</a><a href="#simulator-transfer">Simulators</a><a href="#terrain-contact">Obstacle contact</a><a href="#joint-training">Joint training</a><a href="#command-following">Commands</a></nav>
+  <nav class="results-links" aria-label="Explore the results"><a href="#hardware">Hardware</a><a href="#php-benchmark">Training time</a><a href="#learning-paradigms">Full benchmark</a><a href="#unseen-courses">New courses</a><a href="#simulator-transfer">Simulators</a><a href="#terrain-contact">Obstacle contact</a><a href="#joint-training">Joint training</a><a href="#command-following">Commands</a></nav>
 </section>
 <div id="study-sequence" class="studies" aria-busy="true">
   <article class="study featured" id="php-benchmark" aria-labelledby="php-title">

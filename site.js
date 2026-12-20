@@ -2,6 +2,7 @@ import { initializeFigures } from './plots.js';
 import { initializeVault } from './vault.js';
 import { initializeStages } from './stage.js';
 import { initializeSimulator } from './simulator.js';
+import { initializeHardware } from './hardware.js';
 import { motionMedia } from './web_demo/src/motion-media.js';
 
 const byId = (id) => document.getElementById(id);
@@ -13,6 +14,7 @@ const filmDialog = byId('project-film');
 const runInSimulator = initializeSimulator();
 initializeVault();
 initializeStages();
+initializeHardware(byId('hardware'));
 
 // Keep the optional replays and their dependencies out of the opening's download.
 function whenNear(id, load) {
