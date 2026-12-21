@@ -30,11 +30,11 @@ class Shot(NamedTuple):
     wide: Wide | None = None
 
 
-# Keep the follow-through after the gap and step landings. The shorter
-# side recordings set the shared end time for the two camera angles.
+# Keep the follow-through after each landing. The shorter side recordings
+# set the shared end time for the two camera angles.
 shots = {
     "dash": Shot("dash_vault/sucess_2/side_view.mp4", "dash_vault/sucess_2/depth",
-                 0, 73 / FPS, 52.61,
+                 0, 112 / FPS, 52.61,
                  Wide("dash_vault/sucess_2/third_view.mov", 1.596, (.108, 64/540, .704), .95, 110)),
     "gap": Shot("gap_jump/run_mode/success_2/side.mp4",
                 "gap_jump/run_mode/success_2/live_20261219_074516",

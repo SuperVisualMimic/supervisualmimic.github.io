@@ -33,6 +33,8 @@ The first fully real frame is 154 (about 2.57 seconds). The running skills use e
 
 The side clip is the time origin for depth. It corresponds to film frame 234 (3.90 seconds) for the running skills and 154 for the climb. The player loads `<skill>-side.mp4` on demand and adds the 3.90-second offset to the side camera clock. The scrubber and depth samples use the same film timeline in both views.
 
+The dash vault keeps all 112 side-camera frames at 60 fps. Both views end at film frame 345, after the landing and the next stride. The last depth capture at 1.834 seconds is within half a sensor interval of the final camera frame.
+
 ## Rebuild
 
 Start in the site root with Blender 5.1, Node 22, Python 3 with NumPy and Playwright, Google Chrome, FFmpeg with libx264, and cwebp. The renderer uses the local paper assets `work/parkour_pipeline/vault.npz` and `work/parkour_pipeline/figure2/recording/visor.py`. On this Mac the Blender Python distribution supplies NumPy.
