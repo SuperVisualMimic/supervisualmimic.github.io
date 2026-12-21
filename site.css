@@ -351,14 +351,19 @@ h4 {
   padding: 0;
 }
 .authors {
-  display: grid;
-  grid-template-columns: repeat(5, max-content);
-  gap: 0.5em clamp(1rem, 2.4vw, 2.5rem);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: min(48em, 100vw - 32px);
+  gap: 0.5em clamp(1rem, 2.4vw, 1.8em);
   margin-top: clamp(1.5rem, 4.7svh, 3.5rem);
   font-size: clamp(0.94rem, 1.25vw, 1.125rem);
   font-weight: 500;
   line-height: 1.35;
   color: #d2d2d7;
+}
+.authors li {
+  white-space: nowrap;
 }
 .authors a {
   display: inline-block;
@@ -422,9 +427,15 @@ h4 {
 }
 @media (min-width: 1280px) and (min-height: 481px) {
   .authors {
-    grid-template-columns: repeat(10, max-content);
-    column-gap: min(1.4vw, 2rem);
-    font-size: clamp(0.94rem, 1.2vw, 1.125rem);
+    max-width: calc(100vw - 32px);
+    column-gap: min(1.2vw, 2rem);
+    font-size: clamp(0.94rem, 1.15vw, 1.125rem);
+  }
+}
+@media (min-width: 651px) and (max-width: 759px) {
+  .authors {
+    font-size: 0.875rem;
+    column-gap: 0.85em;
   }
 }
 @media (max-width: 650px) {
@@ -446,9 +457,13 @@ h4 {
     max-width: 18em;
   }
   .authors {
+    display: grid;
     grid-template-columns: repeat(2, max-content);
     gap: 0.42em 1.6rem;
     margin-top: clamp(1.3rem, 3.8svh, 2.25rem);
+  }
+  .authors li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .affiliations {
     --logo-height: clamp(1.25rem, 6vw, 1.6rem);
@@ -2116,8 +2131,9 @@ body:has(dialog[open]) {
     padding-inline: 0.5rem;
   }
   .authors {
-    grid-template-columns: repeat(5, max-content);
-    font-size: 0.8125rem;
+    display: flex;
+    max-width: min(44em, 100vw - 32px);
+    font-size: clamp(0.75rem, 2.12vw, 0.8125rem);
     column-gap: 0.5rem;
   }
   .affiliations {
