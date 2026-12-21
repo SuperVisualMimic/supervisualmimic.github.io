@@ -2,7 +2,7 @@
 
 Open the [local hardware section](http://127.0.0.1:8055/#hardware). The page serves the photos, clips and depth captures in `media/hardware/`. The original videos and logs in `media/real/` stay local.
 
-The overview shows one frame from each real recording. Hover over a photo or focus it with the keyboard to play a short slow-motion excerpt. Choose **Watch demo** or select the photo to expand it into the player. **All skills** or Escape shrinks the player back to the selected photo. The browser animates both directions using the current card position, including on the two-row mobile grid. Without JavaScript each link opens the corresponding film directly.
+The overview shows one frame from each real recording. Hover over a photo or focus it with the keyboard to play a short slow-motion excerpt. Choose **Watch full demo** or select the photo to expand it into the player. **All skills** or Escape shrinks the player back to the selected photo. The browser animates both directions using the current card position, including on the two-row mobile grid. Without JavaScript each link opens the corresponding film directly.
 
 Each skill shows one take. A Blender setup introduces the obstacle and holds on the measured edges. The setups share the charcoal grid, lime inlays and lighting from the [course renderer](../course_sequence/stage.py).
 
