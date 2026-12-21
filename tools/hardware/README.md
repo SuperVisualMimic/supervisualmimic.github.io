@@ -19,7 +19,9 @@ Each demo plays once. The vault, jump and step ease into half speed during the f
 
 The player shows **Rendered setup** while the dimensions are on screen and the camera moves. The source label fades as the lab comes into view. **Hardware** and **Recorded onboard depth** appear together once the recording fills the frame.
 
-The inset stays in the upper right for every skill, with space beside the footage so the landing stays visible. On phones in portrait orientation, depth appears below the scrubber. The **Depth** switch applies across skills and leaves playback in place. The player holds the last frame until the viewer chooses **Replay demo**, scrubs back or changes skills.
+The inset stays in the upper right for every skill, with space beside the footage so the landing stays visible. On phones in portrait orientation, depth appears below the scrubber. The **Depth** switch applies across skills and leaves playback in place.
+
+Dash vault, gap jump and box step stay on the wide camera through the landing. When both cameras cover the action, **Show side view** and **Show wide view** switch angles at the current time, even while paused. Scrubbing back before the side recording starts returns to the wide camera. At the end the player holds the final frame. **Replay demo** restarts the selected view, and the button below depth replays the other camera from the beginning of its hardware footage. Box climb has one camera.
 
 ## Camera alignment
 
@@ -27,9 +29,9 @@ Each shot finishes at a perspective camera fitted to the visible case corners in
 
 The film opens on frame 21 of the Blender flight. It moves in for 15 frames and holds the measurements for another 38 at 30 fps. The rest of the sequence runs at 60 fps. After the measurements fade, the camera pulls back and turns toward the lab viewpoint. It eases to a stop over 39 frames. The last 15 frames of this 48-frame transition dissolve into the lab, starting slightly earlier on the left where the G1 enters.
 
-The first fully real frame is 154 (about 2.57 seconds). The running skills use extra wide-camera footage for the dissolve. That leaves all 80 frames preceding the side camera’s time zero available for the approach with depth. The cut to the side view comes later, at a matched pose in both recordings. Box climb has one camera with no earlier footage, so it dissolves into the opening frame and plays from there.
+The first fully real frame is 154 (about 2.57 seconds). The running skills use extra wide-camera footage for the dissolve. That leaves all 80 frames preceding the side camera’s time zero available for the approach with depth. The crop gradually widens from the fitted Blender framing to include the landing. Box climb has no earlier footage, so it dissolves into the opening frame and plays from there.
 
-The side clip is the time origin for depth. It corresponds to film frame 234 for the running skills and 154 for the climb. Each skill uses a single video, so changing speed or seeking keeps the depth samples on the same timeline through the camera change.
+The side clip is the time origin for depth. It corresponds to film frame 234 (3.90 seconds) for the running skills and 154 for the climb. The player loads `<skill>-side.mp4` on demand and adds the 3.90-second offset to the side camera clock. The scrubber and depth samples use the same film timeline in both views.
 
 ## Rebuild
 
@@ -49,7 +51,7 @@ cwebp -q 92 -m 6 "$overview/overview.png" -o media/hardware/overview.webp
 
 ### Films and hover previews
 
-Run both Blender passes into one directory. The packer extracts the posters and hover clips from temporary camera-only videos. The `preview` function sets the first frame relative to the start of the recording, the number of frames, the horizontal crop and the slow-motion playback rate.
+Run both Blender passes into one directory. The packer extracts the posters and hover clips from the side recordings before packaging the films. The `preview` function sets the first frame relative to the start of the recording, the number of frames, the horizontal crop and the slow-motion playback rate.
 
 ```sh
 shots=$(mktemp -d /tmp/g1-hardware.XXXXXX)

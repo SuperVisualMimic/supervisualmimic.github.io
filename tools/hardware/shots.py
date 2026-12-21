@@ -13,9 +13,11 @@ LEAD_FRAMES = 80  # Running shots start before the side camera's time zero.
 class Wide(NamedTuple):
     camera: str
     zero: float  # Time in the wide recording corresponding to the side clip start.
-    cut: int     # First frame to use from the side clip.
-    # Crop width and horizontal endpoints in thousandths, top in 540p coordinates.
-    crop: tuple[int, int, int, int]
+    # The initial crop matches the fitted Blender camera. Ease out to
+    # show the full obstacle and landing, staying on this camera throughout.
+    crop: tuple[float, float, float]  # left, top, width as fractions of the frame
+    final_width: float
+    pullback_frames: int
 
 
 class Shot(NamedTuple):
@@ -28,16 +30,18 @@ class Shot(NamedTuple):
     wide: Wide | None = None
 
 
+# Keep the follow-through after the gap and step landings. The shorter
+# side recordings set the shared end time for the two camera angles.
 shots = {
     "dash": Shot("dash_vault/sucess_2/side_view.mp4", "dash_vault/sucess_2/depth",
-                 0, 1.85, 52.61,
-                 Wide("dash_vault/sucess_2/third_view.mov", 1.596, 27, (704, 108, 288, 64))),
+                 0, 73 / FPS, 52.61,
+                 Wide("dash_vault/sucess_2/third_view.mov", 1.596, (.108, 64/540, .704), .95, 110)),
     "gap": Shot("gap_jump/run_mode/success_2/side.mp4",
                 "gap_jump/run_mode/success_2/live_20261219_074516",
-                .45, 2.70, 65.815,
-                Wide("gap_jump/run_mode/success_2/third.MOV", 2.295, 45, (700, 100, 196, 88))),
+                .45, 162 / FPS, 65.815,
+                Wide("gap_jump/run_mode/success_2/third.MOV", 2.295, (.100, 88/540, .700), .90, 173)),
     "step": Shot("box_step/run_mode/2.mp4", "box_step/run_mode/depth",
                  0, 112 / FPS, 55.159,
-                 Wide("box_step/run_mode/2_side.MOV", 10.79, 19, (768, 44, 150, 76))),
+                 Wide("box_step/run_mode/2_side.MOV", 10.79, (.044, 76/540, .768), .986, 118)),
     "climb": Shot("box_climb/3.mp4", "box_climb/3_depth", 0, 610 / FPS, 91.11),
 }

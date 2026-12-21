@@ -4,9 +4,9 @@ const fps = 60;
 // The lab starts after the dimensions and the camera move, including the dissolve.
 const realStart = 154;
 const measuredPose = 1.3;
-// Depth timestamps are relative to the side camera. Running takes open on
-// the wide camera 80 frames earlier, then cut to the side during the run.
-const run = { sideStart: realStart + 80, rate: 0.5 };
+// The wide recordings start 80 frames before the side camera and the
+// depth clock's origin. Only the wide edit includes the Blender setup.
+const run = { sideStart: realStart + 80, hasSide: true, rate: 0.5 };
 const takes = {
   dash: run,
   gap: run,
@@ -47,7 +47,7 @@ export function initializeHardware(section) {
   const viewer = find('.hw-viewer');
   const reel = find('.hw-reel');
   const frame = find('.hw-camera');
-  const controls = viewer.querySelectorAll('.hw-viewer-head, .hw-source, .hw-transport, .hw-options, .hw-depth');
+  const controls = viewer.querySelectorAll('.hw-viewer-head, .hw-source, .hw-transport, .hw-options, .hw-panel');
   const back = find('.hw-back');
   const grid = find('.hw-skills');
   const player = find('.hw-player');
@@ -61,7 +61,10 @@ export function initializeHardware(section) {
   const duration = find('.hw-duration');
   const skills = [...section.querySelectorAll('[data-skill]')];
   const size = find('.hw-size');
+  const panel = find('.hw-panel');
   const depth = find('.hw-depth');
+  const angle = find('.hw-angle');
+  const angleText = angle.querySelector('span');
   const toggle = find('.hw-toggle');
   const note = find('.hw-map-note');
   const ctx = find('.hw-map canvas').getContext('2d');
@@ -75,7 +78,10 @@ export function initializeHardware(section) {
   let wanted = false;
   let manualRate = null;
   let resume = false;
+  // All controls use the wide film's timeline, even on the shorter side clip.
+  let offset = 0;
   let pending = null;
+  let hold = null;
   let samples;
   let lastFrame = -1;
   let raf;
@@ -118,9 +124,24 @@ export function initializeHardware(section) {
     }
   }
 
+  function filmTime() {
+    return pending ?? (camera.currentTime + offset);
+  }
+
+  function updateAngle(take, seconds) {
+    const hideAngle = !take.hasSide || seconds * fps < take.sideStart - 0.0001;
+    const hidePanel = depth.hidden && hideAngle;
+    if (angle.hidden !== hideAngle) angle.hidden = hideAngle;
+    if (panel.hidden !== hidePanel) panel.hidden = hidePanel;
+    if (hideAngle) return;
+    const target = offset ? 'wide view' : 'side view';
+    const text = (camera.ended ? 'Replay ' : 'Show ') + target;
+    if (angleText.textContent !== text) angleText.textContent = text;
+  }
+
   function update() {
     if (!selected) return;
-    const seconds = pending ?? camera.currentTime;
+    const seconds = filmTime();
     const take = takes[selected.dataset.skill];
     const approachFrame = seconds * fps - realStart;
     const studio = approachFrame < -0.0001;
@@ -138,6 +159,7 @@ export function initializeHardware(section) {
     source.style.opacity = reduced.matches ? 1 : Math.min(1, Math.abs(approachFrame) / 12);
     const hideDepth = studio || !showDepth;
     if (depth.hidden !== hideDepth) depth.hidden = hideDepth;
+    updateAngle(take, seconds);
     if (!slider.disabled) {
       const frame = Math.round(seconds * fps);
       slider.value = frame;
@@ -147,7 +169,7 @@ export function initializeHardware(section) {
     }
     // A seek can end on the last frame's timestamp, while uninterrupted
     // playback ends one frame later. Both display the same camera image.
-    drawDepth(Math.min(seconds, camera.duration - 1 / fps) - take.sideStart / fps);
+    drawDepth(Math.min(seconds, slider.max / fps) - take.sideStart / fps);
     if (!viewer.hidden && !returning) compose(camera);
   }
 
@@ -176,21 +198,63 @@ export function initializeHardware(section) {
     label(speed, rate < 0.75 ? 'Play at full speed' : 'Play at half speed');
   }
   function seek(seconds) {
+    // An explicit seek to the approach or the rendered setup needs the wide film.
+    if (seconds < offset) return switchView(false, seconds);
     if (camera.readyState < 1) {
       pending = seconds;
     } else {
       pending = null;
-      camera.currentTime = Math.min(seconds, Math.max(0, camera.duration - 1 / fps));
+      camera.currentTime = Math.min(seconds - offset, Math.max(0, camera.duration - 1 / fps));
     }
     update();
   }
 
+  function clearHold() {
+    hold?.remove();
+    hold = null;
+    angle.disabled = false;
+  }
+
+  function switchView(side, seconds) {
+    // Keep the current picture visible until the new source has actually
+    // decoded the matching frame. Only one camera plays or drives depth.
+    if (!hold && camera.readyState >= 2) {
+      hold = document.createElement('canvas');
+      hold.className = 'hw-hold';
+      hold.width = camera.videoWidth;
+      hold.height = camera.videoHeight;
+      hold.setAttribute('aria-hidden', 'true');
+      hold.getContext('2d').drawImage(camera, 0, 0);
+      camera.after(hold);
+    }
+    const id = selected.dataset.skill;
+    angle.disabled = true;
+    offset = side ? takes[id].sideStart / fps : 0;
+    pending = seconds;
+    camera.src = side ? folder + id + '-side.mp4' : selected.href;
+    update();
+    sync();
+  }
+
+  angle.addEventListener('click', () => {
+    const side = !offset;
+    const start = side ? takes[selected.dataset.skill].sideStart : realStart;
+    // After the landing, offer the other camera as a replay instead of
+    // switching between two stationary final frames.
+    const replay = camera.ended;
+    if (replay) wanted = true;
+    switchView(side, replay ? start / fps : filmTime());
+  });
+
   function choose(button, autoplay = !reduced.matches) {
+    clearHold();
+    offset = 0;
     selected?.setAttribute('aria-expanded', 'false');
     selected = button;
     selected.setAttribute('aria-expanded', 'true');
     const title = button.querySelector('strong').textContent;
     const { skill } = button.dataset;
+    panel.classList.toggle('has-side', !!takes[skill].hasSide);
     wanted = autoplay;
     resume = false;
     find('#hw-skill-title').textContent = title;
@@ -217,7 +281,7 @@ export function initializeHardware(section) {
   }
 
   camera.addEventListener('loadedmetadata', () => {
-    const end = camera.duration;
+    const end = camera.duration + offset;
     slider.max = Math.max(1, Math.round(end * fps) - 1);
     slider.disabled = false;
     duration.textContent = end.toFixed(2) + ' s';
@@ -228,6 +292,11 @@ export function initializeHardware(section) {
   camera.addEventListener('pause', playback);
   camera.addEventListener('seeked', () => { playback(); showPlayer(); });
   camera.addEventListener('error', () => {
+    if (offset) {
+      switchView(false, filmTime());
+      return;
+    }
+    clearHold();
     find('.hw-error').hidden = false;
     showPlayer();
   });
@@ -238,7 +307,7 @@ export function initializeHardware(section) {
 
   function restart() {
     wanted = true;
-    seek(0);
+    seek(offset);
     sync();
   }
   function togglePlay() {
@@ -371,7 +440,17 @@ export function initializeHardware(section) {
   }
 
   function showPlayer() {
-    if (viewer.hidden || returning) return;
+    if (viewer.hidden || returning || camera.seeking) return;
+    if (angle.disabled && pending === null && camera.readyState >= 2) {
+      const previous = hold;
+      hold = null;
+      angle.disabled = false;
+      if (previous) {
+        const fade = previous.animate([{ opacity: 1 }, { opacity: 0 }],
+          { duration: reduced.matches ? 0 : 160, fill: 'forwards' });
+        fade.onfinish = () => previous.remove();
+      }
+    }
     compose(camera);
     if (reel.classList.contains('is-ready')) return;
     reel.classList.add('is-ready');
@@ -408,10 +487,11 @@ export function initializeHardware(section) {
     const nav = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
     // Measure the final layout before opening, including the depth row on
     // phones. No further scrolling is needed when the camera takes over.
-    const hidden = depth.hidden;
-    if (showDepth) depth.hidden = false;
+    panel.hidden = false;
+    depth.hidden = !showDepth;
+    angle.hidden = !takes[selected.dataset.skill].hasSide;
     const height = viewer.offsetHeight;
-    depth.hidden = hidden;
+    update();
     restoreHeading = false;
     if (bounds.top < nav || bounds.top + height > innerHeight) {
       restoreHeading = bounds.top > nav;
@@ -457,6 +537,7 @@ export function initializeHardware(section) {
 
   function finishReturn() {
     returning = false;
+    clearHold();
     viewer.hidden = true;
     reel.classList.remove('is-ready', 'returning');
     selected.setAttribute('aria-expanded', 'false');

@@ -162,23 +162,32 @@
         <div class="hw-transport" hidden>
           <button class="square hw-play" type="button" aria-label="Play recording"><svg class="icon" aria-hidden="true"><use href="#play"/></svg></button>
           <span class="hw-time" aria-hidden="true">0.00</span>
-          <input class="stage-scrub" type="range" min="0" max="344" value="0" step="1" disabled aria-label="Recording frame">
-          <span class="hw-duration" aria-hidden="true">5.75 s</span>
+          <input class="stage-scrub" type="range" min="0" max="306" value="0" step="1" disabled aria-label="Recording frame">
+          <span class="hw-duration" aria-hidden="true">5.12 s</span>
           <button class="hw-speed" type="button" aria-label="Play at half speed">1×</button>
           <button class="hw-full" type="button" aria-label="Full screen">
             <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
           </button>
         </div>
-        <div class="hw-depth" id="hw-depth" hidden>
-          <div class="hw-depth-copy">
-            <h3>Recorded onboard depth</h3>
-            <p>87 × 58 pixels</p>
+        <div class="hw-panel" hidden>
+          <div class="hw-depth" id="hw-depth" hidden>
+            <div class="hw-depth-copy">
+              <h3>Recorded onboard depth</h3>
+              <p>87 × 58 pixels</p>
+            </div>
+            <div class="hw-map">
+              <canvas width="87" height="58" role="img" aria-label="Recorded depth from the G1, warm colors nearby and blue in the distance"></canvas>
+              <span class="hw-map-note" hidden></span>
+            </div>
+            <div class="vision-scale"><span>0.3 m</span><i></i><span>3 m+</span></div>
           </div>
-          <div class="hw-map">
-            <canvas width="87" height="58" role="img" aria-label="Recorded depth from the G1, warm colors nearby and blue in the distance"></canvas>
-            <span class="hw-map-note" hidden></span>
-          </div>
-          <div class="vision-scale"><span>0.3 m</span><i></i><span>3 m+</span></div>
+          <button class="hw-angle" type="button" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9V7a2 2 0 0 1 2-2h3l1.5-2h5L16 5h3a2 2 0 0 1 2 2v2M3 15v2a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/>
+              <path d="M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>
+            </svg>
+            <span>Show side view</span>
+          </button>
         </div>
         <figcaption class="hw-options" hidden>
           <span class="hw-size">

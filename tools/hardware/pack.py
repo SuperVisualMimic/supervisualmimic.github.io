@@ -53,27 +53,28 @@ blend = (
 )
 
 
-def approach(wide):
-    # Use extra footage for the dissolve so no recorded approach or depth
-    # is lost. The climb starts at the beginning of its only camera file.
-    if wide is None:
-        return [], f"[side]tpad=start={DISSOLVE_FRAMES}:start_mode=clone[lab]"
-
+def wide_view(wide, count):
+    # Pull back smoothly from the measured view. Use fractional source
+    # coordinates so a slow camera move doesn't jump by whole pixels.
     lead = LEAD_FRAMES + DISSOLVE_FRAMES
-    length = lead + wide.cut
-    inputs = ["-ss", str(wide.zero - lead / FPS), "-i", src / wide.camera]
-    width, left, right, top = wide.crop
-    # Follow the G1 over the last 55 frames before cutting to the side view.
-    t = f"clip((n-{length-55})/54,0,1)"
-    x = f"{left}+{right-left}*{t}*{t}*(3-2*{t})"
+    source = ["-ss", str(wide.zero - lead / FPS), "-i", src / wide.camera]
+    left, top, width = wide.crop
+    t = f"clip((in-{DISSOLVE_FRAMES})/{wide.pullback_frames},0,1)"
+    progress = f"(1-cos(PI*{t}))/2"
+    corners = []
+    for i in range(4):
+        for axis, start, far in (("x", left, i % 2), ("y", top, i // 2)):
+            a = start + far * width
+            b = 1 - wide.final_width + far * wide.final_width
+            span = "W" if axis == "x" else "H"
+            corners.append(f"{axis}{i}='{span}*({a}+({b-a})*{progress})'")
     graph = (
-        f"[2:v]fps={FPS},trim=end_frame={length},"
-        f"crop=iw*{width}/1000:ih*{width}/1000:'iw*({x})/1000':ih*{top}/540,"
-        "scale=1440:810:out_color_matrix=bt709,eq=contrast=1.11:brightness=-.028:saturation=1.09,"
-        "format=yuv444p,setsar=1[wide];"
-        f"[wide][side]concat=n=2:v=1:a=0,fps={FPS}[lab]"
+        f"fps={FPS},trim=end_frame={lead + count},"
+        "scale=1920:1080:out_color_matrix=bt709,format=yuv444p,"
+        f"perspective={':'.join(corners)}:eval=frame:interpolation=cubic,"
+        "scale=1440:810,setsar=1,eq=contrast=1.11:brightness=-.028:saturation=1.09"
     )
-    return inputs, graph
+    return source, graph
 
 
 def preview(name, movie, folder):
@@ -103,15 +104,20 @@ def clip(name, take):
     print(name, flush=True)
     path = src / take.camera
     camera = f"{scale},setsar=1,fps={FPS}"
-    extra, approach_graph = approach(take.wide)
-    cut = take.wide.cut if take.wide else 0
     count = round(take.duration * FPS)
+    recording = ["-ss", str(take.start), "-i", path]
+    if take.wide:
+        main, lab = wide_view(take.wide, count)
+    else:
+        # The climb has a single camera and no pre-roll for the dissolve.
+        main = recording
+        lab = (f"{camera},trim=end_frame={count},format=yuv444p,"
+               f"tpad=start={DISSOLVE_FRAMES}:start_mode=clone")
     # The inputs already run at the film rate. Resampling the padded climb
     # again would drop the last frame at the source's fractional end time.
     clock = f"settb=1/{FPS},setpts=N"
     graph = (
-        f"[0:v]{camera},trim=start_frame={cut}:end_frame={count},setpts=PTS-STARTPTS,format=yuv444p[side];"
-        f"{approach_graph};[lab]{clock}[real];"
+        f"[0:v]{lab},{clock}[real];"
         f"[1:v]scale=1440:810:out_color_matrix=bt709,format=yuv444p,setsar=1,{clock}[render];"
         f"[render][real]xfade=transition=custom:duration={DISSOLVE_FRAMES/FPS:.6f}:"
         f"offset={(REAL_START-DISSOLVE_FRAMES)/FPS:.6f}:expr='{blend}'[out]"
@@ -120,17 +126,18 @@ def clip(name, take):
         folder = Path(tmp)
         sequence(name, folder)
         result = folder / f"{name}.mp4"
-        clean = folder / f"{name}-camera.mp4"
-        # Use unblended frames for the gallery. The camera-only intermediate
-        # stays in the temporary directory, since the player uses one film.
-        recording = ["-ss", str(take.start), "-i", path]
+        # The clean side clip also supplies the gallery thumbnails.
+        clean = folder / f"{name}-side.mp4"
         subprocess.run(ff + recording + ["-t", str(take.duration), "-vf",
                        camera, *encoding, clean], check=True)
         # Keep xfade's expression registers on one thread.
-        subprocess.run(ff + ["-filter_complex_threads", "1", *recording,
-            "-framerate", str(FPS), "-i", folder / "%03d.png", *extra,
+        subprocess.run(ff + ["-filter_complex_threads", "1", *main,
+            "-framerate", str(FPS), "-i", folder / "%03d.png",
             "-filter_complex", graph, "-map", "[out]", *encoding, result], check=True)
-        for movie in [result, *preview(name, clean, folder)]:
+        movies = [result, *preview(name, clean, folder)]
+        if take.wide:
+            movies.append(clean)
+        for movie in movies:
             movie.replace(dest / movie.name)
 
 
