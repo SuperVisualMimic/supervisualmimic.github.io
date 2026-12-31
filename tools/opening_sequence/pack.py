@@ -90,7 +90,7 @@ for framing, (columns, rows) in LAYOUT.items():
     summary[framing] = {"sheets": len(sheets), "bytes": total, "frames": count, "size": [width, height]}
 
 rollout = {
-    "policy": {"checkpoint": "ours_seed2", "iteration": 100000, "trainingSeed": 2, "interface": "vision"},
+    "policy": {"iteration": 100000, "interface": "vision"},
     "recording": {
         "method": "One rollout of the evaluated checkpoint for each of the benchmark's sixteen obstacle types, "
         "recorded with the project's evaluator and rendered in Blender as one shot. Every robot pose is a "

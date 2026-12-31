@@ -25,7 +25,6 @@
     "description": "Recorded Unitree G1 visual-policy rollout in simulation on a held-out 76 cm vault.",
     "clip": "dash_vault__run_forward_1.0s",
     "terrainVariant": 8,
-    "checkpointSeed": 2,
     "checkpointIteration": 100000,
     "controlHz": 50,
     "firstControlStep": 121,

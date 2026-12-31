@@ -138,8 +138,8 @@ def main():
     # One camera path for all three renders, following the timekeeper's root.
     path = gaussian_filter1d(along[clock], sigma=6, mode="nearest")[first : last + 1]
     plan = {
-        "clip": CLIP, "variant": 8, "repeat": 0, "trainingSeed": 2, "controlHz": 50,
-        "policy": "deploy/with-tracker-s2/policy.onnx", "depth": args.depth,
+        "clip": CLIP, "variant": 8, "repeat": 0, "controlHz": 50,
+        "depth": args.depth,
         "order": list(ORDER), "names": NAMES, "sources": sources, "scores": scores,
         "firstStep": first, "frameCount": count, "offsets": offsets, "joins": joins,
         "boxMetres": {"height": round(float(box[9]), 2), "length": round(float(box[8]), 2), "width": round(float(box[7]), 2)},

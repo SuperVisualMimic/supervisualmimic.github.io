@@ -149,9 +149,7 @@ rollout = {
     "clip": str(record["clip"]),
     "split": "held-out test clips",
     "policy": {
-        "checkpoint": "ours_seed2",
         "iteration": 100000,
-        "trainingSeed": 2,
         "interface": "vision",
         "commandMode": "clock",
         "rolloutSeed": int(record["seed"]),

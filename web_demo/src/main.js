@@ -1,14 +1,15 @@
 import { Downloads } from './load.js';
-import { Sim } from './sim.js';
+import { Sim } from './sim.js?v=9';
 import { DepthCamera } from './depth.js';
 import { Policy } from './policy.js';
-import { Robot } from './robot.js';
+import { Robot } from './robot.js?v=9';
 import { Viewer, depthColor } from './viewer.js';
 import { Commander, commandsOf, headingOf, withRoutes, RUN, WALK } from './commander.js';
 import { Crossings, obstacleNames, ROLL_CLIMB_COURSE } from './crossing.js';
 import { exampleLayout, obstacleLibrary } from './course-builder.js';
 import { setupCourseEditor } from './course-editor.js?v=7';
 import { CourseRun, recordedCourseCommands } from './course-run.js';
+import { HandOver } from './hand-over.js?v=9';
 import { ObstacleReplay } from './obstacle-replay.js';
 import { report } from './selftest.js';
 import { showPanel } from '../mobile.js?v=7';
@@ -25,7 +26,7 @@ const PAD = { KeyW: [1, 6], KeyA: [2, 7, 3, 8], KeyD: [4, 9, 5, 10], Space: [11]
 // The jump: the cue the policy was given to roll off a platform; the longest it
 // is held once the robot has left the top, and in all (control steps: the
 // recorded courses hold it for about 175); and how high a box has to be for it
-// (metres: the platforms it was trained to leave are 0.78 and 0.9 high).
+// (metres).
 const LEAP = 11, LEAP_STEPS = 150, LEAP_LIMIT = 450, LEDGE = 0.6;
 const CAMERAS = ['follow', 'chase', 'side', 'free', 'director'];
 const SPEEDS = [1, 0.5, 0.25];
@@ -44,6 +45,7 @@ const state = {
   busy: false,
   keys: new Set(),
   leap: null,  // the jump under way: how many steps it has been cued, and whether the robot has gone over
+  handOver: null,  // the obstacle the route still sees the robot over, after the keys were taken in the middle of it
   command: 0,
   clock: 0,
   debt: 0,
@@ -125,12 +127,12 @@ async function main() {
       : sceneShown ? `policy network: ${megabytes(expected - received)} MB to go`
         : `downloading: ${megabytes(received)} of ${megabytes(expected)} MB`,
     received / expected));
-  const metaFile = downloads.json('assets/meta.json');
+  const metaFile = downloads.json('assets/meta.json?v=9');
   const simReady = Promise.all([
     metaFile, downloads.bytes('assets/model.mjb.gz'), downloads.bytes('vendor/mujoco/mujoco.wasm.gz'),
   ]).then(([meta, model, wasm]) => Sim.load(model, meta, wasm));
   const policyReady = Promise.all([
-    metaFile, downloads.bytes('assets/policy.f32.onnx.gz'),
+    metaFile, downloads.bytes('assets/policy.f32.onnx.gz?v=9'),
     downloads.bytes('vendor/ort/ort-wasm-simd-threaded.wasm.gz'),
   ]).then(([meta, graph, wasm]) => Policy.load({ graph, wasm }, meta));
   policyReady.catch(() => {});  // reported where it is awaited, below
@@ -228,11 +230,20 @@ async function main() {
   // being handed them when a route has run out.
   function setSource(source, byHand = true) {
     state.source = source;
+    state.handOver = null;
     $('source').value = source;
     // The embed's "Control it yourself" pill shows whether the keys have the commands.
     $('compact-menu').dataset.source = source;
     // Under the keys there is no route to complete, so its bar goes.
     document.documentElement.dataset.driving = String(source === 'keys' && byHand);
+  }
+
+  // The person asks for the keys before pressing one. In the middle of an
+  // obstacle the route first sees the robot over it, unless a key is pressed.
+  function takeKeys() {
+    const onRoute = state.source === 'commander' && !customRun?.result;
+    setSource('keys');
+    if (onRoute) state.handOver = new HandOver(state.course, commander, dt);
   }
 
   function reset(name) {
@@ -395,13 +406,14 @@ async function main() {
   select.addEventListener('change', () => { reset(select.value); select.blur(); });
   $('source').addEventListener('change', () => {
     state.chosen = $('source').value;
-    setSource(state.chosen);
+    if (state.chosen === 'keys') takeKeys();
+    else setSource(state.chosen);
     $('source').blur();
   });
   // "Control it yourself" in the embed: opening it hands the commands to the
-  // keys at once. Closing it hands them back to the route while some is left.
+  // keys. Closing it hands them back to the route while some is left.
   document.addEventListener('svm-drive', (event) => {
-    if (event.detail.open) return setSource('keys');
+    if (event.detail.open) return takeKeys();
     if (state.source !== 'keys' || state.chosen === 'keys') return;
     state.keys.clear();
     state.leap = null;
@@ -525,8 +537,14 @@ async function main() {
       state.command = state.commands[state.step];
       if (state.step >= state.commands.length - 1) finish();
     }
-    if (state.source !== 'keys') state.leap = null;
-    else state.command = state.leap ? leapCommand() : keyCommand(selectedGait());
+    if (state.source !== 'keys') {
+      state.leap = null;
+    } else if (state.handOver?.busy(sim.data.qpos)) {
+      if (!customRun) state.command = routeCommand(sim.data.qpos);
+    } else {
+      state.handOver = null;
+      state.command = state.leap ? leapCommand() : keyCommand(selectedGait());
+    }
     if (!await robot.step(state.command)) return;
     if (customRun) {
       const result = customRun.observe(sim.data.qpos, sim.data.qvel, dt, state.source === 'commander');

@@ -4,8 +4,6 @@
   "terrainVariant": 8,
   "repeat": 0,
   "policy": {
-    "export": "deploy/with-tracker-s2/policy.onnx",
-    "trainingSeed": 2,
     "interface": "vision",
     "fineTuning": "none"
   },

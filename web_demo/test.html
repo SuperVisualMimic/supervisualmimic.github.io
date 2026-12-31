@@ -4,12 +4,12 @@
 <body style="font: 14px monospace; white-space: pre-wrap"><div id="out">running…</div>
 <script type="module">
 import { Downloads } from './src/load.js';
-import { Sim } from './src/sim.js';
+import { Sim } from './src/sim.js?v=9';
 import { DepthCamera } from './src/depth.js';
 import { Policy } from './src/policy.js';
-import { Robot } from './src/robot.js';
+import { Robot } from './src/robot.js?v=9';
 import { Commander, withRoutes } from './src/commander.js';
-import { report, parity, playthrough, steering, builderTrials } from './src/selftest.js';
+import { report, parity, playthrough, steering, builderTrials } from './src/selftest.js?v=9';
 
 const out = document.getElementById('out');
 const log = console.log;
@@ -17,19 +17,19 @@ console.log = (...args) => { out.textContent += '\n' + args.join(' '); log(...ar
 try {
   await report(`self-test in ${navigator.userAgent}`);
   const downloads = new Downloads();
-  const meta = await downloads.json('assets/meta.json');
+  const meta = await downloads.json('assets/meta.json?v=9');
   const sim = await Sim.load(await downloads.bytes('assets/model.mjb.gz'), meta,
     await downloads.bytes('vendor/mujoco/mujoco.wasm.gz'));
   await report(`model loaded: MuJoCo ${sim.mujoco.mj_versionString()}`);
   const camera = new DepthCamera(meta);
   const policy = await Policy.load({
-    graph: await downloads.bytes('assets/policy.f32.onnx.gz'),
+    graph: await downloads.bytes('assets/policy.f32.onnx.gz?v=9'),
     wasm: await downloads.bytes('vendor/ort/ort-wasm-simd-threaded.wasm.gz'),
   }, meta);
   await report('policy loaded');
   const robot = new Robot(sim, camera, policy, meta);
   const parts = { sim, camera, policy, robot };
-  const checks = await downloads.json('assets/parity.json');
+  const checks = await downloads.json('assets/parity.json?v=9');
   await parity(parts, checks.cases);
   const tables = withRoutes(await downloads.json('assets/courses.json.gz'));
   const courses = tables.courses;

@@ -1,4 +1,4 @@
-"""Record the seed-2 visual policy on one unseen-pair course, step by step.
+"""Record the visual policy on one unseen-pair course, step by step.
 
 Run on the training workstation with the project's Python:
 

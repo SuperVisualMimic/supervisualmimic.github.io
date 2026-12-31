@@ -166,9 +166,7 @@ rollout = {
         "motionFile": f"data/php_novel_npz/pairs/{record['clip']}.npz",
     },
     "policy": {
-        "checkpoint": "ours_seed2",
         "iteration": 100000,
-        "trainingSeed": 2,
         "interface": "vision",
         "commandMode": "clock",
         "rolloutSeed": int(record["seed"]),

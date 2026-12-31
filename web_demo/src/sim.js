@@ -71,7 +71,7 @@ export class Sim {
   }
 
   // [projected gravity, angular velocity, joint positions, joint velocities,
-  // last action] as the policy was trained on.
+  // last action], as the policy expects them.
   proprioception(out) {
     const { data, meta } = this;
     const qpos = data.qpos, qvel = data.qvel, sensor = data.sensordata;
@@ -87,14 +87,18 @@ export class Sim {
     return out;
   }
 
-  // Hold the action for one control step of the simulator.
-  apply(action) {
+  // Hold the action for one control step of the simulator. `beforeEach` runs
+  // ahead of every physics step, for a camera that keeps its own time.
+  apply(action, beforeEach = null) {
     const { mujoco, model, data, meta } = this;
     const ctrl = data.ctrl;
     for (let j = 0; j < this.numActions; j++) {
       ctrl[meta.joint_actuator[j]] = meta.default_joint_pos[j] + meta.action_scale[j] * action[j];
     }
-    for (let i = 0; i < meta.decimation; i++) mujoco.mj_step(model, data);
+    for (let i = 0; i < meta.decimation; i++) {
+      beforeEach?.();
+      mujoco.mj_step(model, data);
+    }
     // Sensors and kinematics of the state the step ended in.
     mujoco.mj_forward(model, data);
     this.lastAction.set(action);

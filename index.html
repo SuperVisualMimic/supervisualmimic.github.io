@@ -385,7 +385,7 @@
       <a id="results-build" class="scene-launch" href="#demo" aria-haspopup="dialog">Build your own scene</a></div>
   </div>
   <div class="stage-rest">
-    <p id="course-description" class="sr-only">An animation of course 065 from the unseen-pair set. Three obstacles from training, a dash vault, a speed vault and a low climb, line up and are chained along a new route. Neither transition between them appears in the 406 training courses. The seed-2 policy then runs the course once: the G1 clears all three obstacles and finishes upright.</p>
+    <p id="course-description" class="sr-only">An animation of course 065 from the unseen-pair set. Three obstacles from training, a dash vault, a speed vault and a low climb, line up and are chained along a new route. Neither transition between them appears in the 406 training courses. The policy then runs the course once: the G1 clears all three obstacles and finishes upright.</p>
   </div>
 </article>
 <article class="study staged result-case" id="simulator-transfer" aria-labelledby="transfer-title">
@@ -414,7 +414,7 @@
   <div class="stage-rest">
   <div class="result-table"><table class="evidence-table"><caption>Successful trials of the same exported policy</caption><thead><tr><th scope="col">Simulator</th><th scope="col">All<br><small>of 185</small></th><th scope="col">Single obstacle<br><small>of 83</small></th><th scope="col">Courses<br><small>of 102</small></th></tr></thead>
       <tbody><tr><th scope="row">MuJoCo Warp (training)</th><td>173</td><td>83</td><td>90</td></tr><tr><th scope="row">MuJoCo</th><td>165.7</td><td>80.3</td><td>85.3</td></tr><tr><th scope="row">Genesis</th><td>157.3</td><td>80.0</td><td>77.3</td></tr><tr><th scope="row">Isaac Sim</th><td>138.3</td><td>72.3</td><td>66.0</td></tr></tbody></table>
-    <p class="evidence-note">The checkpoint is seed 2 and every simulator uses the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats.</p></div>
+    <p class="evidence-note">Every simulator uses the same analytic depth renderer. The training simulator has one evaluation. Each other score averages three repeats.</p></div>
     <p id="transfer-description" class="sr-only">An animation of one dash vault over a 76 cm box, the first obstacle of held-out course 597, joined from three recorded trials of the same exported policy. Two soft lines cross the picture and stand still on the floor. Left of the first line is Isaac Sim’s trial, drawn by Isaac Sim’s renderer on a pale checkered floor: the run-up and the jump. Between the lines is MuJoCo’s trial in MuJoCo’s renderer, with a blue floor and a blue box: hands on the box, legs swung through, and the landing. Right of the second line is Genesis’s trial in Genesis’s renderer, on a teal floor: running on. The camera follows the robot, so the three renders slide past it. Each trial plays at its recorded rate, and where two meet they place the robot’s parts two to three centimetres apart on average. All three trials clear every obstacle of the course. In these three trials Isaac Sim and Genesis draw the policy’s depth image with their own cameras.</p>
   </div>
 </article>

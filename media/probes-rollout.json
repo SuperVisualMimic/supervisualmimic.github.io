@@ -2,9 +2,7 @@
   "clip": "high_roll_134__run_forward_0.8s_step1.0s",
   "split": "held-out test clips",
   "policy": {
-    "checkpoint": "ours_seed2",
     "iteration": 100000,
-    "trainingSeed": 2,
     "interface": "vision",
     "commandMode": "clock",
     "rolloutSeed": 13,

@@ -10,21 +10,22 @@
   // The page's files, asked for before its code is fetched; src/load.js takes them up.
   window.early = {};
   // First what the scene is made of, then the network, which the robot can wait for.
-  const scene = ['assets/meta.json', 'vendor/mujoco/mujoco.wasm.gz', 'assets/model.mjb.gz',
+  const scene = ['assets/meta.json?v=9', 'vendor/mujoco/mujoco.wasm.gz', 'assets/model.mjb.gz',
     'assets/robot.bin.gz', 'assets/courses.json.gz'];
-  const network = ['assets/policy.f32.onnx.gz', 'vendor/ort/ort-wasm-simd-threaded.wasm.gz'];
+  const network = ['assets/policy.f32.onnx.gz?v=9', 'vendor/ort/ort-wasm-simd-threaded.wasm.gz'];
   for (const url of [...scene, ...network]) {
     window.early[url] = fetch(url, { priority: scene.includes(url) ? 'high' : 'low' });
     window.early[url].catch(() => {});
   }
 </script>
 <link rel="stylesheet" href="./src/course-editor.css">
-<link rel="modulepreload" href="./src/main.js?v=7">
+<link rel="modulepreload" href="./src/main.js?v=9">
 <link rel="modulepreload" href="./src/load.js">
-<link rel="modulepreload" href="./src/sim.js">
+<link rel="modulepreload" href="./src/sim.js?v=9">
 <link rel="modulepreload" href="./src/depth.js">
 <link rel="modulepreload" href="./src/policy.js">
-<link rel="modulepreload" href="./src/robot.js">
+<link rel="modulepreload" href="./src/robot.js?v=9">
+<link rel="modulepreload" href="./src/hand-over.js?v=9">
 <link rel="modulepreload" href="./src/viewer.js">
 <link rel="modulepreload" href="./src/commander.js">
 <link rel="modulepreload" href="./src/crossing.js">
@@ -346,6 +347,6 @@
     <button id="run-course">Run course</button>
   </footer>
 </dialog>
-<script type="module" src="./src/main.js?v=7"></script>
+<script type="module" src="./src/main.js?v=9"></script>
 </body>
 </html>

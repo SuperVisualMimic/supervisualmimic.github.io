@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Record one rollout of the seed-2 visual policy for each of the benchmark's
+# Record one rollout of the visual policy for each of the benchmark's
 # sixteen obstacle types, with ../course_sequence/capture.py.
 #   capture_skills.sh WORKSPACE OUT_DIR
 # A held-out clip that runs straight at the obstacle is used where the test set

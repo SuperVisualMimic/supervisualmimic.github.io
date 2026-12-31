@@ -133,7 +133,7 @@ rollout = {
     "split": "held-out test clips",
     "terrainVariant": plan["variant"],
     "repeat": plan["repeat"],
-    "policy": {"export": plan["policy"], "trainingSeed": plan["trainingSeed"], "interface": "vision", "fineTuning": "none"},
+    "policy": {"interface": "vision", "fineTuning": "none"},
     "recording": {
         "method": "Three recorded trials of the same exported policy on the same course, one in each simulator, "
         "from the cross-simulator benchmark. Each simulator's own renderer draws its own trial's recorded poses "

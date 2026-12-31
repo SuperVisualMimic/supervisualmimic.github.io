@@ -5,7 +5,7 @@ import { Commander, commandsOf, RUN, WALK, STAND } from './commander.js';
 import { appendPlacement, compileCourse, exampleLayout, obstacleLibrary } from './course-builder.js';
 import { CourseRun, recordedCourseCommands } from './course-run.js';
 import { Crossings, ROLL_CLIMB_COURSE } from './crossing.js';
-import { Robot } from './robot.js';
+import { Robot } from './robot.js?v=9';
 
 export async function report(line) {
   console.log(line);

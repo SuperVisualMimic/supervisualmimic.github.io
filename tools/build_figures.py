@@ -380,7 +380,7 @@ def cross_simulation(rows):
     note = ("The training simulator has one evaluation. Each transfer condition has three paired repeats. "
             "Ranges show the lowest and highest repeat.")
     return figure(12, "Zero-shot simulator transfer", "Generalization",
-                  "One frozen policy from seed 2 runs across four simulators. Genesis and Isaac Sim each test "
+                  "One frozen policy runs across four simulators. Genesis and Isaac Sim each test "
                   "two sources of depth, the analytic renderer and their own camera.",
                   panel("All obstacle clips", x, axis("Clips crossed (of 185)", [0, 185], [0, 50, 100, 150, 185]),
                         transfer_series("all"), note, kind="bar"),

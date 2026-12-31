@@ -1,8 +1,6 @@
 {
   "policy": {
-    "checkpoint": "ours_seed2",
     "iteration": 100000,
-    "trainingSeed": 2,
     "interface": "vision"
   },
   "recording": {
